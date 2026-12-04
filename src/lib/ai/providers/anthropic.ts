@@ -38,6 +38,18 @@ function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
 }
 
 /**
+ * Claude 5-generation models think by default, and thinking tokens are
+ * billed as output. Short WhatsApp replies don't need it, so ask these
+ * models for low effort: they think less, or skip thinking entirely,
+ * which keeps cost per reply down. Older models don't accept `effort`.
+ */
+export function anthropicEffortParams(model: string): Record<string, unknown> {
+  return /^claude-(haiku|sonnet|opus|fable)-5/.test(model)
+    ? { output_config: { effort: 'low' } }
+    : {}
+}
+
+/**
  * Call Anthropic's Messages endpoint with the caller's own key.
  * Returns the raw assistant text + token usage (handoff parsing happens
  * in `generateReply`).
@@ -59,6 +71,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
         system: systemPrompt,
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: normalizeForAnthropic(messages),
+        ...anthropicEffortParams(model),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })

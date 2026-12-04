@@ -155,6 +155,25 @@ describe('generateReply — Anthropic', () => {
     expect(url).toContain('api.anthropic.com')
     expect(opts.headers['x-api-key']).toBe('sk-ant-x')
     expect(opts.headers['anthropic-version']).toBeTruthy()
+    // An older model gets no effort setting (it would be rejected).
+    expect(JSON.parse(opts.body).output_config).toBeUndefined()
+  })
+
+  it('asks Claude 5-generation models for low effort to save tokens', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(okResponse({ content: [{ type: 'text', text: 'ok' }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await generateReply({
+      config: config({ provider: 'anthropic', model: 'claude-haiku-5-5' }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+    })
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.output_config).toEqual({ effort: 'low' })
+    expect(body.temperature).toBeUndefined()
   })
 
   it('detects handoff in the model output', async () => {
