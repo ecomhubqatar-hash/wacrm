@@ -20,14 +20,17 @@ export default function PrivacyPage() {
 
       <Section title="Who we are">
         EcomHub CRM is the customer messaging tool used by EcomHub, an online
-        store based in Qatar, to talk with its customers on WhatsApp using
-        the official WhatsApp Business Platform from Meta.
+        store based in Qatar, to talk with its customers on WhatsApp, Facebook Messenger and
+        Instagram, using Meta's official business messaging platforms.
       </Section>
 
       <Section title="What we collect">
         When you message us on WhatsApp we receive your WhatsApp name, phone
         number, the messages and files you send, and delivery status
-        information. We may also keep notes about your orders so our team
+        information. When you message our Facebook Page or Instagram
+        account we receive your public profile name, profile picture,
+        Instagram username, and the messages and files you send. We may
+        also keep notes about your orders so our team
         can help you.
       </Section>
 
@@ -39,7 +42,8 @@ export default function PrivacyPage() {
 
       <Section title="Where it is stored">
         Your data is stored in our own secure database (Supabase) and
-        processed by Meta to deliver WhatsApp messages. Access is limited to
+        processed by Meta to deliver WhatsApp, Messenger and Instagram
+        messages. Access is limited to
         our team.
       </Section>
 
@@ -49,8 +53,9 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="Deleting your data" id="deletion">
-        To have your data deleted, send us a WhatsApp message saying
-        &quot;delete my data&quot; at {CONTACT}. We will delete your contact
+        To have your data deleted, send us a message on WhatsApp, Messenger
+        or Instagram saying
+        &quot;delete my data&quot; (on WhatsApp: {CONTACT}). We will delete your contact
         details and conversation history within 30 days and confirm when it
         is done. You can also reply STOP at any time to stop receiving
         messages from us.

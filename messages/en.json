@@ -439,7 +439,8 @@
         "document": "document",
         "audio": "audio"
       },
-      "uploadFailed": "Upload failed."
+      "uploadFailed": "Upload failed.",
+      "socialWindowHint": "More than 24 hours since the customer's last message. {channel} only allows replies within 24 hours."
     },
     "bubble": {
       "photo": "Photo",
@@ -1985,6 +1986,7 @@
       "security": "Login & security",
       "appearance": "Appearance",
       "whatsapp": "WhatsApp",
+      "social": "Facebook & Instagram",
       "templates": "Templates",
       "quick-replies": "Quick replies",
       "fields": "Fields & tags",
@@ -3025,5 +3027,36 @@
     "point1": "Shared team inbox",
     "point2": "Broadcasts & templates",
     "point3": "Automated replies"
+  },
+  "SocialChannels": {
+    "title": "Facebook & Instagram",
+    "description": "See and answer Facebook Messenger and Instagram Direct messages in the same inbox as WhatsApp.",
+    "loadFailed": "Could not load your connected pages.",
+    "requestFailed": "Something went wrong. Please try again.",
+    "needsMigrationTitle": "One-time database update needed",
+    "needsMigrationBody": "Run the file supabase/migrations/062_facebook_instagram_channels.sql in the Supabase SQL editor, then reload this page.",
+    "connectedTitle": "Connected",
+    "none": "Nothing connected yet.",
+    "disconnect": "Disconnect",
+    "connectTitle": "Connect a Facebook Page",
+    "connectHelp": "Paste an access token from your Meta business settings (a system user token with access to your Page works best). We list the Pages it can manage, and you pick one. A linked Instagram account is connected with it.",
+    "tokenLabel": "Access token",
+    "tokenPlaceholder": "Paste the token here",
+    "findPages": "Find my Pages",
+    "noPages": "This token cannot manage any Facebook Page. Give it access to your Page in Meta business settings and try again.",
+    "includeInstagram": "Also connect Instagram {name}",
+    "noInstagram": "No Instagram account is linked to this Page.",
+    "connect": "Connect",
+    "connectedToast": "{name} connected",
+    "webhookTitle": "Webhook (one-time setup in Meta)",
+    "webhookHelp": "In your Meta app, open Webhooks. For both \"Page\" and \"Instagram\", enter this callback URL and verify token, then subscribe to the fields below.",
+    "callbackUrl": "Callback URL",
+    "verifyToken": "Verify token",
+    "verifyTokenHint": "You can also use the same verify token you chose for WhatsApp.",
+    "fields": "Fields to subscribe: messages and messaging_postbacks.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "reviewTitle": "Before Meta approves your app",
+    "reviewNote": "Until Meta approves the app for Messenger and Instagram messaging (App Review, after business verification), only people with a role on your Meta app can message you here. Test with your own Facebook and Instagram accounts. Replies are only allowed within 24 hours of the customer's last message."
   }
 }
