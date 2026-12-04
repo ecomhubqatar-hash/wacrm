@@ -1,3 +1,4 @@
+import { loadWhatsAppConfig } from '@/lib/whatsapp/account-config'
 import { sendTextMessage, sendTemplateMessage } from '@/lib/whatsapp/meta-api'
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
 import {
@@ -148,12 +149,8 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   }
   const sanitized = sendTarget.target
 
-  const { data: config, error: configErr } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', input.accountId)
-    .single()
-  if (configErr || !config) {
+  const config = await loadWhatsAppConfig(db, input.accountId, input.conversationId)
+  if (!config) {
     throw new Error(t('send.notConfigured'))
   }
 

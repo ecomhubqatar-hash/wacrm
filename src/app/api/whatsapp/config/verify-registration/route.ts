@@ -32,8 +32,10 @@ const t = getT('Api')
  * rather than a generic error toast. The combined `live` flag is
  * what the UI badges on.
  */
-export async function GET() {
+export async function GET(request?: Request) {
   const supabase = await createClient()
+  // Which number to check (migration 061). Absent = the default number.
+  const configId = request ? new URL(request.url).searchParams.get('id') : null
   const {
     data: { user },
     error: authError,
@@ -66,6 +68,7 @@ export async function GET() {
     .from('whatsapp_config')
     .select('*')
     .eq('account_id', accountId)
+    .eq(configId ? 'id' : 'is_default', configId ?? true)
     .maybeSingle()
 
   if (!config) {

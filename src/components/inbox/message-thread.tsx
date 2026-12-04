@@ -17,7 +17,7 @@ import type {
   Profile,
   InteractiveMessagePayload,
 } from "@/types";
-import {
+import { Phone,
   MessageSquare,
   ChevronDown,
   UserPlus,
@@ -127,6 +127,8 @@ interface MessageThreadProps {
    */
   contactPanelOpen?: boolean;
   onToggleContactPanel?: () => void;
+  /** Which of the account's WhatsApp numbers this chat uses; shown only when there are several. */
+  numberLabel?: string | null;
 }
 
 function formatDateSeparator(dateStr: string, t: ReturnType<typeof useTranslations>, locale: string): string {
@@ -186,6 +188,7 @@ export function MessageThread({
   onRefresh,
   contactPanelOpen,
   onToggleContactPanel,
+  numberLabel,
 }: MessageThreadProps) {
   const t = useTranslations("Inbox.messageThread");
   const locale = useLocale();
@@ -1048,6 +1051,16 @@ export function MessageThread({
             <Clock className="h-3 w-3" />
             {sessionInfo.remaining}
           </Badge>
+          {numberLabel && (
+            <Badge
+              variant="outline"
+              title={t("viaNumber", { name: numberLabel })}
+              className="hidden max-w-40 gap-1 border-border text-[10px] text-muted-foreground md:inline-flex"
+            >
+              <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{t("viaNumber", { name: numberLabel })}</span>
+            </Badge>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

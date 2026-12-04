@@ -60,6 +60,8 @@ function InboxPageInner() {
     useState<Conversation | null>(null);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const tThread = useTranslations("Inbox.messageThread");
+  const [waNumbers, setWaNumbers] = useState<WaNumber[]>([]);
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
     null
   );
@@ -229,13 +231,17 @@ function InboxPageInner() {
         return;
       }
 
+      // Every connected number (migration 061): the inbox works when any
+      // of them is live, and the thread header names the one in use.
       const { data } = await supabase
         .from("whatsapp_config")
-        .select("status")
+        .select("id, label, phone_number_id, is_default, status")
         .eq("account_id", accountId)
-        .maybeSingle();
+        .order("created_at", { ascending: true });
 
-      setWhatsappConnected(data?.status === "connected");
+      const rows = (data ?? []) as WaNumber[];
+      setWaNumbers(rows);
+      setWhatsappConnected(rows.some((r) => r.status === "connected"));
     };
 
     checkConnection();
@@ -651,6 +657,7 @@ function InboxPageInner() {
             onRefresh={handleManualRefresh}
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
+            numberLabel={numberLabelFor(activeConversation, waNumbers, tThread("defaultNumber"))}
           />
         </div>
 
@@ -666,4 +673,30 @@ function InboxPageInner() {
       </div>
     </div>
   );
+}
+
+/** One of the account's WhatsApp numbers, as the inbox needs it (migration 061). */
+interface WaNumber {
+  id: string;
+  label: string | null;
+  phone_number_id: string;
+  is_default: boolean;
+  status: string;
+}
+
+/**
+ * Name of the number a conversation uses, for the thread header. Only
+ * shown when the account has more than one number.
+ */
+function numberLabelFor(
+  conversation: { whatsapp_config_id?: string | null } | null,
+  numbers: WaNumber[],
+  defaultName: string,
+): string | null {
+  if (!conversation || numbers.length < 2) return null;
+  const row =
+    numbers.find((n) => n.id === conversation.whatsapp_config_id) ??
+    numbers.find((n) => n.is_default);
+  if (!row) return null;
+  return row.label || (row.is_default ? defaultName : `…${row.phone_number_id.slice(-4)}`);
 }

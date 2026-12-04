@@ -386,7 +386,9 @@
       "assigneeNoLongerMember": "Ese compañero ya no es miembro de esta cuenta",
       "networkError": "error de red",
       "documentFallback": "Documento",
-      "you": "Tú"
+      "you": "Tú",
+      "viaNumber": "Vía {name}",
+      "defaultNumber": "Número predeterminado"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -1960,7 +1962,22 @@
       "phoneNumberIdNotNumeric": "El Phone Number ID debe contener solo dígitos. Copia el id numérico desde Meta → WhatsApp → Configuración de la API, no el número de teléfono en sí.",
       "wabaIdNotNumeric": "El ID de la cuenta de WhatsApp Business debe contener solo dígitos. Cópialo desde Meta → WhatsApp → Configuración de la API.",
       "wabaSubscribed": "La cuenta de WhatsApp Business está suscrita a esta app: los webhooks entrantes pueden entregarse.",
-      "wabaNotSubscribed": "La cuenta de WhatsApp Business no está suscrita a esta app, así que Meta no entregará webhooks entrantes. Vuelve a ingresar el token de acceso y guarda de nuevo para suscribirla."
+      "wabaNotSubscribed": "La cuenta de WhatsApp Business no está suscrita a esta app, así que Meta no entregará webhooks entrantes. Vuelve a ingresar el token de acceso y guarda de nuevo para suscribirla.",
+      "numbersTitle": "Tus números de WhatsApp",
+      "numbersDesc": "Las respuestas salen del número al que escribió el cliente. El número predeterminado se usa para difusiones, plantillas y chats nuevos.",
+      "numberUnnamed": "Número de WhatsApp",
+      "numberIdShort": "ID de número {id}",
+      "defaultBadge": "Predeterminado",
+      "makeDefault": "Hacer predeterminado",
+      "newNumber": "Número nuevo",
+      "cancelAdd": "Cancelar",
+      "addNumber": "Añadir número de WhatsApp",
+      "numberLabel": "Nombre (opcional)",
+      "numberLabelPlaceholder": "p. ej. Tienda, Soporte",
+      "removeNumber": "Quitar este número",
+      "removeNumberConfirm": "¿Quitar este número de WhatsApp del CRM? Sus chats se conservan y las respuestas usarán el número predeterminado.",
+      "numberRemoved": "Número quitado",
+      "defaultChanged": "Número predeterminado cambiado"
     },
     "sections": {
       "overview": "Resumen",
@@ -2936,7 +2953,8 @@
       "phoneCheckFailed": "Falló la verificación de los datos del número: {message}",
       "wabaNoApps": "La WABA no tiene apps suscritas. Vuelve a guardar la configuración para suscribirla.",
       "wabaCheckFailed": "Falló la verificación de la suscripción de la WABA: {message}",
-      "noWabaId": "No hay ningún WABA ID registrado; los webhooks no se pueden conectar sin él. Agrégalo en el formulario y vuelve a guardar."
+      "noWabaId": "No hay ningún WABA ID registrado; los webhooks no se pueden conectar sin él. Agrégalo en el formulario y vuelve a guardar.",
+      "numberAlreadyAdded": "Este número ya está añadido a tu espacio de trabajo."
     },
     "media": {
       "idRequired": "El ID del archivo multimedia es obligatorio",

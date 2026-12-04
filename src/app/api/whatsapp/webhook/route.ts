@@ -416,7 +416,10 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
           // Default ON: the column is NOT NULL DEFAULT TRUE, but a row
           // read before migration 039 lands would have it undefined,
           // and losing attachments is the failure mode worth avoiding.
-          config.mirror_inbound_media !== false
+          config.mirror_inbound_media !== false,
+          // Which of the account's numbers received this message, so
+          // replies go out from the same number (migration 061).
+          config.id
         )
       }
     }
@@ -603,7 +606,9 @@ async function processMessage(
   accessToken: string,
   // Per-account opt-out for the inbound-media mirror (migration 039).
   // See parseMessageContent for what it turns off.
-  mirrorMedia: boolean
+  mirrorMedia: boolean,
+  // The whatsapp_config row (number) the message arrived on.
+  whatsappConfigId?: string
 ) {
   // Phone number OR business-scoped user ID — Meta sends only the
   // latter for a sender who has adopted a WhatsApp username (#519).
@@ -632,7 +637,8 @@ async function processMessage(
   const convResult = await findOrCreateConversation(
     accountId,
     configOwnerUserId,
-    contactRecord.id
+    contactRecord.id,
+    whatsappConfigId
   )
   if (!convResult) return
   const conversation = convResult.conversation
@@ -1391,6 +1397,7 @@ async function findOrCreateConversation(
   accountId: string,
   configOwnerUserId: string,
   contactId: string,
+  whatsappConfigId?: string,
 ) {
   // Look for an existing conversation in this account, oldest-first.
   //
@@ -1419,7 +1426,21 @@ async function findOrCreateConversation(
   }
 
   if (existingRows && existingRows.length > 0) {
-    return { conversation: existingRows[0], created: false }
+    const existing = existingRows[0]
+    // Re-pin the conversation to the number the customer just wrote to,
+    // so replies go out from it (migration 061).
+    if (whatsappConfigId && existing.whatsapp_config_id !== whatsappConfigId) {
+      const { error: pinError } = await supabaseAdmin()
+        .from('conversations')
+        .update({ whatsapp_config_id: whatsappConfigId })
+        .eq('id', existing.id)
+      if (pinError) {
+        console.warn('[webhook] could not pin conversation to number:', pinError.message)
+      } else {
+        existing.whatsapp_config_id = whatsappConfigId
+      }
+    }
+    return { conversation: existing, created: false }
   }
 
   // Create new conversation. Same tenancy + audit split as
@@ -1430,6 +1451,7 @@ async function findOrCreateConversation(
       account_id: accountId,
       user_id: configOwnerUserId,
       contact_id: contactId,
+      ...(whatsappConfigId ? { whatsapp_config_id: whatsappConfigId } : {}),
     })
     .select()
     .single()

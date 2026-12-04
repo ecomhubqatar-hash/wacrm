@@ -172,6 +172,8 @@ export interface Conversation {
   id: string;
   user_id: string;
   contact_id: string;
+  /** WhatsApp number (whatsapp_config row) the customer last wrote to; null = default. Migration 061. */
+  whatsapp_config_id?: string | null;
   status: ConversationStatus;
   assigned_agent_id?: string;
   last_message_text?: string;
@@ -320,6 +322,10 @@ export interface WhatsAppConfig {
    * inbound attachments expire. Migration 039.
    */
   mirror_inbound_media?: boolean;
+  /** The account's default number (migration 061). */
+  is_default?: boolean;
+  /** Optional display name for this number (migration 061). */
+  label?: string | null;
 }
 
 // Raw Meta status enum. We persist this verbatim from Meta (sync + webhook)

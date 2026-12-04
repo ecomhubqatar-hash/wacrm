@@ -386,7 +386,9 @@
       "assigneeNoLongerMember": "That teammate is no longer a member of this account",
       "networkError": "network error",
       "documentFallback": "Document",
-      "you": "You"
+      "you": "You",
+      "viaNumber": "Via {name}",
+      "defaultNumber": "Default number"
     },
     "sessionTimer": {
       "expired": "Expired",
@@ -1960,7 +1962,22 @@
       "phoneNumberIdNotNumeric": "Phone Number ID must contain only digits. Copy the numeric id from Meta → WhatsApp → API Setup, not the phone number itself.",
       "wabaIdNotNumeric": "WhatsApp Business Account ID must contain only digits. Copy it from Meta → WhatsApp → API Setup.",
       "wabaSubscribed": "The WhatsApp Business Account is subscribed to this app — inbound webhooks can be delivered.",
-      "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it."
+      "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it.",
+      "numbersTitle": "Your WhatsApp numbers",
+      "numbersDesc": "Replies go out from the number the customer wrote to. The default number is used for broadcasts, templates and new chats.",
+      "numberUnnamed": "WhatsApp number",
+      "numberIdShort": "Phone number ID {id}",
+      "defaultBadge": "Default",
+      "makeDefault": "Make default",
+      "newNumber": "New number",
+      "cancelAdd": "Cancel",
+      "addNumber": "Add WhatsApp number",
+      "numberLabel": "Name (optional)",
+      "numberLabelPlaceholder": "e.g. Store, Support",
+      "removeNumber": "Remove this number",
+      "removeNumberConfirm": "Remove this WhatsApp number from the CRM? Its chats stay, and replies will use the default number.",
+      "numberRemoved": "Number removed",
+      "defaultChanged": "Default number changed"
     },
     "sections": {
       "overview": "Overview",
@@ -2936,7 +2953,8 @@
       "phoneCheckFailed": "Phone metadata check failed: {message}",
       "wabaNoApps": "WABA has no subscribed apps. Re-save the configuration to subscribe.",
       "wabaCheckFailed": "WABA subscription check failed: {message}",
-      "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save."
+      "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save.",
+      "numberAlreadyAdded": "This number is already added to your workspace."
     },
     "media": {
       "idRequired": "Media ID is required",

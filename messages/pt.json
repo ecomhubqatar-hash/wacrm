@@ -386,7 +386,9 @@
       "assigneeNoLongerMember": "Esse colega não é mais membro desta conta",
       "networkError": "erro de rede",
       "documentFallback": "Documento",
-      "you": "Você"
+      "you": "Você",
+      "viaNumber": "Via {name}",
+      "defaultNumber": "Número padrão"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -1960,7 +1962,22 @@
       "phoneNumberIdNotNumeric": "O Phone Number ID deve conter apenas dígitos. Copie o id numérico em Meta → WhatsApp → Configuração da API, não o número de telefone em si.",
       "wabaIdNotNumeric": "O ID da conta do WhatsApp Business deve conter apenas dígitos. Copie-o em Meta → WhatsApp → Configuração da API.",
       "wabaSubscribed": "A conta do WhatsApp Business está inscrita neste app — os webhooks de entrada podem ser entregues.",
-      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la."
+      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la.",
+      "numbersTitle": "Seus números do WhatsApp",
+      "numbersDesc": "As respostas saem do número para o qual o cliente escreveu. O número padrão é usado para transmissões, modelos e novas conversas.",
+      "numberUnnamed": "Número do WhatsApp",
+      "numberIdShort": "ID do número {id}",
+      "defaultBadge": "Padrão",
+      "makeDefault": "Tornar padrão",
+      "newNumber": "Novo número",
+      "cancelAdd": "Cancelar",
+      "addNumber": "Adicionar número do WhatsApp",
+      "numberLabel": "Nome (opcional)",
+      "numberLabelPlaceholder": "ex.: Loja, Suporte",
+      "removeNumber": "Remover este número",
+      "removeNumberConfirm": "Remover este número do WhatsApp do CRM? As conversas ficam e as respostas usarão o número padrão.",
+      "numberRemoved": "Número removido",
+      "defaultChanged": "Número padrão alterado"
     },
     "sections": {
       "overview": "Visão geral",
@@ -2936,7 +2953,8 @@
       "phoneCheckFailed": "Falha na verificação dos dados do número: {message}",
       "wabaNoApps": "O WABA não tem apps inscritos. Salve a configuração novamente para inscrevê-lo.",
       "wabaCheckFailed": "Falha na verificação da inscrição do WABA: {message}",
-      "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente."
+      "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente.",
+      "numberAlreadyAdded": "Este número já foi adicionado ao seu espaço de trabalho."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",

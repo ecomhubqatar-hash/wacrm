@@ -56,7 +56,13 @@ function makeSupabaseMock() {
     })
     b.single = vi.fn(async () => result())
     b.maybeSingle = vi.fn(async () => result())
-    b.then = (resolve: (v: unknown) => unknown) => resolve({ data: null, error: null })
+    // Bare await = the account's list of numbers (migration 061).
+    b.then = (resolve: (v: unknown) => unknown) =>
+      resolve(
+        table === 'whatsapp_config'
+          ? { data: storedConfig ? [{ is_default: true, ...storedConfig }] : [], error: null }
+          : { data: null, error: null },
+      )
     return b
   }
 

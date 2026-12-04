@@ -106,9 +106,11 @@ function metaFailure(err: unknown, step: MetaConnectStep, ctx: MetaErrorContext)
  *   { connected: false, reason: 'meta_api_error',   message: '...',
  *     meta: { code, subcode, fbtrace_id, step, field, message } }
  */
-export async function GET() {
+export async function GET(request?: Request) {
   try {
     const supabase = await createClient()
+    // Which number to check (migration 061). Absent = the default number.
+    const configId = request ? new URL(request.url).searchParams.get('id') : null
 
     const {
       data: { user },
@@ -135,6 +137,7 @@ export async function GET() {
       .from('whatsapp_config')
       .select('phone_number_id, waba_id, access_token, status')
       .eq('account_id', accountId)
+      .eq(configId ? 'id' : 'is_default', configId ?? true)
       .maybeSingle()
 
     if (configError) {
@@ -264,6 +267,13 @@ export async function POST(request: Request) {
 
     const body = await request.json()
     const { phone_number_id, waba_id, access_token, verify_token, pin } = body
+    // Multiple numbers (migration 061): `config_id` edits that number,
+    // `new_number: true` adds another one; neither = the default number.
+    const configId: string | null =
+      typeof body.config_id === 'string' && body.config_id ? body.config_id : null
+    const isNewNumber = body.new_number === true && !configId
+    const label: string | null =
+      typeof body.label === 'string' && body.label.trim() ? body.label.trim().slice(0, 60) : null
 
     if (!access_token || !phone_number_id) {
       return NextResponse.json(
@@ -389,11 +399,35 @@ export async function POST(request: Request) {
     // around), and we need the stored verify_token — the settings form
     // never shows it, so a save that leaves the field blank must keep it
     // rather than null it out.
-    const { data: existing } = await supabase
+    const { data: accountRows } = await supabase
       .from('whatsapp_config')
-      .select('id, registered_at, phone_number_id, verify_token')
+      .select('id, registered_at, phone_number_id, verify_token, is_default')
       .eq('account_id', accountId)
-      .maybeSingle()
+    const rows = (accountRows ?? []) as {
+      id: string
+      registered_at: string | null
+      phone_number_id: string
+      verify_token: string | null
+      is_default: boolean
+    }[]
+    const existing = isNewNumber
+      ? null
+      : configId
+        ? rows.find((r) => r.id === configId) ?? null
+        : rows.find((r) => r.is_default) ?? rows[0] ?? null
+    if (configId && !existing) {
+      return NextResponse.json({ error: t('whatsappConfig.updateFailed') }, { status: 404 })
+    }
+    // The same number can't be added twice to one account.
+    if (rows.some((r) => r.phone_number_id === phone_number_id && r.id !== existing?.id)) {
+      return NextResponse.json(
+        { error: t('whatsappConfig.numberAlreadyAdded'), field: 'phone_number_id' },
+        { status: 409 },
+      )
+    }
+    // A new number reuses the account's verify token when none is typed:
+    // Meta's app has one webhook, so every number shares it.
+    const tokenSource = existing ?? rows.find((r) => r.is_default) ?? null
 
     // Encrypt sensitive tokens before storing
     let encryptedAccessToken: string
@@ -402,7 +436,7 @@ export async function POST(request: Request) {
       encryptedAccessToken = encrypt(access_token)
       encryptedVerifyToken = resolveVerifyTokenForSave(
         verify_token,
-        existing?.verify_token ?? null
+        tokenSource?.verify_token ?? null
       )
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown encryption error'
@@ -507,6 +541,7 @@ export async function POST(request: Request) {
       subscribed_apps_at: subscribedAppsAt ?? null,
       last_registration_error: registrationError,
       updated_at: new Date().toISOString(),
+      ...(label !== null || body.label === '' ? { label } : {}),
     }
 
     if (existing) {
@@ -514,6 +549,7 @@ export async function POST(request: Request) {
         .from('whatsapp_config')
         .update(baseRow)
         .eq('account_id', accountId)
+        .eq('id', existing.id)
 
       if (updateError) {
         console.error('Error updating whatsapp_config:', updateError)
@@ -532,6 +568,8 @@ export async function POST(request: Request) {
         .insert({
           account_id: accountId,
           user_id: userId,
+          // First number of the account becomes its default.
+          is_default: rows.length === 0,
           ...baseRow,
         })
 
@@ -586,14 +624,19 @@ export async function POST(request: Request) {
  * Used by the "Reset Configuration" button to recover from a corrupted
  * encrypted token (mismatched ENCRYPTION_KEY across environments).
  */
-export async function DELETE() {
+export async function DELETE(request?: Request) {
   try {
     const { supabase, accountId } = await requireRole('admin')
+    // `?id=` removes one number (migration 061); without it every number
+    // of the account is removed (the "Reset Configuration" recovery).
+    const configId = request ? new URL(request.url).searchParams.get('id') : null
 
-    const { error: deleteError } = await supabase
+    let deleteQuery = supabase
       .from('whatsapp_config')
       .delete()
       .eq('account_id', accountId)
+    if (configId) deleteQuery = deleteQuery.eq('id', configId)
+    const { error: deleteError } = await deleteQuery
 
     if (deleteError) {
       console.error('Error deleting whatsapp_config:', deleteError)
@@ -609,6 +652,74 @@ export async function DELETE() {
       return toErrorResponse(error)
     }
     console.error('Error in WhatsApp config DELETE:', error)
+    return NextResponse.json({ error: t('common.internalServerError') }, { status: 500 })
+  }
+}
+
+/**
+ * PATCH /api/whatsapp/config
+ *
+ * Light edits to one number that don't need Meta re-verification
+ * (migration 061): `{ config_id, label?, make_default? }`.
+ */
+export async function PATCH(request: Request) {
+  try {
+    const { supabase, accountId } = await requireRole('admin')
+    const body = await request.json().catch(() => ({}))
+    const configId = typeof body.config_id === 'string' ? body.config_id : ''
+    if (!configId) {
+      return NextResponse.json({ error: t('whatsappConfig.updateFailed') }, { status: 400 })
+    }
+
+    const { data: row } = await supabase
+      .from('whatsapp_config')
+      .select('id')
+      .eq('account_id', accountId)
+      .eq('id', configId)
+      .maybeSingle()
+    if (!row) {
+      return NextResponse.json({ error: t('whatsappConfig.updateFailed') }, { status: 404 })
+    }
+
+    if (typeof body.label === 'string') {
+      const label = body.label.trim().slice(0, 60) || null
+      const { error } = await supabase
+        .from('whatsapp_config')
+        .update({ label })
+        .eq('account_id', accountId)
+        .eq('id', configId)
+      if (error) {
+        console.error('Error renaming whatsapp_config:', error)
+        return NextResponse.json({ error: t('whatsappConfig.updateFailed') }, { status: 500 })
+      }
+    }
+
+    if (body.make_default === true) {
+      // Unset first: the partial unique index allows one default.
+      const { error: unsetError } = await supabase
+        .from('whatsapp_config')
+        .update({ is_default: false })
+        .eq('account_id', accountId)
+        .neq('id', configId)
+      const { error: setError } = unsetError
+        ? { error: unsetError }
+        : await supabase
+            .from('whatsapp_config')
+            .update({ is_default: true })
+            .eq('account_id', accountId)
+            .eq('id', configId)
+      if (setError) {
+        console.error('Error changing default whatsapp_config:', setError)
+        return NextResponse.json({ error: t('whatsappConfig.updateFailed') }, { status: 500 })
+      }
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+      return toErrorResponse(error)
+    }
+    console.error('Error in WhatsApp config PATCH:', error)
     return NextResponse.json({ error: t('common.internalServerError') }, { status: 500 })
   }
 }

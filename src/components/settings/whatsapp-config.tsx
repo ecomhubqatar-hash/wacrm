@@ -13,6 +13,9 @@ import {
   Zap,
   AlertTriangle,
   RotateCcw,
+  Plus,
+  Star,
+  Phone,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -33,6 +36,8 @@ import {
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
 
 const MASKED_TOKEN = '••••••••••••••••';
+// selectedId value while the form is adding another number (migration 061).
+const NEW_NUMBER = '__new__';
 
 type ConnectionStatus = 'connected' | 'disconnected' | 'unknown';
 type ResetReason = 'token_corrupted' | 'meta_api_error' | null;
@@ -82,6 +87,13 @@ export function WhatsAppConfig() {
   const [resetting, setResetting] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [config, setConfig] = useState<WhatsAppConfigType | null>(null);
+  // Every number connected to this account (migration 061) and the one
+  // the form is showing; NEW_NUMBER while adding another.
+  const [numbers, setNumbers] = useState<WhatsAppConfigType[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [label, setLabel] = useState('');
+  const [switchingDefault, setSwitchingDefault] = useState(false);
+  const addingNew = selectedId === NEW_NUMBER;
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unknown');
   const [resetReason, setResetReason] = useState<ResetReason>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -140,7 +152,10 @@ export function WhatsAppConfig() {
       ? `${window.location.origin}/api/whatsapp/webhook`
       : '';
 
-  const fetchConfig = useCallback(async (acctId: string) => {
+  const fetchConfig = useCallback(async (
+    acctId: string,
+    prefer?: { id?: string | null; phoneNumberId?: string },
+  ) => {
     setLoading(true);
     try {
       // Load form values from Supabase (shows what's in DB).
@@ -149,15 +164,29 @@ export function WhatsAppConfig() {
       // account sees the same saved configuration. UNIQUE(account_id)
       // on the table guarantees the .maybeSingle() return type
       // remains accurate.
-      const { data, error } = await supabase
+      // Several numbers per account since migration 061: load them all,
+      // then show the preferred one, else the default.
+      const { data: rows, error } = await supabase
         .from('whatsapp_config')
         .select('*')
         .eq('account_id', acctId)
-        .maybeSingle();
+        .order('created_at', { ascending: true });
 
       if (error) {
         console.error('Failed to load config row:', error);
       }
+
+      const all = (rows ?? []) as WhatsAppConfigType[];
+      setNumbers(all);
+      const data =
+        all.find((r) => prefer?.id && r.id === prefer.id) ??
+        all.find((r) => prefer?.phoneNumberId && r.phone_number_id === prefer.phoneNumberId) ??
+        all.find((r) => r.is_default) ??
+        all[0] ??
+        null;
+      setSelectedId(data?.id ?? null);
+      setLabel(data?.label ?? '');
+      setSaveFailure(null);
 
       if (data) {
         setConfig(data);
@@ -191,7 +220,10 @@ export function WhatsAppConfig() {
       // Then verify health via the API (decrypts token + pings Meta)
       if (data) {
         try {
-          const res = await fetch('/api/whatsapp/config', { method: 'GET' });
+          const res = await fetch(
+            `/api/whatsapp/config?id=${encodeURIComponent(data.id)}`,
+            { method: 'GET' },
+          );
           const payload = await res.json();
 
           if (payload.connected) {
@@ -306,6 +338,9 @@ export function WhatsAppConfig() {
         // requires it on first save or when changing numbers; for a
         // simple token rotation, leaving it blank skips re-register.
         pin: pin.trim() || null,
+        label: label.trim(),
+        // Which number this save is for (migration 061).
+        ...(addingNew ? { new_number: true } : config ? { config_id: config.id } : {}),
       };
 
       if (tokenEdited && accessToken !== MASKED_TOKEN && accessToken.trim()) {
@@ -379,7 +414,12 @@ export function WhatsAppConfig() {
         setPin('');
       }
 
-      if (accountId) await fetchConfig(accountId);
+      if (accountId) {
+        await fetchConfig(
+          accountId,
+          addingNew ? { phoneNumberId: phoneNumberId.trim() } : { id: config?.id },
+        );
+      }
     } catch (err) {
       console.error('Save error:', err);
       toast.error(t('saveFailed'));
@@ -391,7 +431,10 @@ export function WhatsAppConfig() {
   async function handleTestConnection() {
     try {
       setTesting(true);
-      const res = await fetch('/api/whatsapp/config', { method: 'GET' });
+      const res = await fetch(
+        config ? `/api/whatsapp/config?id=${encodeURIComponent(config.id)}` : '/api/whatsapp/config',
+        { method: 'GET' },
+      );
       const payload = await res.json();
 
       if (payload.connected) {
@@ -426,9 +469,12 @@ export function WhatsAppConfig() {
     setVerifyingRegistration(true);
     setRegistrationProbe(null);
     try {
-      const res = await fetch('/api/whatsapp/config/verify-registration', {
-        method: 'GET',
-      });
+      const res = await fetch(
+        config
+          ? `/api/whatsapp/config/verify-registration?id=${encodeURIComponent(config.id)}`
+          : '/api/whatsapp/config/verify-registration',
+        { method: 'GET' },
+      );
       const data = (await res.json()) as RegistrationProbe;
       setRegistrationProbe(data);
       if (data.live) {
@@ -439,13 +485,90 @@ export function WhatsAppConfig() {
           { duration: 8000 },
         );
       }
-      if (accountId) await fetchConfig(accountId);
+      if (accountId) await fetchConfig(accountId, { id: config?.id });
     } catch (err) {
       console.error('verify-registration failed:', err);
       toast.error(t('verifyEndpointUnreachable'));
     } finally {
       setVerifyingRegistration(false);
     }
+  }
+
+  async function handleRemoveNumber() {
+    if (!config || !accountId) return;
+    if (!confirm(t('removeNumberConfirm'))) return;
+    try {
+      setResetting(true);
+      const res = await fetch(
+        `/api/whatsapp/config?id=${encodeURIComponent(config.id)}`,
+        { method: 'DELETE' },
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('resetFailed'));
+        return;
+      }
+      toast.success(t('numberRemoved'));
+      await fetchConfig(accountId);
+    } catch (err) {
+      console.error('Remove number error:', err);
+      toast.error(t('resetFailed'));
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  async function handleMakeDefault(id: string) {
+    if (!accountId) return;
+    try {
+      setSwitchingDefault(true);
+      const res = await fetch('/api/whatsapp/config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config_id: id, make_default: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || t('saveFailed'));
+        return;
+      }
+      toast.success(t('defaultChanged'));
+      await fetchConfig(accountId, { id: config?.id });
+    } catch (err) {
+      console.error('Make default error:', err);
+      toast.error(t('saveFailed'));
+    } finally {
+      setSwitchingDefault(false);
+    }
+  }
+
+  function handleSelectNumber(id: string) {
+    if (!accountId || id === selectedId) return;
+    void fetchConfig(accountId, { id });
+  }
+
+  function handleStartAddNumber() {
+    setSelectedId(NEW_NUMBER);
+    setConfig(null);
+    setLabel('');
+    setPhoneNumberId('');
+    setWabaId('');
+    setAccessToken('');
+    setVerifyToken('');
+    setPin('');
+    setTokenEdited(false);
+    setVerifyEdited(false);
+    setConnectionStatus('unknown');
+    setResetReason(null);
+    setStatusMessage('');
+    setStatusMeta(null);
+    setSaveFailure(null);
+    setWabaSubscription(null);
+    setRegistrationProbe(null);
+  }
+
+  function handleCancelAddNumber() {
+    if (accountId) void fetchConfig(accountId);
   }
 
   async function handleReset() {
@@ -548,6 +671,94 @@ export function WhatsAppConfig() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">
+        {/* Connected numbers (migration 061) */}
+        {(numbers.length > 0 || addingNew) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">{t('numbersTitle')}</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                {t('numbersDesc')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+                {numbers.map((n) => {
+                  const active = n.id === selectedId;
+                  return (
+                    <li
+                      key={n.id}
+                      className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${
+                        active ? 'bg-primary-soft' : 'hover:bg-muted/60'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectNumber(n.id)}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                        aria-current={active ? 'true' : undefined}
+                      >
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                          <Phone className="size-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-foreground">
+                            {n.label || t('numberUnnamed')}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {t('numberIdShort', { id: n.phone_number_id })}
+                          </span>
+                        </span>
+                      </button>
+                      {n.is_default ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
+                          <Star className="size-3" aria-hidden="true" />
+                          {t('defaultBadge')}
+                        </span>
+                      ) : (
+                        canEditSettings && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={switchingDefault}
+                            onClick={() => handleMakeDefault(n.id)}
+                            className="shrink-0 text-muted-foreground hover:text-foreground"
+                          >
+                            {t('makeDefault')}
+                          </Button>
+                        )
+                      )}
+                    </li>
+                  );
+                })}
+                {addingNew && (
+                  <li className="flex items-center gap-3 bg-primary-soft px-3 py-2.5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                      <Plus className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="flex-1 text-sm font-medium text-foreground">
+                      {t('newNumber')}
+                    </span>
+                    <Button variant="ghost" size="sm" onClick={handleCancelAddNumber}>
+                      {t('cancelAdd')}
+                    </Button>
+                  </li>
+                )}
+              </ul>
+              {canEditSettings && !addingNew && numbers.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleStartAddNumber}
+                  className="mt-1"
+                >
+                  <Plus className="size-4" />
+                  {t('addNumber')}
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Corrupted-token reset banner */}
         {showResetBanner && (
           <Alert className="bg-amber-950/40 border-amber-600/40">
@@ -748,6 +959,19 @@ export function WhatsAppConfig() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="wa-number-label" className="text-muted-foreground">
+                {t('numberLabel')}
+              </Label>
+              <Input
+                id="wa-number-label"
+                placeholder={t('numberLabelPlaceholder')}
+                value={label}
+                maxLength={60}
+                onChange={(e) => setLabel(e.target.value)}
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+              />
+            </div>
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
               <Input
@@ -953,7 +1177,7 @@ export function WhatsAppConfig() {
           {config && (
             <Button
               variant="outline"
-              onClick={handleReset}
+              onClick={numbers.length > 1 ? handleRemoveNumber : handleReset}
               disabled={resetting}
               className="border-red-900 text-red-400 hover:text-red-300 hover:bg-red-950/40"
             >
@@ -965,7 +1189,7 @@ export function WhatsAppConfig() {
               ) : (
                 <>
                   <RotateCcw className="size-4" />
-                  {t('resetConfig')}
+                  {numbers.length > 1 ? t('removeNumber') : t('resetConfig')}
                 </>
               )}
             </Button>
