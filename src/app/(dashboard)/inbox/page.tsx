@@ -12,6 +12,10 @@ import type { Conversation, Message, Contact, ConversationStatus } from "@/types
 import { useRealtime } from "@/hooks/use-realtime";
 import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
+
+function parsePlatform(raw: string | null): "all" | "whatsapp" | "messenger" | "instagram" {
+  return raw === "whatsapp" || raw === "messenger" || raw === "instagram" ? raw : "all";
+}
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
 import { toast } from "sonner";
@@ -623,6 +627,7 @@ function InboxPageInner() {
             onConversationsLoaded={handleConversationsLoaded}
             resyncToken={resyncToken}
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
+            initialPlatform={parsePlatform(searchParams.get("platform"))}
           />
         </div>
 

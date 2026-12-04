@@ -325,6 +325,14 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "channels": {
+        "title": "Messages by platform",
+        "description": "Customer messages in the last {days} days",
+        "link": "Connect",
+        "unavailable": "Run the Facebook & Instagram database update to see this.",
+        "received": "{count} received",
+        "detail": "{conversations} active chats · {unread} unread"
       }
     }
   },
@@ -348,7 +356,8 @@
       "clearAll": "Clear all",
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "platformAll": "All platforms"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",

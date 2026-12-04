@@ -325,6 +325,14 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "channels": {
+        "title": "Mensagens por plataforma",
+        "description": "Mensagens de clientes nos últimos {days} dias",
+        "link": "Conectar",
+        "unavailable": "Execute a atualização do banco de dados do Facebook e Instagram para ver isto.",
+        "received": "{count} recebidas",
+        "detail": "{conversations} conversas ativas · {unread} não lidas"
       }
     }
   },
@@ -348,7 +356,8 @@
       "clearAll": "Limpar tudo",
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
-      "unknown": "Desconhecido"
+      "unknown": "Desconhecido",
+      "platformAll": "Todas as plataformas"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
