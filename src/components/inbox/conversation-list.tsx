@@ -9,6 +9,12 @@ import {
 } from "@/lib/inbox/conversations";
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
+import {
+  ChannelIcon,
+  CHANNEL_NAMES,
+  channelOf,
+  type ChannelKind,
+} from "@/components/inbox/channel-icon";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
 import { Search, ChevronDown, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
@@ -37,6 +43,7 @@ interface ConversationListProps {
    */
   resyncToken?: number;
   initialFilter?: InboxFilter;
+  initialPlatform?: "all" | ChannelKind;
 }
 
 const STATUS_COLORS: Record<ConversationStatus, string> = {
@@ -53,6 +60,7 @@ export function ConversationList({
   onConversationsLoaded,
   resyncToken = 0,
   initialFilter = "all",
+  initialPlatform = "all",
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
   
@@ -69,6 +77,8 @@ export function ConversationList({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<InboxFilter>(initialFilter);
+  // Platform filter (WhatsApp / Messenger / Instagram), migration 062.
+  const [platform, setPlatform] = useState<"all" | ChannelKind>(initialPlatform);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -171,6 +181,10 @@ export function ConversationList({
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
 
+    if (platform !== "all") {
+      result = result.filter((c) => channelOf(c) === platform);
+    }
+
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
       result = result.filter((c) =>
@@ -186,13 +200,19 @@ export function ConversationList({
       result = result.filter((c) => {
         const name = c.contact?.name?.toLowerCase() ?? "";
         const phone = c.contact?.phone?.toLowerCase() ?? "";
+        const igUser = c.contact?.ig_username?.toLowerCase() ?? "";
         const lastMsg = c.last_message_text?.toLowerCase() ?? "";
-        return name.includes(q) || phone.includes(q) || lastMsg.includes(q);
+        return (
+          name.includes(q) ||
+          phone.includes(q) ||
+          igUser.includes(q) ||
+          lastMsg.includes(q)
+        );
       });
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+  }, [conversations, filter, platform, now, search, selectedTagIds, selectedCompany]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -262,6 +282,47 @@ export function ConversationList({
                   )}
                 >
                   {opt.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={cn(
+                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                platform !== "all"
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {platform !== "all" && (
+                <ChannelIcon channel={platform} className="size-3" />
+              )}
+              {platform === "all" ? t("platformAll") : CHANNEL_NAMES[platform]}
+              <ChevronDown className="h-3 w-3" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="border-border bg-popover">
+              <DropdownMenuItem
+                onClick={() => setPlatform("all")}
+                className={cn(
+                  "text-sm",
+                  platform === "all" ? "text-primary" : "text-popover-foreground"
+                )}
+              >
+                {t("platformAll")}
+              </DropdownMenuItem>
+              {(["whatsapp", "messenger", "instagram"] as const).map((p) => (
+                <DropdownMenuItem
+                  key={p}
+                  onClick={() => setPlatform(p)}
+                  className={cn(
+                    "gap-2 text-sm",
+                    platform === p ? "text-primary" : "text-popover-foreground"
+                  )}
+                >
+                  <ChannelIcon channel={p} />
+                  {CHANNEL_NAMES[p]}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -442,6 +503,7 @@ function ConversationItem({
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
   const contact = conversation.contact;
+  const channel = channelOf(conversation);
   const displayName = contact?.name || contact?.phone || t("unknown");
   const initials = displayName.charAt(0).toUpperCase();
 
@@ -464,8 +526,8 @@ function ConversationItem({
         isActive && "border-l-2 border-primary bg-muted/70"
       )}
     >
-      {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+      {/* Avatar, with a small badge for the channel the thread lives on */}
+      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
         {contact?.avatar_url ? (
           <img
             src={contact.avatar_url}
@@ -475,6 +537,12 @@ function ConversationItem({
         ) : (
           initials
         )}
+        <span
+          className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full border border-border bg-card"
+          title={CHANNEL_NAMES[channel]}
+        >
+          <ChannelIcon channel={channel} className="size-2.5" />
+        </span>
       </div>
 
       {/* Content */}

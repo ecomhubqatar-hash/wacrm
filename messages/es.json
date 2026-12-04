@@ -325,6 +325,14 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "channels": {
+        "title": "Mensajes por plataforma",
+        "description": "Mensajes de clientes en los últimos {days} días",
+        "link": "Conectar",
+        "unavailable": "Ejecuta la actualización de la base de datos de Facebook e Instagram para ver esto.",
+        "received": "{count} recibidos",
+        "detail": "{conversations} chats activos · {unread} sin leer"
       }
     }
   },
@@ -348,7 +356,8 @@
       "clearAll": "Limpiar todo",
       "noConversations": "No se encontraron conversaciones",
       "noMessagesYet": "Aún no hay mensajes",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "platformAll": "Todas las plataformas"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -439,7 +448,8 @@
         "document": "documento",
         "audio": "audio"
       },
-      "uploadFailed": "Falló la carga."
+      "uploadFailed": "Falló la carga.",
+      "socialWindowHint": "Han pasado más de 24 horas desde el último mensaje del cliente. {channel} solo permite responder dentro de las 24 horas."
     },
     "bubble": {
       "photo": "Foto",
@@ -1985,6 +1995,7 @@
       "security": "Acceso y seguridad",
       "appearance": "Apariencia",
       "whatsapp": "WhatsApp",
+      "social": "Facebook e Instagram",
       "templates": "Plantillas",
       "quick-replies": "Respuestas rápidas",
       "fields": "Campos y etiquetas",
@@ -3025,5 +3036,36 @@
     "point1": "Bandeja de equipo",
     "point2": "Difusiones y plantillas",
     "point3": "Respuestas automáticas"
+  },
+  "SocialChannels": {
+    "title": "Facebook e Instagram",
+    "description": "Ve y responde los mensajes de Facebook Messenger e Instagram Direct en la misma bandeja que WhatsApp.",
+    "loadFailed": "No se pudieron cargar tus páginas conectadas.",
+    "requestFailed": "Algo salió mal. Inténtalo de nuevo.",
+    "needsMigrationTitle": "Se necesita una actualización única de la base de datos",
+    "needsMigrationBody": "Ejecuta el archivo supabase/migrations/062_facebook_instagram_channels.sql en el editor SQL de Supabase y vuelve a cargar esta página.",
+    "connectedTitle": "Conectado",
+    "none": "Todavía no hay nada conectado.",
+    "disconnect": "Desconectar",
+    "connectTitle": "Conectar una página de Facebook",
+    "connectHelp": "Pega un token de acceso de la configuración de tu negocio en Meta (lo mejor es un token de usuario del sistema con acceso a tu página). Mostramos las páginas que puede administrar y eliges una. La cuenta de Instagram vinculada se conecta con ella.",
+    "tokenLabel": "Token de acceso",
+    "tokenPlaceholder": "Pega el token aquí",
+    "findPages": "Buscar mis páginas",
+    "noPages": "Este token no puede administrar ninguna página de Facebook. Dale acceso a tu página en la configuración del negocio de Meta e inténtalo de nuevo.",
+    "includeInstagram": "Conectar también Instagram {name}",
+    "noInstagram": "No hay ninguna cuenta de Instagram vinculada a esta página.",
+    "connect": "Conectar",
+    "connectedToast": "{name} conectada",
+    "webhookTitle": "Webhook (configuración única en Meta)",
+    "webhookHelp": "En tu app de Meta, abre Webhooks. Para \"Page\" e \"Instagram\", introduce esta URL de devolución de llamada y el token de verificación, y suscríbete a los campos de abajo.",
+    "callbackUrl": "URL de devolución de llamada",
+    "verifyToken": "Token de verificación",
+    "verifyTokenHint": "También puedes usar el mismo token de verificación que elegiste para WhatsApp.",
+    "fields": "Campos a suscribir: messages y messaging_postbacks.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "reviewTitle": "Antes de que Meta apruebe tu app",
+    "reviewNote": "Hasta que Meta apruebe la app para mensajes de Messenger e Instagram (revisión de la app, después de la verificación del negocio), solo las personas con un rol en tu app de Meta pueden escribirte aquí. Prueba con tus propias cuentas de Facebook e Instagram. Solo se permiten respuestas dentro de las 24 horas posteriores al último mensaje del cliente."
   }
 }

@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { useRealtime } from '@/hooks/use-realtime'
 import { Button } from '@/components/ui/button'
 import { loadActivity } from '@/lib/dashboard/queries'
+import { loadChannelStats, type ChannelStats } from '@/lib/dashboard/channels'
 import type { ActivityItem } from '@/lib/dashboard/types'
 import {
   browserTimeZone,
@@ -23,6 +24,7 @@ import { derivePresence } from '@/lib/presence'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AttentionRow } from '@/components/dashboard/attention-row'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
+import { ChannelsCard } from '@/components/dashboard/channels-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
 import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
 import { OverviewHeader } from '@/components/dashboard/overview-header'
@@ -50,6 +52,8 @@ function DashboardPageInner() {
   const { defaultCurrency, profile } = useAuth()
 
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
+  // undefined = loading, null = unavailable (migration 062 not run)
+  const [channelStats, setChannelStats] = useState<ChannelStats[] | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   const [activity, setActivity] = useState<ActivityItem[] | null>(null)
   const [activityLoading, setActivityLoading] = useState(true)
@@ -70,6 +74,13 @@ function DashboardPageInner() {
         if (request !== requestRef.current) return
         console.error('[dashboard] overview failed:', err)
         setFailed(true)
+      })
+    loadChannelStats(createClient(), days)
+      .then((stats) => {
+        if (request === requestRef.current) setChannelStats(stats)
+      })
+      .catch(() => {
+        if (request === requestRef.current) setChannelStats(null)
       })
   }, [])
 
@@ -163,12 +174,11 @@ function DashboardPageInner() {
             <ReplyQueueCard data={data} now={now} />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <ChannelsCard stats={channelStats} days={range} />
             <PipelineCard data={data} currency={defaultCurrency} />
             <TeamCard data={data} now={now} />
-            <div className="lg:col-span-2 2xl:col-span-1">
-              <CampaignsCard data={data} />
-            </div>
+            <CampaignsCard data={data} />
           </div>
 
           <ActivityFeed items={activity} loading={activityLoading} />

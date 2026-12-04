@@ -7,6 +7,7 @@ import { usePresence } from "@/hooks/use-presence";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { presenceLabel } from "@/lib/presence";
 import { cn } from "@/lib/utils";
+import { ChannelIcon, CHANNEL_NAMES, channelOf } from "@/components/inbox/channel-icon";
 import type {
   Conversation,
   Message,
@@ -994,6 +995,7 @@ export function MessageThread({
   }
 
   const displayName = contact.name || contactHandle(contact);
+  const channel = channelOf(conversation);
   const messageGroups = groupMessagesByDate(messages);
   const currentStatus = STATUS_OPTIONS.find(
     (s) => s.value === conversation.status
@@ -1051,7 +1053,16 @@ export function MessageThread({
             <Clock className="h-3 w-3" />
             {sessionInfo.remaining}
           </Badge>
-          {numberLabel && (
+          {channel !== "whatsapp" && (
+            <Badge
+              variant="outline"
+              className="hidden gap-1 border-border text-[10px] text-muted-foreground md:inline-flex"
+            >
+              <ChannelIcon channel={channel} className="h-3 w-3" />
+              {CHANNEL_NAMES[channel]}
+            </Badge>
+          )}
+          {numberLabel && channel === "whatsapp" && (
             <Badge
               variant="outline"
               title={t("viaNumber", { name: numberLabel })}
@@ -1313,6 +1324,7 @@ export function MessageThread({
       <MessageComposer
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
+        channel={channel}
         onSend={handleSend}
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}

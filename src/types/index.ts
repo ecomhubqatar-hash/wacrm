@@ -115,6 +115,12 @@ export interface Contact {
   /** WhatsApp username without the leading @. Display only: usernames
    *  are user-changeable, so they must never key a contact. */
   wa_username?: string | null;
+  /** Messenger page-scoped user id (migration 062). */
+  fb_psid?: string | null;
+  /** Instagram-scoped user id (migration 062). */
+  ig_user_id?: string | null;
+  /** Instagram username without @. Display only. */
+  ig_username?: string | null;
   name?: string;
   email?: string;
   company?: string;
@@ -174,6 +180,10 @@ export interface Conversation {
   contact_id: string;
   /** WhatsApp number (whatsapp_config row) the customer last wrote to; null = default. Migration 061. */
   whatsapp_config_id?: string | null;
+  /** Where the thread lives (migration 062). Missing = 'whatsapp'. */
+  channel?: 'whatsapp' | 'messenger' | 'instagram';
+  /** Facebook Page / Instagram account the customer wrote to (migration 062). */
+  social_channel_id?: string | null;
   status: ConversationStatus;
   assigned_agent_id?: string;
   last_message_text?: string;

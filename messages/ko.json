@@ -325,6 +325,14 @@
         "hoursOnly": "{value}시간",
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
+      },
+      "channels": {
+        "title": "플랫폼별 메시지",
+        "description": "최근 {days}일간 받은 고객 메시지",
+        "link": "연결",
+        "unavailable": "이 항목을 보려면 Facebook 및 Instagram 데이터베이스 업데이트를 실행하세요.",
+        "received": "{count}개 받음",
+        "detail": "활성 대화 {conversations}개 · 읽지 않음 {unread}개"
       }
     }
   },
@@ -348,7 +356,8 @@
       "clearAll": "모두 지우기",
       "noConversations": "대화를 찾을 수 없습니다",
       "noMessagesYet": "아직 메시지가 없습니다",
-      "unknown": "알 수 없음"
+      "unknown": "알 수 없음",
+      "platformAll": "모든 플랫폼"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -439,7 +448,8 @@
         "document": "문서",
         "audio": "오디오"
       },
-      "uploadFailed": "업로드에 실패했습니다."
+      "uploadFailed": "업로드에 실패했습니다.",
+      "socialWindowHint": "고객의 마지막 메시지 이후 24시간이 지났습니다. {channel}은(는) 24시간 이내에만 답장할 수 있습니다."
     },
     "bubble": {
       "photo": "사진",
@@ -1985,6 +1995,7 @@
       "security": "로그인 & 보안",
       "appearance": "화면 설정",
       "whatsapp": "WhatsApp",
+      "social": "Facebook 및 Instagram",
       "templates": "템플릿",
       "quick-replies": "빠른 답장",
       "fields": "필드 & 태그",
@@ -3025,5 +3036,36 @@
     "point1": "팀 공유 받은편지함",
     "point2": "브로드캐스트 및 템플릿",
     "point3": "자동 응답"
+  },
+  "SocialChannels": {
+    "title": "Facebook 및 Instagram",
+    "description": "Facebook Messenger와 Instagram Direct 메시지를 WhatsApp과 같은 받은편지함에서 보고 답장하세요.",
+    "loadFailed": "연결된 페이지를 불러오지 못했습니다.",
+    "requestFailed": "문제가 발생했습니다. 다시 시도해 주세요.",
+    "needsMigrationTitle": "한 번만 필요한 데이터베이스 업데이트",
+    "needsMigrationBody": "Supabase SQL 편집기에서 supabase/migrations/062_facebook_instagram_channels.sql 파일을 실행한 다음 이 페이지를 새로고침하세요.",
+    "connectedTitle": "연결됨",
+    "none": "아직 연결된 항목이 없습니다.",
+    "disconnect": "연결 해제",
+    "connectTitle": "Facebook 페이지 연결",
+    "connectHelp": "Meta 비즈니스 설정에서 액세스 토큰을 붙여넣으세요(페이지 접근 권한이 있는 시스템 사용자 토큰이 가장 좋습니다). 토큰이 관리할 수 있는 페이지를 보여드리면 하나를 선택하세요. 연결된 Instagram 계정도 함께 연결됩니다.",
+    "tokenLabel": "액세스 토큰",
+    "tokenPlaceholder": "여기에 토큰을 붙여넣으세요",
+    "findPages": "내 페이지 찾기",
+    "noPages": "이 토큰으로 관리할 수 있는 Facebook 페이지가 없습니다. Meta 비즈니스 설정에서 페이지 접근 권한을 부여한 후 다시 시도하세요.",
+    "includeInstagram": "Instagram {name}도 연결",
+    "noInstagram": "이 페이지에 연결된 Instagram 계정이 없습니다.",
+    "connect": "연결",
+    "connectedToast": "{name} 연결됨",
+    "webhookTitle": "웹훅(Meta에서 한 번만 설정)",
+    "webhookHelp": "Meta 앱에서 Webhooks를 여세요. \"Page\"와 \"Instagram\" 모두에 이 콜백 URL과 확인 토큰을 입력한 다음 아래 필드를 구독하세요.",
+    "callbackUrl": "콜백 URL",
+    "verifyToken": "확인 토큰",
+    "verifyTokenHint": "WhatsApp에 사용한 확인 토큰을 그대로 사용해도 됩니다.",
+    "fields": "구독할 필드: messages, messaging_postbacks.",
+    "copy": "복사",
+    "copied": "복사됨",
+    "reviewTitle": "Meta가 앱을 승인하기 전",
+    "reviewNote": "Meta가 Messenger 및 Instagram 메시지용 앱을 승인하기 전까지(비즈니스 인증 후 앱 검수), Meta 앱에 역할이 있는 사람만 여기로 메시지를 보낼 수 있습니다. 본인의 Facebook 및 Instagram 계정으로 테스트하세요. 답장은 고객의 마지막 메시지 후 24시간 이내에만 가능합니다."
   }
 }

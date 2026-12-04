@@ -325,6 +325,14 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "channels": {
+        "title": "Mensagens por plataforma",
+        "description": "Mensagens de clientes nos últimos {days} dias",
+        "link": "Conectar",
+        "unavailable": "Execute a atualização do banco de dados do Facebook e Instagram para ver isto.",
+        "received": "{count} recebidas",
+        "detail": "{conversations} conversas ativas · {unread} não lidas"
       }
     }
   },
@@ -348,7 +356,8 @@
       "clearAll": "Limpar tudo",
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
-      "unknown": "Desconhecido"
+      "unknown": "Desconhecido",
+      "platformAll": "Todas as plataformas"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -439,7 +448,8 @@
         "document": "documento",
         "audio": "áudio"
       },
-      "uploadFailed": "Falha ao enviar o arquivo."
+      "uploadFailed": "Falha ao enviar o arquivo.",
+      "socialWindowHint": "Já se passaram mais de 24 horas desde a última mensagem do cliente. O {channel} só permite respostas dentro de 24 horas."
     },
     "bubble": {
       "photo": "Foto",
@@ -1985,6 +1995,7 @@
       "security": "Login e segurança",
       "appearance": "Aparência",
       "whatsapp": "WhatsApp",
+      "social": "Facebook e Instagram",
       "templates": "Modelos",
       "quick-replies": "Respostas rápidas",
       "fields": "Campos e tags",
@@ -3025,5 +3036,36 @@
     "point1": "Caixa compartilhada",
     "point2": "Transmissões e modelos",
     "point3": "Respostas automáticas"
+  },
+  "SocialChannels": {
+    "title": "Facebook e Instagram",
+    "description": "Veja e responda mensagens do Facebook Messenger e do Instagram Direct na mesma caixa de entrada do WhatsApp.",
+    "loadFailed": "Não foi possível carregar suas páginas conectadas.",
+    "requestFailed": "Algo deu errado. Tente novamente.",
+    "needsMigrationTitle": "É necessária uma atualização única do banco de dados",
+    "needsMigrationBody": "Execute o arquivo supabase/migrations/062_facebook_instagram_channels.sql no editor SQL do Supabase e recarregue esta página.",
+    "connectedTitle": "Conectado",
+    "none": "Nada conectado ainda.",
+    "disconnect": "Desconectar",
+    "connectTitle": "Conectar uma página do Facebook",
+    "connectHelp": "Cole um token de acesso das configurações da sua empresa na Meta (um token de usuário do sistema com acesso à sua página funciona melhor). Listamos as páginas que ele pode gerenciar e você escolhe uma. A conta do Instagram vinculada é conectada junto.",
+    "tokenLabel": "Token de acesso",
+    "tokenPlaceholder": "Cole o token aqui",
+    "findPages": "Encontrar minhas páginas",
+    "noPages": "Este token não pode gerenciar nenhuma página do Facebook. Dê acesso à sua página nas configurações da empresa na Meta e tente novamente.",
+    "includeInstagram": "Conectar também o Instagram {name}",
+    "noInstagram": "Nenhuma conta do Instagram está vinculada a esta página.",
+    "connect": "Conectar",
+    "connectedToast": "{name} conectada",
+    "webhookTitle": "Webhook (configuração única na Meta)",
+    "webhookHelp": "No seu app da Meta, abra Webhooks. Para \"Page\" e \"Instagram\", insira esta URL de callback e o token de verificação e assine os campos abaixo.",
+    "callbackUrl": "URL de callback",
+    "verifyToken": "Token de verificação",
+    "verifyTokenHint": "Você também pode usar o mesmo token de verificação que escolheu para o WhatsApp.",
+    "fields": "Campos para assinar: messages e messaging_postbacks.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "reviewTitle": "Antes de a Meta aprovar seu app",
+    "reviewNote": "Até a Meta aprovar o app para mensagens do Messenger e do Instagram (análise do app, após a verificação da empresa), só pessoas com uma função no seu app da Meta podem enviar mensagens aqui. Teste com suas próprias contas do Facebook e do Instagram. As respostas só são permitidas até 24 horas após a última mensagem do cliente."
   }
 }

@@ -19,6 +19,7 @@ import {
 } from '@/lib/whatsapp/template-body'
 import { supabaseAdmin } from './admin-client'
 import { getT } from '@/lib/i18n/translate'
+import { engineSendSocialTextIfSocial } from '@/lib/social/send'
 
 const t = getT('LibErrors')
 
@@ -138,6 +139,17 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   // Same for the conversation the message lands in — see
   // conversation-scope.ts (GHSA-m4fx-g6pr-hrw8).
   await assertConversationInAccount(db, input.conversationId, input.accountId)
+
+  // Messenger / Instagram conversation (migration 062): plain text goes
+  // out on that channel instead of WhatsApp.
+  if (input.kind === 'text') {
+    const socialMid = await engineSendSocialTextIfSocial({
+      accountId: input.accountId,
+      conversationId: input.conversationId,
+      text: input.text,
+    })
+    if (socialMid !== null) return { whatsapp_message_id: socialMid }
+  }
 
   // Phone number, or the business-scoped user ID when Meta has never
   // given us a number for this customer (issue #519).
