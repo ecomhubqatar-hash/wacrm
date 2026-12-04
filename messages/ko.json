@@ -17,7 +17,7 @@
     "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요."
   },
   "Sidebar": {
-    "title": "WhatsApp용 CRM 템플릿",
+    "title": "EcomHub CRM",
     "primaryNav": "기본 메뉴",
     "dashboard": "대시보드",
     "inbox": "인박스",
@@ -2983,5 +2983,29 @@
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
     }
+  },
+  "AuthShell": {
+    "brand": "EcomHub CRM",
+    "headline": "모든 WhatsApp 고객을 하나의 받은편지함에서.",
+    "subheadline": "공식 WhatsApp Business API로 더 빠르게 답하고, 모든 주문을 추적하고, 고객을 관리하세요.",
+    "footer": "안전한 로그인 · 고객 데이터는 팀에만 공개됩니다",
+    "chat1": "Fatima Al-Kuwari",
+    "chat2": "Ahmed K.",
+    "chat2Preview": "감사합니다, 주문 받았어요 👍",
+    "chat3": "Noor Boutique",
+    "chat3Preview": "알와크라로 배송되나요?",
+    "chat4": "Sara M.",
+    "chat4Preview": "어떤 사이즈가 있나요?",
+    "yesterday": "어제",
+    "inboxLabel": "받은편지함",
+    "searchLabel": "채팅 검색",
+    "tagLead": "신규 리드",
+    "msgCustomer": "안녕하세요! 검은색 아바야 M 사이즈 있나요?",
+    "msgAgent": "네, 재고 있습니다. 하나 예약해 두었어요.",
+    "orderTitle": "주문 #1048 · 검은색 아바야 (M)",
+    "orderMeta": "QAR 320 · 내일 배송",
+    "point1": "팀 공유 받은편지함",
+    "point2": "브로드캐스트 및 템플릿",
+    "point3": "자동 응답"
   }
 }

@@ -17,7 +17,7 @@
     "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
   },
   "Sidebar": {
-    "title": "CRM Template for WhatsApp",
+    "title": "EcomHub CRM",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
@@ -2269,7 +2269,7 @@
     "titleJoin": "Create account & join",
     "title": "Create account",
     "descJoin": "Verify your email, then accept the invitation to join your team.",
-    "desc": "Get started with CRM Template for WhatsApp",
+    "desc": "Start managing your WhatsApp customers in minutes",
     "fullNameLabel": "Full name",
     "fullNamePlaceholder": "John Doe",
     "emailLabel": "Email",
@@ -2983,5 +2983,29 @@
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
     }
+  },
+  "AuthShell": {
+    "brand": "EcomHub CRM",
+    "headline": "All your WhatsApp customers in one inbox.",
+    "subheadline": "Reply faster, keep track of every order and follow up with customers, using the official WhatsApp Business API.",
+    "footer": "Secure sign-in · Your customer data stays private to your team",
+    "chat1": "Fatima Al-Kuwari",
+    "chat2": "Ahmed K.",
+    "chat2Preview": "Thank you, received the order 👍",
+    "chat3": "Noor Boutique",
+    "chat3Preview": "Can you deliver to Al Wakrah?",
+    "chat4": "Sara M.",
+    "chat4Preview": "What sizes do you have?",
+    "yesterday": "Yesterday",
+    "inboxLabel": "Inbox",
+    "searchLabel": "Search chats",
+    "tagLead": "New lead",
+    "msgCustomer": "Hi! Is the black abaya available in size M?",
+    "msgAgent": "Yes, it's in stock. I've reserved one for you.",
+    "orderTitle": "Order #1048 · Black abaya (M)",
+    "orderMeta": "QAR 320 · Delivery tomorrow",
+    "point1": "Shared team inbox",
+    "point2": "Broadcasts & templates",
+    "point3": "Automated replies"
   }
 }

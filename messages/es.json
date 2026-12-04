@@ -17,7 +17,7 @@
     "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste."
   },
   "Sidebar": {
-    "title": "Plantilla de CRM para WhatsApp",
+    "title": "EcomHub CRM",
     "primaryNav": "Principal",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
@@ -2983,5 +2983,29 @@
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
     }
+  },
+  "AuthShell": {
+    "brand": "EcomHub CRM",
+    "headline": "Todos tus clientes de WhatsApp en una bandeja.",
+    "subheadline": "Responde más rápido, sigue cada pedido y mantén el contacto con tus clientes, con la API oficial de WhatsApp Business.",
+    "footer": "Inicio de sesión seguro · Los datos de tus clientes son privados para tu equipo",
+    "chat1": "Fatima Al-Kuwari",
+    "chat2": "Ahmed K.",
+    "chat2Preview": "Gracias, recibí el pedido 👍",
+    "chat3": "Noor Boutique",
+    "chat3Preview": "¿Pueden entregar en Al Wakrah?",
+    "chat4": "Sara M.",
+    "chat4Preview": "¿Qué tallas tienen?",
+    "yesterday": "Ayer",
+    "inboxLabel": "Bandeja",
+    "searchLabel": "Buscar chats",
+    "tagLead": "Nuevo cliente",
+    "msgCustomer": "¡Hola! ¿Tienen la abaya negra en talla M?",
+    "msgAgent": "Sí, hay stock. Ya te reservé una.",
+    "orderTitle": "Pedido #1048 · Abaya negra (M)",
+    "orderMeta": "QAR 320 · Entrega mañana",
+    "point1": "Bandeja de equipo",
+    "point2": "Difusiones y plantillas",
+    "point3": "Respuestas automáticas"
   }
 }

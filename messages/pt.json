@@ -17,7 +17,7 @@
     "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
   },
   "Sidebar": {
-    "title": "Modelo de CRM para WhatsApp",
+    "title": "EcomHub CRM",
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
@@ -2983,5 +2983,29 @@
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
     }
+  },
+  "AuthShell": {
+    "brand": "EcomHub CRM",
+    "headline": "Todos os seus clientes do WhatsApp numa só caixa.",
+    "subheadline": "Responda mais rápido, acompanhe cada pedido e mantenha contato com os clientes, com a API oficial do WhatsApp Business.",
+    "footer": "Login seguro · Os dados dos clientes são privados para a sua equipe",
+    "chat1": "Fatima Al-Kuwari",
+    "chat2": "Ahmed K.",
+    "chat2Preview": "Obrigado, recebi o pedido 👍",
+    "chat3": "Noor Boutique",
+    "chat3Preview": "Vocês entregam em Al Wakrah?",
+    "chat4": "Sara M.",
+    "chat4Preview": "Quais tamanhos vocês têm?",
+    "yesterday": "Ontem",
+    "inboxLabel": "Caixa de entrada",
+    "searchLabel": "Buscar conversas",
+    "tagLead": "Novo lead",
+    "msgCustomer": "Oi! A abaya preta tem no tamanho M?",
+    "msgAgent": "Sim, temos em estoque. Já reservei uma para você.",
+    "orderTitle": "Pedido #1048 · Abaya preta (M)",
+    "orderMeta": "QAR 320 · Entrega amanhã",
+    "point1": "Caixa compartilhada",
+    "point2": "Transmissões e modelos",
+    "point3": "Respostas automáticas"
   }
 }

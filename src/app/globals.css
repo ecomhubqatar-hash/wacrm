@@ -243,3 +243,77 @@ html[data-theme="rose"] {
     @apply font-sans;
   }
 }
+/* ============================================================
+ * EcomHub defaults: WhatsApp-style green on light surfaces.
+ * Emerald in light mode gets a deeper green with white text so
+ * buttons read like WhatsApp Business (#008069) and pass 4.5:1.
+ * ============================================================ */
+html[data-mode="light"][data-theme="emerald"] {
+  --primary: oklch(0.52 0.12 168);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-hover: oklch(0.46 0.11 168);
+  --primary-soft: oklch(0.52 0.12 168 / 0.1);
+  --primary-soft-2: oklch(0.52 0.12 168 / 0.18);
+  --ring: oklch(0.52 0.12 168);
+  --sidebar-primary: oklch(0.52 0.12 168);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-ring: oklch(0.52 0.12 168);
+}
+
+/* ---- Quiet surface polish (no glows, no gradients) ---- */
+@layer components {
+  html[data-mode="light"] [data-slot="card"] {
+    box-shadow: 0 1px 2px oklch(0.2 0.01 260 / 0.05);
+  }
+
+  /* Page content eases in on navigation. */
+  .page-enter {
+    animation: page-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes page-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Auth preview: messages arrive one after another, then loop.
+     Typing dots and the agent reply share one grid cell so nothing jumps. */
+  .chat-in, .chat-typing, .chat-reply, .chat-later {
+    opacity: 0;
+    animation: chat-in 9s ease-out 0.3s infinite;
+  }
+  .chat-typing { animation-name: chat-typing; }
+  .chat-reply { animation-name: chat-in-late; }
+  .chat-later { animation-name: chat-in-later; }
+  @keyframes chat-in {
+    0%, 2% { opacity: 0; transform: translateY(6px); }
+    6%, 92% { opacity: 1; transform: none; }
+    98%, 100% { opacity: 0; }
+  }
+  @keyframes chat-typing {
+    0%, 10% { opacity: 0; transform: translateY(6px); }
+    13%, 24% { opacity: 1; transform: none; }
+    26%, 100% { opacity: 0; }
+  }
+  @keyframes chat-in-late {
+    0%, 25% { opacity: 0; transform: translateY(6px); }
+    29%, 92% { opacity: 1; transform: none; }
+    98%, 100% { opacity: 0; }
+  }
+  @keyframes chat-in-later {
+    0%, 45% { opacity: 0; transform: translateY(6px); }
+    49%, 92% { opacity: 1; transform: none; }
+    98%, 100% { opacity: 0; }
+  }
+  .typing-dot { animation: typing-dot 1s ease-in-out infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typing-dot {
+    0%, 60%, 100% { opacity: 0.3; transform: none; }
+    30% { opacity: 1; transform: translateY(-2px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page-enter, .chat-in, .chat-reply, .chat-later, .typing-dot { animation: none !important; opacity: 1; transform: none; }
+    .chat-typing { display: none; }
+  }
+}
