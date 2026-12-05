@@ -30,6 +30,7 @@ import type {
   StartNodeConfig,
 } from "./types";
 import { getT } from "@/lib/i18n/translate";
+import type { FlowTriggerType } from "./types";
 
 export type FlowTemplateNodeType =
   | "start"
@@ -62,7 +63,7 @@ export interface FlowTemplate {
   description: string;
   /** Used by the gallery to surface a relevant icon. lucide-react name. */
   icon: "MessageSquare" | "HelpCircle" | "UserPlus";
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: FlowTriggerType;
   trigger_config: KeywordTriggerConfig | Record<string, unknown>;
   entry_node_id: string;
   nodes: FlowTemplateNode[];

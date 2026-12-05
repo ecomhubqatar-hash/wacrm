@@ -176,6 +176,96 @@ export interface SetTagNodeConfig {
 // Terminal nodes carry no config — they just stop the run.
 export type EndNodeConfig = Record<string, never>;
 
+// ------------------------------------------------------------
+// Bot studio blocks (migration 063)
+// ------------------------------------------------------------
+
+/** Sends an approved WhatsApp template (works outside the 24h window). */
+export interface SendTemplateNodeConfig {
+  template_name: string;
+  language?: string;
+  /** Body variables {{1}}, {{2}}… in order; may use {{vars.x}}. */
+  params?: string[];
+  next_node_key: string;
+}
+
+export type DelayUnit = "minutes" | "hours" | "days";
+
+/** Pauses the run, then carries on. Needs the flows cron to resume. */
+export interface DelayNodeConfig {
+  amount: number;
+  unit: DelayUnit;
+  next_node_key: string;
+}
+
+/** Routes on whether the business is open right now. */
+export interface BusinessHoursNodeConfig {
+  timezone: string;
+  /** Same shape as WorkingHours.days in lib/inbox/working-hours. */
+  days: Record<string, { open: string; close: string } | null>;
+  open_next: string;
+  closed_next: string;
+}
+
+export type SwitchOperator = "equals" | "contains";
+
+/** Multi-way branch on one value. First matching case wins. */
+export interface SwitchNodeConfig {
+  subject: ConditionSubject | "last_reply";
+  /** var key / tag id / contact field. Unused for last_reply. */
+  subject_key: string;
+  operator: SwitchOperator;
+  cases: Array<{ id: string; value: string; next_node_key: string }>;
+  default_next: string;
+}
+
+/** Assigns the chat to an agent and carries on (unlike handoff). */
+export interface AssignAgentNodeConfig {
+  mode: "specific" | "round_robin" | "unassign";
+  agent_id?: string;
+  next_node_key: string;
+}
+
+export interface CloseConversationNodeConfig {
+  next_node_key: string;
+}
+
+/** Saves a value on the contact: a built-in field or a custom field. */
+export interface SetFieldNodeConfig {
+  /** "name" | "email" | "company" | "custom:<custom_field_id>" */
+  field: string;
+  /** May use {{vars.x}}. */
+  value: string;
+  next_node_key: string;
+}
+
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** Calls an outside URL (Google Apps Script, Zapier, your website…). */
+export interface HttpRequestNodeConfig {
+  method: HttpMethod;
+  url: string;
+  headers?: Array<{ key: string; value: string }>;
+  /** Request body (JSON text). May use {{vars.x}} and {{contact.x}}. */
+  body?: string;
+  /** Copy values out of a JSON reply into vars: path like "data.status". */
+  save?: Array<{ path: string; var_key: string }>;
+  next_node_key: string;
+  /** Where to go when the call fails. Empty = carry on to next. */
+  failure_next?: string;
+}
+
+/** Lets the account's AI model write and send one reply. */
+export interface AiReplyNodeConfig {
+  /** Extra instructions for this step, added to the AI's usual prompt. */
+  instructions?: string;
+  /** Optional var to keep the reply text in. */
+  save_as?: string;
+  next_node_key: string;
+  /** Where to go when the AI can't answer. Empty = carry on to next. */
+  handoff_next?: string;
+}
+
 /**
  * Total union — every concrete node_type the v1 engine understands.
  * Add new node types here and the engine's switch will flag missing
@@ -193,6 +283,15 @@ export type FlowNodeConfig =
   | { node_type: "collect_input"; config: CollectInputNodeConfig }
   | { node_type: "condition"; config: ConditionNodeConfig }
   | { node_type: "set_tag"; config: SetTagNodeConfig }
+  | { node_type: "send_template"; config: SendTemplateNodeConfig }
+  | { node_type: "delay"; config: DelayNodeConfig }
+  | { node_type: "business_hours"; config: BusinessHoursNodeConfig }
+  | { node_type: "switch"; config: SwitchNodeConfig }
+  | { node_type: "assign_agent"; config: AssignAgentNodeConfig }
+  | { node_type: "close_conversation"; config: CloseConversationNodeConfig }
+  | { node_type: "set_field"; config: SetFieldNodeConfig }
+  | { node_type: "http_request"; config: HttpRequestNodeConfig }
+  | { node_type: "ai_reply"; config: AiReplyNodeConfig }
   | { node_type: "handoff"; config: HandoffNodeConfig }
   | { node_type: "end"; config: EndNodeConfig };
 
@@ -217,7 +316,31 @@ export type FirstInboundTriggerConfig = Record<string, never>;
 export type FlowTriggerConfig =
   | { trigger_type: "keyword"; config: KeywordTriggerConfig }
   | { trigger_type: "first_inbound_message"; config: FirstInboundTriggerConfig }
-  | { trigger_type: "manual"; config: Record<string, never> };
+  | { trigger_type: "manual"; config: Record<string, never> }
+  | { trigger_type: "no_keyword_match"; config: Record<string, never> }
+  | { trigger_type: "first_daily_message"; config: Record<string, never> }
+  | { trigger_type: "conversation_reopened"; config: Record<string, never> };
+
+/** Every value `flows.trigger_type` may hold (migration 063). */
+export const FLOW_TRIGGER_TYPES = [
+  "keyword",
+  "first_inbound_message",
+  "first_daily_message",
+  "conversation_reopened",
+  "no_keyword_match",
+  "manual",
+] as const;
+export type FlowTriggerType = (typeof FLOW_TRIGGER_TYPES)[number];
+
+/**
+ * Optional on any trigger_config: only start for chats on these
+ * WhatsApp numbers (whatsapp_config ids). Empty / missing = all numbers.
+ */
+export interface TriggerChannelFilter {
+  channel_ids?: string[];
+  /** first_daily_message: whose "day" counts. Default Asia/Qatar. */
+  timezone?: string;
+}
 
 // ============================================================
 // DB-row shapes (read by the engine via supabaseAdmin)
@@ -234,7 +357,7 @@ export interface FlowRow {
   name: string;
   description: string | null;
   status: "draft" | "active" | "archived";
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: FlowTriggerType;
   trigger_config: KeywordTriggerConfig | FirstInboundTriggerConfig | Record<string, unknown>;
   entry_node_id: string | null;
   fallback_policy: FlowFallbackPolicy;
@@ -281,6 +404,8 @@ export interface FlowRunRow {
   last_advanced_at: string;
   ended_at: string | null;
   end_reason: string | null;
+  /** Set while a "wait" block holds the run (migration 063). */
+  resume_at?: string | null;
 }
 
 // ============================================================
@@ -334,6 +459,13 @@ export type ParsedInbound =
     };
 
 export interface DispatchInboundInput {
+  /** WhatsApp number (whatsapp_config id) the chat is on, if known. */
+  whatsappConfigId?: string | null;
+  /** When the customer last wrote before this message (null = never).
+   *  Used for the "first message of the day" trigger. */
+  previousInboundAt?: string | null;
+  /** The customer just reopened a closed chat. */
+  wasReopened?: boolean;
   /** Account tenancy key. Drives the lookup of active flows and the
    *  idempotency check for previously-seen inbound message_ids. */
   accountId: string;
@@ -380,6 +512,14 @@ export const AUTO_ADVANCING_NODE_TYPES: ReadonlySet<string> = new Set([
   "send_media",
   "condition",
   "set_tag",
+  "send_template",
+  "business_hours",
+  "switch",
+  "assign_agent",
+  "close_conversation",
+  "set_field",
+  "http_request",
+  "ai_reply",
 ]);
 
 export const MAX_NODES_PER_ADVANCE = 25;

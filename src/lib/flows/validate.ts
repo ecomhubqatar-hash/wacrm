@@ -25,9 +25,16 @@
 
 import { INTERACTIVE_LIMITS } from "@/lib/whatsapp/meta-api";
 import { getT } from "@/lib/i18n/translate";
-import { AUTO_ADVANCING_NODE_TYPES, MAX_AUTO_ADVANCING_CHAIN } from "./types";
+import {
+  AUTO_ADVANCING_NODE_TYPES,
+  MAX_AUTO_ADVANCING_CHAIN,
+  type FlowTriggerType,
+} from "./types";
+import { isStudioNodeType, studioSlots } from "./branches";
+import { isValidTimeZone } from "@/lib/inbox/working-hours";
 
 const t = getT("Validation.flows");
+const tBranch = getT("Flows.builder.branches");
 
 export interface ValidationIssue {
   severity: "error" | "warning";
@@ -41,7 +48,7 @@ export interface ValidationIssue {
 
 interface FlowInput {
   name: string;
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: FlowTriggerType;
   trigger_config: Record<string, unknown>;
   entry_node_id: string | null;
 }
@@ -830,6 +837,10 @@ function validateNode(
       break;
 
     default:
+      if (isStudioNodeType(node.node_type)) {
+        issues.push(...validateStudioNode(node, knownKeys));
+        break;
+      }
       issues.push({
         severity: "error",
         scope: "node",
@@ -838,6 +849,74 @@ function validateNode(
       });
   }
 
+  return issues;
+}
+
+/** Bot-studio blocks (migration 063): required settings + branch targets. */
+function validateStudioNode(
+  node: NodeInput,
+  knownKeys: Set<string>,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const cfg = node.config ?? {};
+  const err = (field: string, message: string) =>
+    issues.push({ severity: "error", scope: "node", node_key: node.node_key, field, message });
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+  switch (node.node_type) {
+    case "send_template":
+      if (!str(cfg.template_name)) err("template_name", t("templateNeedsName"));
+      break;
+    case "delay": {
+      const amount = Number(cfg.amount);
+      if (!Number.isFinite(amount) || amount <= 0) err("amount", t("delayNeedsAmount"));
+      else {
+        const unitMs = cfg.unit === "days" ? 86_400_000 : cfg.unit === "hours" ? 3_600_000 : 60_000;
+        if (amount * unitMs > 30 * 86_400_000) err("amount", t("delayTooLong"));
+      }
+      break;
+    }
+    case "business_hours": {
+      if (!isValidTimeZone(str(cfg.timezone))) err("timezone", t("hoursNeedsTimezone"));
+      break;
+    }
+    case "switch": {
+      const cases = Array.isArray(cfg.cases) ? (cfg.cases as Array<{ value?: unknown }>) : [];
+      if (cases.length === 0) err("cases", t("switchNeedsCases"));
+      if (cases.some((c) => !str(c.value))) err("cases", t("switchBlankCase"));
+      if (cfg.subject !== "last_reply" && !str(cfg.subject_key)) {
+        err("subject_key", t("conditionNeedsSubjectKey"));
+      }
+      break;
+    }
+    case "assign_agent":
+      if (cfg.mode === "specific" && !str(cfg.agent_id)) err("agent_id", t("assignNeedsAgent"));
+      else if (!["specific", "round_robin", "unassign"].includes(String(cfg.mode))) {
+        err("mode", t("assignNeedsMode"));
+      }
+      break;
+    case "set_field":
+      if (!str(cfg.field)) err("field", t("setFieldNeedsField"));
+      break;
+    case "http_request": {
+      const url = str(cfg.url);
+      if (!url) err("url", t("httpNeedsUrl"));
+      else if (!/^https:\/\//i.test(url)) err("url", t("httpNeedsHttps"));
+      break;
+    }
+    case "close_conversation":
+    case "ai_reply":
+      break;
+  }
+
+  for (const slot of studioSlots(node)) {
+    const label = slot.labelKey ? tBranch(slot.labelKey) : slot.label;
+    if (!slot.target) {
+      if (!slot.optional) err(slot.id, t("branchNotConnected", { branch: label }));
+    } else if (!knownKeys.has(slot.target)) {
+      err(slot.id, t("branchMissingTarget", { branch: label, key: slot.target }));
+    }
+  }
   return issues;
 }
 
@@ -909,7 +988,10 @@ function outgoingEdges(node: NodeInput): string[] {
     }
     case "handoff":
     case "end":
-    default:
       return [];
+    default:
+      return studioSlots(node)
+        .map((slot) => slot.target)
+        .filter((k): k is string => !!k);
   }
 }

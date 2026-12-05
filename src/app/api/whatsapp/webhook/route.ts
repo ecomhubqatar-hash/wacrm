@@ -807,7 +807,10 @@ async function processMessage(
   // separate conditional statement rather than a `status` field on the
   // update above so the write can be gated on the row's CURRENT status in
   // SQL — see the helper for why that matters.
-  await reopenClosedConversation(supabaseAdmin(), conversation)
+  // Snapshot taken before this message landed: drives the bot triggers
+  // "chat reopened" and "first message of the day".
+  const previousInboundAt: string | null = conversation.last_inbound_at ?? null
+  const wasReopened = await reopenClosedConversation(supabaseAdmin(), conversation)
 
   // If this contact was a recent broadcast recipient, flag the reply
   // so the broadcast's `replied_count` advances (via the aggregate
@@ -852,6 +855,9 @@ async function processMessage(
             meta_message_id: message.id,
           },
     isFirstInboundMessage,
+    whatsappConfigId: conversation.whatsapp_config_id ?? whatsappConfigId ?? null,
+    previousInboundAt,
+    wasReopened,
   })
   const flowConsumed = flowResult.consumed
 
