@@ -13,6 +13,7 @@ import { SecurityPanel } from '@/components/settings/security-panel';
 import { AppearancePanel } from '@/components/settings/appearance-panel';
 import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { SocialChannels } from '@/components/settings/social-channels';
+import { ChannelsManager } from '@/components/settings/channels-manager';
 import { TemplateManager } from '@/components/settings/template-manager';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
@@ -76,6 +77,7 @@ function SettingsPageInner() {
     profile: <ProfileForm />,
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
+    channels: <ChannelsManager onSelect={go} />,
     whatsapp: <WhatsAppConfig />,
     social: <SocialChannels />,
     templates: <TemplateManager />,
