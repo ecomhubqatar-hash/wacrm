@@ -30,6 +30,7 @@ import type {
   StartNodeConfig,
 } from "./types";
 import { getT } from "@/lib/i18n/translate";
+import { DEFAULT_WORKING_HOURS } from "@/lib/inbox/working-hours";
 import type { FlowTriggerType } from "./types";
 
 export type FlowTemplateNodeType =
@@ -40,6 +41,9 @@ export type FlowTemplateNodeType =
   | "collect_input"
   | "condition"
   | "set_tag"
+  | "business_hours"
+  | "assign_agent"
+  | "ai_reply"
   | "handoff"
   | "end";
 
@@ -62,7 +66,7 @@ export interface FlowTemplate {
   name: string;
   description: string;
   /** Used by the gallery to surface a relevant icon. lucide-react name. */
-  icon: "MessageSquare" | "HelpCircle" | "UserPlus";
+  icon: "MessageSquare" | "HelpCircle" | "UserPlus" | "Clock" | "Bot";
   trigger_type: FlowTriggerType;
   trigger_config: KeywordTriggerConfig | Record<string, unknown>;
   entry_node_id: string;
@@ -299,6 +303,75 @@ const LEAD_CAPTURE: FlowTemplate = {
 };
 
 // ============================================================
+// 4. Welcome bot that knows your working hours
+// ============================================================
+const WELCOME_HOURS: FlowTemplate = {
+  slug: "welcome_hours",
+  name: t("welcome_hours.name"),
+  description: t("welcome_hours.description"),
+  icon: "Clock",
+  trigger_type: "first_inbound_message",
+  trigger_config: {},
+  entry_node_id: "start",
+  nodes: [
+    { node_key: "start", node_type: "start", config: { next_node_key: "hours" } },
+    {
+      node_key: "hours",
+      node_type: "business_hours",
+      config: {
+        timezone: DEFAULT_WORKING_HOURS.timezone,
+        days: DEFAULT_WORKING_HOURS.days,
+        open_next: "welcome_open",
+        closed_next: "welcome_closed",
+      },
+    },
+    {
+      node_key: "welcome_open",
+      node_type: "send_message",
+      config: { text: t("welcome_hours.openText"), next_node_key: "assign" },
+    },
+    {
+      node_key: "assign",
+      node_type: "assign_agent",
+      config: { mode: "round_robin", next_node_key: "done" },
+    },
+    {
+      node_key: "welcome_closed",
+      node_type: "send_message",
+      config: { text: t("welcome_hours.closedText"), next_node_key: "done" },
+    },
+    { node_key: "done", node_type: "end", config: {} },
+  ],
+};
+
+// ============================================================
+// 5. AI answers, the team takes over when it can't
+// ============================================================
+const AI_HELPER: FlowTemplate = {
+  slug: "ai_helper",
+  name: t("ai_helper.name"),
+  description: t("ai_helper.description"),
+  icon: "Bot",
+  trigger_type: "no_keyword_match",
+  trigger_config: {},
+  entry_node_id: "start",
+  nodes: [
+    { node_key: "start", node_type: "start", config: { next_node_key: "ai" } },
+    {
+      node_key: "ai",
+      node_type: "ai_reply",
+      config: { instructions: "", next_node_key: "done", handoff_next: "team" },
+    },
+    {
+      node_key: "team",
+      node_type: "handoff",
+      config: { note: t("ai_helper.handoffNote") } as HandoffNodeConfig,
+    },
+    { node_key: "done", node_type: "end", config: {} },
+  ],
+};
+
+// ============================================================
 // Registry
 // ============================================================
 
@@ -306,6 +379,8 @@ const TEMPLATES: Record<string, FlowTemplate> = {
   welcome_menu: WELCOME_MENU,
   faq_bot: FAQ_BOT,
   lead_capture: LEAD_CAPTURE,
+  welcome_hours: WELCOME_HOURS,
+  ai_helper: AI_HELPER,
 };
 
 export function getFlowTemplate(slug: string): FlowTemplate | null {

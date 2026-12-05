@@ -55,6 +55,12 @@ import { unlinkNodeReferences } from "@/lib/flows/edges";
 import type { FlowNodeRow, FlowRow } from "@/lib/flows/types";
 import { NODE_META, slugify, type BuilderNode, type NodeType } from "./shared";
 import type { FlowTriggerType } from "@/lib/flows/types";
+import { DEFAULT_WORKING_HOURS } from "@/lib/inbox/working-hours";
+
+/** Short random id for a switch case (stable handle id on the canvas). */
+export function newCaseId(): string {
+  return Math.random().toString(36).slice(2, 8);
+}
 
 // ============================================================
 // State shape
@@ -205,6 +211,43 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
       };
     case "set_tag":
       return { mode: "add", tag_id: "", next_node_key: "" };
+    case "send_template":
+      return { template_name: "", language: "", params: [], next_node_key: "" };
+    case "ai_reply":
+      return { instructions: "", save_as: "", next_node_key: "", handoff_next: "" };
+    case "delay":
+      return { amount: 1, unit: "hours", next_node_key: "" };
+    case "business_hours":
+      return {
+        timezone: DEFAULT_WORKING_HOURS.timezone,
+        days: DEFAULT_WORKING_HOURS.days,
+        open_next: "",
+        closed_next: "",
+      };
+    case "switch":
+      return {
+        subject: "last_reply",
+        subject_key: "",
+        operator: "contains",
+        cases: [{ id: newCaseId(), value: "", next_node_key: "" }],
+        default_next: "",
+      };
+    case "set_field":
+      return { field: "name", value: "", next_node_key: "" };
+    case "assign_agent":
+      return { mode: "round_robin", agent_id: "", next_node_key: "" };
+    case "close_conversation":
+      return { next_node_key: "" };
+    case "http_request":
+      return {
+        method: "POST",
+        url: "",
+        headers: [],
+        body: "",
+        save: [],
+        next_node_key: "",
+        failure_next: "",
+      };
     case "handoff":
       return { note: "" };
     case "end":

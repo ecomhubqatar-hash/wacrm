@@ -47,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { createClient } from '@/lib/supabase/client';
 import { type ValidationIssue } from '@/lib/flows/validate';
 import {
   NODE_META,
@@ -57,6 +58,7 @@ import {
   summarizeNode,
   type BuilderNode,
   type NodeType,
+  ADD_NODE_TYPES,
 } from './shared';
 import { NodeConfigForm } from './forms/node-config-form';
 import { NodeKeySelect } from './forms/fields';
@@ -286,8 +288,13 @@ function TriggerPanel({
               setState((s) => ({
                 ...s,
                 trigger_type: v as BuilderState['trigger_type'],
-                trigger_config:
-                  v === 'keyword' ? { keywords: [] } : v === 'manual' ? {} : {},
+                // Keep the number filter when switching start type.
+                trigger_config: {
+                  ...(Array.isArray(s.trigger_config.channel_ids)
+                    ? { channel_ids: s.trigger_config.channel_ids }
+                    : {}),
+                  ...(v === 'keyword' ? { keywords: [] } : {}),
+                },
               }))
             }
           >
@@ -301,11 +308,23 @@ function TriggerPanel({
               <SelectItem value="first_inbound_message">
                 {t('triggerFirstInboundTitle')}
               </SelectItem>
+              <SelectItem value="first_daily_message">
+                {t('triggerFirstDailyTitle')}
+              </SelectItem>
+              <SelectItem value="conversation_reopened">
+                {t('triggerReopenedTitle')}
+              </SelectItem>
+              <SelectItem value="no_keyword_match">
+                {t('triggerNoKeywordTitle')}
+              </SelectItem>
               <SelectItem value="manual">
                 {t('triggerManualTitle')}
               </SelectItem>
             </SelectContent>
           </Select>
+          <p className="text-muted-foreground mt-1 text-[11px] leading-relaxed">
+            {t(`triggerHelp.${state.trigger_type}`)}
+          </p>
         </div>
         {state.trigger_type === 'keyword' && (
           <div>
@@ -329,6 +348,26 @@ function TriggerPanel({
           </div>
         )}
       </div>
+      {state.trigger_type !== 'manual' && (
+        <ChannelFilter
+          value={
+            Array.isArray(state.trigger_config.channel_ids)
+              ? (state.trigger_config.channel_ids as string[])
+              : []
+          }
+          onChange={(ids) =>
+            setState((s) => {
+              const rest = { ...s.trigger_config };
+              delete rest.channel_ids;
+              return {
+                ...s,
+                trigger_config: ids.length ? { ...rest, channel_ids: ids } : rest,
+              };
+            })
+          }
+          t={t}
+        />
+      )}
       {triggerIssues.length > 0 && (
         <div className="mt-3 flex flex-col gap-1">
           {triggerIssues.map((i, ix) => (
@@ -337,6 +376,77 @@ function TriggerPanel({
         </div>
       )}
     </section>
+  );
+}
+
+// ============================================================
+// "Only on these numbers" — shown when the account has 2+ numbers
+// ============================================================
+
+function ChannelFilter({
+  value,
+  onChange,
+  t,
+}: {
+  value: string[];
+  onChange: (ids: string[]) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const [numbers, setNumbers] = useState<
+    Array<{ id: string; label: string | null; phone_number_id: string; is_default: boolean }>
+  >([]);
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .from('whatsapp_config')
+      .select('id, label, phone_number_id, is_default')
+      .order('created_at')
+      .then(({ data }) => {
+        if (!cancelled && data) setNumbers(data as typeof numbers);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (numbers.length < 2) return null;
+  const all = value.length === 0;
+  return (
+    <div className="mt-3">
+      <label className="text-muted-foreground mb-1 block text-xs">
+        {t('channelFilterLabel')}
+      </label>
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+        <label className="flex items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={all}
+            onChange={() => onChange([])}
+            className="h-3.5 w-3.5 accent-[var(--primary)]"
+          />
+          {t('channelFilterAll')}
+        </label>
+        {numbers.map((n) => (
+          <label key={n.id} className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={value.includes(n.id)}
+              onChange={(e) =>
+                onChange(
+                  e.target.checked
+                    ? [...value, n.id]
+                    : value.filter((id) => id !== n.id),
+                )
+              }
+              className="h-3.5 w-3.5 accent-[var(--primary)]"
+            />
+            {n.label || n.phone_number_id}
+            {n.is_default && (
+              <span className="text-muted-foreground">({t('channelDefault')})</span>
+            )}
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -580,18 +690,7 @@ function NodeConfigWithAdvanced({
 // ============================================================
 
 function AddNodeButton({ onAdd, t }: { onAdd: (type: NodeType) => void; t: ReturnType<typeof useTranslations> }) {
-  const types: NodeType[] = [
-    'start',
-    'send_buttons',
-    'send_list',
-    'send_message',
-    'send_media',
-    'collect_input',
-    'condition',
-    'set_tag',
-    'handoff',
-    'end',
-  ];
+  const types: NodeType[] = ADD_NODE_TYPES;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

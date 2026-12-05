@@ -1397,7 +1397,21 @@
       "triggerKeyword": "Triggers on: {keywords}",
       "triggerFirstInbound": "Triggers on a contact's first-ever inbound message",
       "triggerManual": "Manual trigger",
-      "cloneFailedStatus": "Clone failed: {status}"
+      "cloneFailedStatus": "Clone failed: {status}",
+      "triggerFirstDaily": "Starts on a customer's first message of the day",
+      "triggerReopened": "Starts when a closed chat is reopened",
+      "triggerNoKeyword": "Starts for any message no other bot handles",
+      "on": "On",
+      "off": "Off",
+      "onOffLabel": "Turn {name} on or off",
+      "turnedOn": "{name} is on.",
+      "turnedOff": "{name} is off.",
+      "toggleError": "Couldn't change the bot. Open it to see what needs fixing.",
+      "logs": "Activity",
+      "copy": "Copy",
+      "copyName": "{name} (copy)",
+      "copied": "Made a copy: {name}",
+      "copyError": "Couldn't copy the bot."
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -1519,7 +1533,8 @@
       "categories": {
         "messaging": "Messaging",
         "logic": "Logic & data",
-        "flow": "Flow control"
+        "flow": "Flow control",
+        "actions": "Actions"
       },
       "nodes": {
         "start": {
@@ -1561,7 +1576,143 @@
         "end": {
           "label": "End",
           "blurb": "Ends the flow"
+        },
+        "send_template": {
+          "label": "Send template",
+          "blurb": "Sends an approved template, even after 24 hours"
+        },
+        "ai_reply": {
+          "label": "AI reply",
+          "blurb": "Lets your AI assistant answer the customer"
+        },
+        "switch": {
+          "label": "Match answer",
+          "blurb": "Goes a different way for each answer"
+        },
+        "business_hours": {
+          "label": "Working hours",
+          "blurb": "Splits by whether you're open right now"
+        },
+        "delay": {
+          "label": "Wait",
+          "blurb": "Pauses for minutes, hours or days"
+        },
+        "set_field": {
+          "label": "Update contact",
+          "blurb": "Saves a value on the contact"
+        },
+        "assign_agent": {
+          "label": "Assign chat",
+          "blurb": "Gives the chat to a team member and carries on"
+        },
+        "close_conversation": {
+          "label": "Close chat",
+          "blurb": "Marks the chat as closed"
+        },
+        "http_request": {
+          "label": "Call web address",
+          "blurb": "Sends or fetches data from another system"
         }
+      },
+      "branches": {
+        "next": "Next",
+        "open": "Open",
+        "closed": "Closed",
+        "success": "Success",
+        "failed": "Failed",
+        "replied": "Replied",
+        "cantAnswer": "Can't answer",
+        "anythingElse": "Anything else"
+      },
+      "triggerFirstDailyTitle": "Customer's first message of the day",
+      "triggerReopenedTitle": "Customer writes in a closed chat",
+      "triggerNoKeywordTitle": "Any message no other bot handles",
+      "channelFilterLabel": "Only on these WhatsApp numbers",
+      "channelFilterAll": "All numbers",
+      "channelDefault": "default",
+      "triggerHelp": {
+        "keyword": "Starts when a message contains one of the keywords.",
+        "first_inbound_message": "Starts the very first time a new customer writes to you. Good for a welcome bot.",
+        "first_daily_message": "Starts on a customer's first message each day (Qatar time).",
+        "conversation_reopened": "Starts when a customer writes again in a chat your team had closed.",
+        "no_keyword_match": "A catch-all: starts for any message that no keyword or other bot picked up.",
+        "manual": "Never starts by itself. Use it from automations or start it by hand."
+      },
+      "studio": {
+        "template": "Template",
+        "pickTemplate": "Pick a template",
+        "noApprovedTemplates": "No approved templates yet. Create one under Templates and wait for Meta to approve it.",
+        "templateHelp": "Templates can be sent even when the customer hasn't written in the last 24 hours.",
+        "templateVariable": "Variable {n}",
+        "variablesHelp": "You can use {{contact.name}}, {{contact.phone}} or a saved answer like {{vars.answer}}.",
+        "thenGoTo": "Then go to",
+        "aiHelp": "Your AI assistant (Settings → AI) writes one reply using the chat so far and your knowledge base.",
+        "aiInstructions": "Extra instructions for this step (optional)",
+        "afterAiReplied": "After the AI replies, go to",
+        "whenAiCantAnswer": "When the AI can't answer, go to",
+        "aiCantAnswerHelp": "Leave empty to carry on to the same next step.",
+        "waitFor": "Wait for",
+        "unit": "Unit",
+        "minutes": "Minutes",
+        "hours": "Hours",
+        "days": "Days",
+        "waitHelp": "Up to 30 days. Messages the customer sends while the bot waits go to your inbox as usual. After 24 hours of silence, only templates can be sent.",
+        "afterWaiting": "After waiting, go to",
+        "timezone": "Time zone",
+        "openingHours": "Opening hours",
+        "day_mon": "Mon",
+        "day_tue": "Tue",
+        "day_wed": "Wed",
+        "day_thu": "Thu",
+        "day_fri": "Fri",
+        "day_sat": "Sat",
+        "day_sun": "Sun",
+        "openOn": "Open on {day}",
+        "closedAllDay": "Closed",
+        "hoursHelp": "A closing time earlier than the opening time runs past midnight.",
+        "whenOpen": "When open, go to",
+        "whenClosed": "When closed, go to",
+        "checkWhat": "Check",
+        "subjectLastReply": "The customer's last message",
+        "subjectSaved": "A saved answer",
+        "subjectContactField": "A contact field",
+        "matchHow": "Match when it",
+        "matchContains": "Contains the answer",
+        "matchEquals": "Is exactly the answer",
+        "savedAnswerName": "Saved answer name",
+        "contactField": "Contact field",
+        "field_name": "Name",
+        "field_email": "Email",
+        "field_phone": "Phone",
+        "field_company": "Company",
+        "pickField": "Pick a field",
+        "answers": "Answers and where each goes",
+        "answerPlaceholder": "e.g. order",
+        "removeAnswer": "Remove answer",
+        "addAnswer": "Add answer",
+        "switchHelp": "Capital letters don't matter. The first answer that matches wins.",
+        "anythingElseGoTo": "Anything else, go to",
+        "newValue": "New value",
+        "assignTo": "Assign to",
+        "assignRoundRobin": "Least busy team member",
+        "assignSpecific": "A specific team member",
+        "assignNobody": "Nobody (unassign)",
+        "roundRobinHelp": "Picks the team member with the fewest open chats.",
+        "teamMember": "Team member",
+        "pickTeamMember": "Pick a team member",
+        "closeHelp": "Marks the chat as closed. If the customer writes again, it reopens by itself.",
+        "httpHelp": "Sends data to, or fetches data from, another system such as Google Sheets (Apps Script), Zapier or your website. Only https addresses.",
+        "headers": "Headers (optional)",
+        "headerName": "Name",
+        "headerValue": "Value",
+        "addHeader": "Add header",
+        "body": "Body",
+        "saveFromReply": "Save from the reply (optional)",
+        "saveAs": "save as",
+        "addSavedValue": "Add value to save",
+        "saveFromReplyHelp": "Left: where the value is in the reply, like data.status. Right: the name to use later, like {{vars.status}}.",
+        "whenItWorks": "When it works, go to",
+        "whenItFails": "When it fails, go to"
       }
     },
     "validation": {
@@ -1601,7 +1752,13 @@
       "modeAdd": "Add",
       "modeRemove": "Remove",
       "tagPicked": "{mode} tag {tag}…",
-      "tagNone": "{mode} tag (none picked)"
+      "tagNone": "{mode} tag (none picked)",
+      "wait_minutes": "Wait {count, plural, =1 {1 minute} other {# minutes}}",
+      "wait_hours": "Wait {count, plural, =1 {1 hour} other {# hours}}",
+      "wait_days": "Wait {count, plural, =1 {1 day} other {# days}}",
+      "customField": "custom field",
+      "assignRoundRobin": "Least busy team member",
+      "assignNobody": "Unassign"
     },
     "header": {
       "backToFlows": "Back to Flows",
@@ -2578,6 +2735,17 @@
       "askEmail": "Thanks {name}! What's your work email?",
       "askCompany": "Almost done — what's your company name?",
       "handoffNote": "New lead — name={name}, email={email}, company={company}."
+    },
+    "welcome_hours": {
+      "name": "Welcome bot with working hours",
+      "description": "Greets new customers. When you're open it passes the chat to the least busy team member; when you're closed it says when you'll reply.",
+      "openText": "Hi, thanks for messaging us! A member of our team will reply in a few minutes.",
+      "closedText": "Hi, thanks for messaging us! We're closed right now and will reply as soon as we open."
+    },
+    "ai_helper": {
+      "name": "AI answers, team takes over",
+      "description": "Your AI assistant answers any message no other bot handles. When it can't answer, the chat goes to your team.",
+      "handoffNote": "The AI couldn't answer this one."
     }
   },
   "LibErrors": {
@@ -2717,7 +2885,20 @@
       "setTagNeedsTag": "Set-tag needs a tag to apply.",
       "setTagNeedsNext": "Set-tag must point to a next node.",
       "setTagMissingNext": "Set-tag points to non-existent node \"{key}\".",
-      "unknownNodeType": "Unknown node type \"{type}\"."
+      "unknownNodeType": "Unknown node type \"{type}\".",
+      "templateNeedsName": "Pick an approved template to send.",
+      "delayNeedsAmount": "Set how long to wait (more than 0).",
+      "delayTooLong": "A wait can be at most 30 days.",
+      "hoursNeedsTimezone": "Pick a valid time zone for the working hours.",
+      "switchNeedsCases": "Add at least one answer to match.",
+      "switchBlankCase": "Every answer to match needs some text.",
+      "assignNeedsAgent": "Pick the team member to assign.",
+      "assignNeedsMode": "Choose how to assign the chat.",
+      "setFieldNeedsField": "Pick the contact field to update.",
+      "httpNeedsUrl": "Enter the web address to call.",
+      "httpNeedsHttps": "The web address must start with https://",
+      "branchNotConnected": "Connect the \"{branch}\" path to a block.",
+      "branchMissingTarget": "The \"{branch}\" path points to a block that no longer exists ({key})."
     },
     "automations": {
       "needsStep": "active automations need at least one step",

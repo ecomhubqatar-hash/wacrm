@@ -1397,7 +1397,21 @@
       "triggerKeyword": "Se activa con: {keywords}",
       "triggerFirstInbound": "Se activa con el primer mensaje entrante de un contacto",
       "triggerManual": "Activación manual",
-      "cloneFailedStatus": "Error al clonar: {status}"
+      "cloneFailedStatus": "Error al clonar: {status}",
+      "triggerFirstDaily": "Empieza con el primer mensaje del cliente en el día",
+      "triggerReopened": "Empieza cuando se reabre una conversación cerrada",
+      "triggerNoKeyword": "Empieza con cualquier mensaje que ningún otro bot atienda",
+      "on": "Activado",
+      "off": "Desactivado",
+      "onOffLabel": "Activar o desactivar {name}",
+      "turnedOn": "{name} está activado.",
+      "turnedOff": "{name} está desactivado.",
+      "toggleError": "No se pudo cambiar el bot. Ábrelo para ver qué hay que corregir.",
+      "logs": "Actividad",
+      "copy": "Copiar",
+      "copyName": "{name} (copia)",
+      "copied": "Copia creada: {name}",
+      "copyError": "No se pudo copiar el bot."
     },
     "edit": {
       "notFound": "Flujo no encontrado.",
@@ -1519,7 +1533,8 @@
       "categories": {
         "messaging": "Mensajería",
         "logic": "Lógica y datos",
-        "flow": "Control de flujo"
+        "flow": "Control de flujo",
+        "actions": "Acciones"
       },
       "nodes": {
         "start": {
@@ -1561,7 +1576,143 @@
         "end": {
           "label": "Fin",
           "blurb": "Termina el flujo"
+        },
+        "send_template": {
+          "label": "Enviar plantilla",
+          "blurb": "Envía una plantilla aprobada, incluso pasadas 24 horas"
+        },
+        "ai_reply": {
+          "label": "Respuesta con IA",
+          "blurb": "Deja que el asistente de IA responda al cliente"
+        },
+        "switch": {
+          "label": "Comparar respuesta",
+          "blurb": "Sigue un camino distinto para cada respuesta"
+        },
+        "business_hours": {
+          "label": "Horario de atención",
+          "blurb": "Divide según si estás abierto ahora"
+        },
+        "delay": {
+          "label": "Esperar",
+          "blurb": "Pausa durante minutos, horas o días"
+        },
+        "set_field": {
+          "label": "Actualizar contacto",
+          "blurb": "Guarda un valor en el contacto"
+        },
+        "assign_agent": {
+          "label": "Asignar conversación",
+          "blurb": "Asigna la conversación a un miembro del equipo y sigue"
+        },
+        "close_conversation": {
+          "label": "Cerrar conversación",
+          "blurb": "Marca la conversación como cerrada"
+        },
+        "http_request": {
+          "label": "Llamar a una dirección web",
+          "blurb": "Envía o trae datos de otro sistema"
         }
+      },
+      "branches": {
+        "next": "Siguiente",
+        "open": "Abierto",
+        "closed": "Cerrado",
+        "success": "Éxito",
+        "failed": "Falló",
+        "replied": "Respondió",
+        "cantAnswer": "No sabe responder",
+        "anythingElse": "Cualquier otra"
+      },
+      "triggerFirstDailyTitle": "Primer mensaje del cliente en el día",
+      "triggerReopenedTitle": "El cliente escribe en una conversación cerrada",
+      "triggerNoKeywordTitle": "Cualquier mensaje que ningún otro bot atienda",
+      "channelFilterLabel": "Solo en estos números de WhatsApp",
+      "channelFilterAll": "Todos los números",
+      "channelDefault": "predeterminado",
+      "triggerHelp": {
+        "keyword": "Empieza cuando el mensaje contiene una de las palabras clave.",
+        "first_inbound_message": "Empieza la primera vez que un cliente nuevo te escribe. Ideal para un bot de bienvenida.",
+        "first_daily_message": "Empieza con el primer mensaje del cliente cada día (hora de Catar).",
+        "conversation_reopened": "Empieza cuando el cliente vuelve a escribir en una conversación que tu equipo cerró.",
+        "no_keyword_match": "Un bot general: empieza con cualquier mensaje que ninguna palabra clave ni otro bot atendió.",
+        "manual": "Nunca empieza solo. Úsalo desde automatizaciones o inícialo a mano."
+      },
+      "studio": {
+        "template": "Plantilla",
+        "pickTemplate": "Elige una plantilla",
+        "noApprovedTemplates": "Aún no hay plantillas aprobadas. Crea una en Plantillas y espera a que Meta la apruebe.",
+        "templateHelp": "Las plantillas se pueden enviar aunque el cliente no haya escrito en las últimas 24 horas.",
+        "templateVariable": "Variable {n}",
+        "variablesHelp": "Puedes usar {{contact.name}}, {{contact.phone}} o una respuesta guardada como {{vars.answer}}.",
+        "thenGoTo": "Después ir a",
+        "aiHelp": "Tu asistente de IA (Ajustes → IA) escribe una respuesta con la conversación y tu base de conocimiento.",
+        "aiInstructions": "Instrucciones extra para este paso (opcional)",
+        "afterAiReplied": "Después de que la IA responda, ir a",
+        "whenAiCantAnswer": "Cuando la IA no sepa responder, ir a",
+        "aiCantAnswerHelp": "Déjalo vacío para seguir al mismo paso siguiente.",
+        "waitFor": "Esperar",
+        "unit": "Unidad",
+        "minutes": "Minutos",
+        "hours": "Horas",
+        "days": "Días",
+        "waitHelp": "Hasta 30 días. Los mensajes que el cliente envíe durante la espera llegan a tu bandeja como siempre. Tras 24 horas sin respuesta, solo se pueden enviar plantillas.",
+        "afterWaiting": "Después de esperar, ir a",
+        "timezone": "Zona horaria",
+        "openingHours": "Horario de apertura",
+        "day_mon": "Lun",
+        "day_tue": "Mar",
+        "day_wed": "Mié",
+        "day_thu": "Jue",
+        "day_fri": "Vie",
+        "day_sat": "Sáb",
+        "day_sun": "Dom",
+        "openOn": "Abierto el {day}",
+        "closedAllDay": "Cerrado",
+        "hoursHelp": "Una hora de cierre anterior a la de apertura pasa de medianoche.",
+        "whenOpen": "Cuando está abierto, ir a",
+        "whenClosed": "Cuando está cerrado, ir a",
+        "checkWhat": "Comprobar",
+        "subjectLastReply": "El último mensaje del cliente",
+        "subjectSaved": "Una respuesta guardada",
+        "subjectContactField": "Un campo del contacto",
+        "matchHow": "Coincide cuando",
+        "matchContains": "Contiene la respuesta",
+        "matchEquals": "Es exactamente la respuesta",
+        "savedAnswerName": "Nombre de la respuesta guardada",
+        "contactField": "Campo del contacto",
+        "field_name": "Nombre",
+        "field_email": "Correo",
+        "field_phone": "Teléfono",
+        "field_company": "Empresa",
+        "pickField": "Elige un campo",
+        "answers": "Respuestas y a dónde va cada una",
+        "answerPlaceholder": "p. ej. pedido",
+        "removeAnswer": "Quitar respuesta",
+        "addAnswer": "Añadir respuesta",
+        "switchHelp": "No importan las mayúsculas. Gana la primera respuesta que coincida.",
+        "anythingElseGoTo": "Cualquier otra, ir a",
+        "newValue": "Nuevo valor",
+        "assignTo": "Asignar a",
+        "assignRoundRobin": "Miembro del equipo menos ocupado",
+        "assignSpecific": "Un miembro concreto",
+        "assignNobody": "Nadie (quitar asignación)",
+        "roundRobinHelp": "Elige al miembro con menos conversaciones abiertas.",
+        "teamMember": "Miembro del equipo",
+        "pickTeamMember": "Elige un miembro",
+        "closeHelp": "Marca la conversación como cerrada. Si el cliente vuelve a escribir, se reabre sola.",
+        "httpHelp": "Envía o trae datos de otro sistema, como Google Sheets (Apps Script), Zapier o tu web. Solo direcciones https.",
+        "headers": "Cabeceras (opcional)",
+        "headerName": "Nombre",
+        "headerValue": "Valor",
+        "addHeader": "Añadir cabecera",
+        "body": "Cuerpo",
+        "saveFromReply": "Guardar de la respuesta (opcional)",
+        "saveAs": "guardar como",
+        "addSavedValue": "Añadir valor a guardar",
+        "saveFromReplyHelp": "Izquierda: dónde está el valor en la respuesta, como data.status. Derecha: el nombre para usarlo después, como {{vars.status}}.",
+        "whenItWorks": "Cuando funcione, ir a",
+        "whenItFails": "Cuando falle, ir a"
       }
     },
     "validation": {
@@ -1601,7 +1752,13 @@
       "modeAdd": "Agregar",
       "modeRemove": "Quitar",
       "tagPicked": "{mode} etiqueta {tag}…",
-      "tagNone": "{mode} etiqueta (ninguna elegida)"
+      "tagNone": "{mode} etiqueta (ninguna elegida)",
+      "wait_minutes": "Esperar {count, plural, =1 {1 minuto} other {# minutos}}",
+      "wait_hours": "Esperar {count, plural, =1 {1 hora} other {# horas}}",
+      "wait_days": "Esperar {count, plural, =1 {1 día} other {# días}}",
+      "customField": "campo personalizado",
+      "assignRoundRobin": "Miembro del equipo menos ocupado",
+      "assignNobody": "Quitar asignación"
     },
     "header": {
       "backToFlows": "Volver a flujos",
@@ -2578,6 +2735,17 @@
       "askEmail": "¡Gracias, {name}! ¿Cuál es tu email de trabajo?",
       "askCompany": "Casi terminamos: ¿cómo se llama tu empresa?",
       "handoffNote": "Nuevo lead: nombre={name}, email={email}, empresa={company}."
+    },
+    "welcome_hours": {
+      "name": "Bot de bienvenida con horario",
+      "description": "Saluda a clientes nuevos. Si estás abierto, pasa la conversación al miembro menos ocupado; si estás cerrado, dice cuándo responderás.",
+      "openText": "¡Hola, gracias por escribirnos! Alguien de nuestro equipo te responderá en unos minutos.",
+      "closedText": "¡Hola, gracias por escribirnos! Ahora estamos cerrados y te responderemos en cuanto abramos."
+    },
+    "ai_helper": {
+      "name": "La IA responde y el equipo toma el relevo",
+      "description": "Tu asistente de IA responde cualquier mensaje que ningún otro bot atienda. Si no sabe, la conversación pasa a tu equipo.",
+      "handoffNote": "La IA no supo responder esta."
     }
   },
   "LibErrors": {
@@ -2717,7 +2885,20 @@
       "setTagNeedsTag": "El nodo Etiquetar contacto necesita una etiqueta para aplicar.",
       "setTagNeedsNext": "El nodo Etiquetar contacto debe apuntar a un nodo siguiente.",
       "setTagMissingNext": "El nodo Etiquetar contacto apunta a un nodo inexistente: \"{key}\".",
-      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\"."
+      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\".",
+      "templateNeedsName": "Elige una plantilla aprobada para enviar.",
+      "delayNeedsAmount": "Indica cuánto esperar (más de 0).",
+      "delayTooLong": "Una espera puede durar como máximo 30 días.",
+      "hoursNeedsTimezone": "Elige una zona horaria válida para el horario de atención.",
+      "switchNeedsCases": "Añade al menos una respuesta para comparar.",
+      "switchBlankCase": "Cada respuesta para comparar necesita un texto.",
+      "assignNeedsAgent": "Elige el miembro del equipo a asignar.",
+      "assignNeedsMode": "Elige cómo asignar la conversación.",
+      "setFieldNeedsField": "Elige el campo del contacto a actualizar.",
+      "httpNeedsUrl": "Introduce la dirección web a llamar.",
+      "httpNeedsHttps": "La dirección web debe empezar por https://",
+      "branchNotConnected": "Conecta la ruta \"{branch}\" a un bloque.",
+      "branchMissingTarget": "La ruta \"{branch}\" apunta a un bloque que ya no existe ({key})."
     },
     "automations": {
       "needsStep": "las automatizaciones activas necesitan al menos un paso",

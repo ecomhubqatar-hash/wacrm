@@ -36,6 +36,8 @@ export interface CanvasEdge {
   sourceHandle: string;
   /** Human-readable label rendered on the canvas (e.g. "Yes button"). */
   label?: string;
+  /** Key under Flows.builder.branches to translate `label` (studio blocks). */
+  labelKey?: string;
 }
 
 export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
@@ -153,7 +155,8 @@ export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
             source: node.node_key,
             target: slot.target,
             sourceHandle: slot.id,
-            label: slot.id === "next" && slot.label === "Next" ? undefined : slot.label,
+            label: slot.labelKey === "next" ? undefined : slot.label,
+            labelKey: slot.labelKey === "next" ? undefined : slot.labelKey,
           });
         }
         break;
@@ -184,6 +187,8 @@ export interface OutgoingSlot {
   id: string;
   /** Visible label rendered next to the handle. */
   label: string;
+  /** Key under Flows.builder.branches for a translated label. */
+  labelKey?: string;
 }
 
 export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
@@ -246,7 +251,7 @@ export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
       return [];
 
     default:
-      return studioSlots(node).map(({ id, label }) => ({ id, label }));
+      return studioSlots(node).map(({ id, label, labelKey }) => ({ id, label, labelKey }));
   }
 }
 
