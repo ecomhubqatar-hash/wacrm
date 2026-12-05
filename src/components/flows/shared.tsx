@@ -17,8 +17,17 @@
  */
 
 import {
+  Bot,
+  CircleCheck,
+  Clock,
+  FileText,
   Flag,
+  Globe,
   GitFork,
+  Hourglass,
+  PenLine,
+  Split,
+  UserCheck,
   Inbox,
   ListChecks,
   ListPlus,
@@ -49,8 +58,40 @@ export type NodeType =
   | 'collect_input'
   | 'condition'
   | 'set_tag'
+  | 'send_template'
+  | 'delay'
+  | 'business_hours'
+  | 'switch'
+  | 'assign_agent'
+  | 'close_conversation'
+  | 'set_field'
+  | 'http_request'
+  | 'ai_reply'
   | 'handoff'
   | 'end';
+
+/** Every type the add-step menus offer, in menu order. */
+export const ADD_NODE_TYPES: NodeType[] = [
+  'start',
+  'send_message',
+  'send_buttons',
+  'send_list',
+  'send_media',
+  'send_template',
+  'ai_reply',
+  'collect_input',
+  'condition',
+  'switch',
+  'business_hours',
+  'delay',
+  'set_tag',
+  'set_field',
+  'assign_agent',
+  'close_conversation',
+  'http_request',
+  'handoff',
+  'end',
+];
 
 export interface BuilderNode {
   node_key: string;
@@ -79,10 +120,10 @@ export interface BuilderNode {
 // the canvas, so `start` is just the entry point under Flow control.
 // ------------------------------------------------------------
 
-export type NodeCategory = 'messaging' | 'logic' | 'flow';
+export type NodeCategory = 'messaging' | 'logic' | 'actions' | 'flow';
 
 /** The order categories render in the add-step menu. */
-export const NODE_CATEGORIES: NodeCategory[] = ['messaging', 'logic', 'flow'];
+export const NODE_CATEGORIES: NodeCategory[] = ['messaging', 'logic', 'actions', 'flow'];
 
 export const NODE_META: Record<
   NodeType,
@@ -143,7 +184,61 @@ export const NODE_META: Record<
     slugSeed: 'Tag contact',
     icon: Tag,
     color: 'text-pink-400',
+    category: 'actions',
+  },
+  send_template: {
+    slugSeed: 'Send template',
+    icon: FileText,
+    color: 'text-sky-500',
+    category: 'messaging',
+  },
+  ai_reply: {
+    slugSeed: 'AI reply',
+    icon: Bot,
+    color: 'text-violet-400',
+    category: 'messaging',
+  },
+  switch: {
+    slugSeed: 'Match answer',
+    icon: Split,
+    color: 'text-orange-400',
     category: 'logic',
+  },
+  business_hours: {
+    slugSeed: 'Working hours',
+    icon: Clock,
+    color: 'text-lime-500',
+    category: 'logic',
+  },
+  delay: {
+    slugSeed: 'Wait',
+    icon: Hourglass,
+    color: 'text-stone-400',
+    category: 'logic',
+  },
+  set_field: {
+    slugSeed: 'Update contact',
+    icon: PenLine,
+    color: 'text-rose-400',
+    category: 'actions',
+  },
+  assign_agent: {
+    slugSeed: 'Assign chat',
+    icon: UserCheck,
+    color: 'text-amber-500',
+    category: 'actions',
+  },
+  close_conversation: {
+    slugSeed: 'Close chat',
+    icon: CircleCheck,
+    color: 'text-emerald-500',
+    category: 'actions',
+  },
+  http_request: {
+    slugSeed: 'Call web address',
+    icon: Globe,
+    color: 'text-blue-400',
+    category: 'actions',
   },
   handoff: {
     slugSeed: 'Handoff to agent',
@@ -195,6 +290,15 @@ const NODE_HUE: Record<NodeType, { l: number; c: number; h: number }> = {
   collect_input: { l: 0.65, c: 0.1, h: 185 }, // teal — capture
   condition: { l: 0.72, c: 0.15, h: 65 }, // amber — a fork in the road
   set_tag: { l: 0.65, c: 0.15, h: 350 }, // pink
+  send_template: { l: 0.6, c: 0.14, h: 235 }, // blue
+  ai_reply: { l: 0.6, c: 0.14, h: 305 }, // purple
+  switch: { l: 0.7, c: 0.15, h: 50 }, // orange
+  business_hours: { l: 0.68, c: 0.14, h: 130 }, // lime
+  delay: { l: 0.6, c: 0.03, h: 70 }, // stone
+  set_field: { l: 0.63, c: 0.14, h: 5 }, // rose
+  assign_agent: { l: 0.7, c: 0.14, h: 80 }, // amber
+  close_conversation: { l: 0.6, c: 0.12, h: 155 }, // green
+  http_request: { l: 0.6, c: 0.13, h: 245 }, // azure
   handoff: { l: 0.65, c: 0.17, h: 16 }, // rose — hands off
   end: { l: 0.55, c: 0.01, h: 260 }, // neutral grey — terminal
 };
@@ -413,6 +517,47 @@ export function summarizeNode(
     case 'handoff': {
       const note = typeof cfg.note === 'string' ? cfg.note : '';
       return note.length > 0 ? truncate(note) : null;
+    }
+    case 'send_template': {
+      const name = typeof cfg.template_name === 'string' ? cfg.template_name : '';
+      return name ? truncate(name, 60) : null;
+    }
+    case 'ai_reply': {
+      const ins = typeof cfg.instructions === 'string' ? cfg.instructions : '';
+      return ins ? truncate(ins) : null;
+    }
+    case 'delay': {
+      const amount = Number(cfg.amount);
+      const unit = typeof cfg.unit === 'string' ? cfg.unit : 'minutes';
+      if (!Number.isFinite(amount) || amount <= 0) return null;
+      return t ? t(`wait_${unit}`, { count: amount }) : `Wait ${amount} ${unit}`;
+    }
+    case 'business_hours':
+      return typeof cfg.timezone === 'string' ? cfg.timezone : null;
+    case 'switch': {
+      const cases = Array.isArray(cfg.cases) ? (cfg.cases as Array<{ value?: string }>) : [];
+      const vals = cases.map((c) => c.value).filter(Boolean).join(' / ');
+      return vals ? truncate(vals, 70) : null;
+    }
+    case 'set_field': {
+      const field = typeof cfg.field === 'string' ? cfg.field : '';
+      if (!field) return null;
+      const value = typeof cfg.value === 'string' ? cfg.value : '';
+      const label = field.startsWith('custom:') ? (t ? t('customField') : 'custom field') : field;
+      return `${label} = ${truncate(value, 40)}`;
+    }
+    case 'assign_agent':
+      return cfg.mode === 'round_robin'
+        ? t ? t('assignRoundRobin') : 'Next free team member'
+        : cfg.mode === 'unassign'
+          ? t ? t('assignNobody') : 'Unassign'
+          : null;
+    case 'close_conversation':
+      return null;
+    case 'http_request': {
+      const url = typeof cfg.url === 'string' ? cfg.url : '';
+      const method = typeof cfg.method === 'string' ? cfg.method : 'POST';
+      return url ? `${method} ${truncate(url.replace(/^https?:\/\//, ''), 55)}` : null;
     }
   }
 }

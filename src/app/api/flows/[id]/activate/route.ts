@@ -4,6 +4,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { validateFlowForActivation } from '@/lib/flows/validate'
 import { getT } from '@/lib/i18n/translate'
+import type { FlowTriggerType } from '@/lib/flows/types'
 
 const t = getT('Api')
 
@@ -87,7 +88,7 @@ export async function POST(
     const issues = validateFlowForActivation(
       flow as {
         name: string
-        trigger_type: 'keyword' | 'first_inbound_message' | 'manual'
+        trigger_type: FlowTriggerType
         trigger_config: Record<string, unknown>
         entry_node_id: string | null
       },

@@ -43,6 +43,9 @@ import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
+import { isStudioNodeType } from "./branches";
+import { delayMs, runStudioNode } from "./studio-exec";
+import { isValidTimeZone, localParts } from "@/lib/inbox/working-hours";
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -59,6 +62,8 @@ import {
   type SetTagNodeConfig,
   type StartNodeConfig,
   type KeywordTriggerConfig,
+  type DelayNodeConfig,
+  type TriggerChannelFilter,
   AUTO_ADVANCING_NODE_TYPES,
   MAX_NODES_PER_ADVANCE,
 } from "./types";
@@ -348,25 +353,90 @@ async function isDuplicateInbound(
   return (count ?? 0) > 0;
 }
 
+export const DEFAULT_DAY_TIMEZONE = "Asia/Qatar";
+
+/** True when the customer hasn't written yet today in the flow's time zone. */
+export function isFirstMessageOfDay(
+  previousInboundAt: string | null,
+  now: Date,
+  flow: Pick<FlowRow, "trigger_config">,
+): boolean {
+  if (!previousInboundAt) return true;
+  const prev = new Date(previousInboundAt);
+  if (Number.isNaN(prev.getTime())) return true;
+  const tzRaw = (flow.trigger_config as TriggerChannelFilter | null)?.timezone;
+  const tz = tzRaw && isValidTimeZone(tzRaw) ? tzRaw : DEFAULT_DAY_TIMEZONE;
+  return localParts(prev, tz).date !== localParts(now, tz).date;
+}
+
+/** Does this flow listen on the WhatsApp number the message came in on? */
+export function flowListensOnChannel(
+  flow: Pick<FlowRow, "trigger_config">,
+  whatsappConfigId: string | null | undefined,
+): boolean {
+  const ids = (flow.trigger_config as TriggerChannelFilter | null)?.channel_ids;
+  if (!Array.isArray(ids) || ids.length === 0) return true; // all numbers
+  return !!whatsappConfigId && ids.includes(whatsappConfigId);
+}
+
+export interface EntryContext {
+  isFirstInbound: boolean;
+  /** When the customer last wrote before this message (null = never). */
+  previousInboundAt?: string | null;
+  wasReopened?: boolean;
+  now?: Date;
+  whatsappConfigId?: string | null;
+}
+
+/**
+ * Pick the flow a new inbound message should start. Pure so the
+ * priority order is unit-testable:
+ *   keyword > first message ever > first message today >
+ *   reopened chat > "no keyword matched" catch-all.
+ * Within one trigger type the oldest flow wins.
+ */
+export function pickEntryFlow(
+  flows: FlowRow[],
+  message: ParsedInbound,
+  ctx: EntryContext,
+): FlowRow | null {
+  // A tap used to be rejected outright here, on the reasoning that
+  // interactive replies are responses to existing prompts. That holds
+  // only while a prompt is outstanding — and this runs solely when the
+  // contact has NO active run, so there is nothing the tap could be
+  // answering (issue #490).
+  const candidates = entryTriggerTexts(message);
+  const eligible = flows.filter((f) => flowListensOnChannel(f, ctx.whatsappConfigId));
+  const byType = (type: FlowRow["trigger_type"]) =>
+    eligible.filter((f) => f.trigger_type === type);
+
+  for (const flow of byType("keyword")) {
+    const cfg = flow.trigger_config as KeywordTriggerConfig;
+    if (candidates.some((text) => matchesKeywordTrigger(text, cfg))) return flow;
+  }
+  if (ctx.isFirstInbound) {
+    const f = byType("first_inbound_message")[0];
+    if (f) return f;
+  }
+  const now = ctx.now ?? new Date();
+  const daily = byType("first_daily_message").find((f) =>
+    isFirstMessageOfDay(ctx.previousInboundAt ?? null, now, f),
+  );
+  if (daily) return daily;
+  if (ctx.wasReopened) {
+    const f = byType("conversation_reopened")[0];
+    if (f) return f;
+  }
+  // 'manual' triggers never auto-start from inbound messages.
+  return byType("no_keyword_match")[0] ?? null;
+}
+
 async function findEntryFlow(
   db: AdminClient,
   accountId: string,
   message: ParsedInbound,
-  isFirstInbound: boolean,
+  ctx: EntryContext,
 ): Promise<FlowRow | null> {
-  // A tap used to be rejected outright here, on the reasoning that
-  // interactive replies are responses to existing prompts. That holds
-  // only while a prompt is outstanding — and this function runs solely
-  // when the contact has NO active run, so there is nothing the tap
-  // could be answering. What it actually blocked was issue #490: an
-  // *automation* sends the buttons, the customer taps one, and the flow
-  // whose keyword matches that button never starts. Retyping the label
-  // by hand worked, which is the tell — same words, different envelope.
-  const candidates = entryTriggerTexts(message);
-
-  // Pull all active flows for this account. Active set is bounded
-  // (the builder discourages double-trigger overlap; partial index
-  // makes the lookup index-supported).
   const { data: flows, error } = await db
     .from("flows")
     .select("*")
@@ -374,26 +444,7 @@ async function findEntryFlow(
     .eq("status", "active")
     .order("created_at", { ascending: true });
   if (error || !flows) return null;
-
-  const typed = flows as FlowRow[];
-  for (const flow of typed) {
-    if (flow.trigger_type === "keyword") {
-      const cfg = flow.trigger_config as KeywordTriggerConfig;
-      if (candidates.some((text) => matchesKeywordTrigger(text, cfg))) {
-        return flow;
-      }
-    } else if (flow.trigger_type === "first_inbound_message" && isFirstInbound) {
-      // Also reachable by a tap now: a broadcast template with a
-      // quick-reply button can genuinely be what prompts a contact's
-      // first-ever inbound. The automations dispatcher has always
-      // treated a tap that way (the webhook pushes
-      // `first_inbound_message` regardless of envelope) — flows were
-      // the inconsistent half.
-      return flow;
-    }
-    // 'manual' triggers do not auto-start from inbound messages.
-  }
-  return null;
+  return pickEntryFlow(flows as FlowRow[], message, ctx);
 }
 
 // ============================================================
@@ -879,6 +930,75 @@ async function advanceFromNodeKey(
       await endRun(db, run.id, "completed", "end_node");
       return { outcome: "completed" };
     }
+    if (node.node_type === "delay") {
+      // Park the run on this block until the flows cron wakes it up.
+      // last_advanced_at moves to the wake-up time so the idle-timeout
+      // sweep doesn't count the wait against the customer.
+      const resumeAt = new Date(
+        Date.now() + delayMs(node.config as unknown as DelayNodeConfig),
+      ).toISOString();
+      let q = db
+        .from("flow_runs")
+        .update({
+          current_node_key: node.node_key,
+          resume_at: resumeAt,
+          last_advanced_at: resumeAt,
+        })
+        .eq("id", run.id)
+        .eq("status", "active");
+      q = run.current_node_key === null
+        ? q.is("current_node_key", null)
+        : q.eq("current_node_key", run.current_node_key);
+      const { data: parked, error: parkErr } = await q.select("id");
+      if (parkErr || !Array.isArray(parked) || parked.length === 0) {
+        await logEvent(db, run.id, "error", node.node_key, {
+          reason: parkErr ? "delay_park_failed" : "lost_race_during_advance",
+          detail: parkErr?.message ?? null,
+        });
+        return { outcome: "advanced" };
+      }
+      run.current_node_key = node.node_key;
+      await logEvent(db, run.id, "node_entered", node.node_key, {
+        waiting_until: resumeAt,
+      });
+      return { outcome: "advanced" };
+    }
+    if (isStudioNodeType(node.node_type)) {
+      let step;
+      try {
+        step = await runStudioNode(db, run, node);
+      } catch (err) {
+        step = {
+          kind: "fail" as const,
+          reason: `${node.node_type}_failed`,
+          detail: err instanceof Error ? err.message : String(err),
+        };
+      }
+      if (step.kind === "fail") {
+        await logEvent(db, run.id, "error", node.node_key, {
+          reason: step.reason,
+          detail: step.detail ?? null,
+        });
+        await endRun(db, run.id, "failed", step.reason);
+        return { outcome: "completed" };
+      }
+      if (node.node_type === "send_template" || node.node_type === "ai_reply") {
+        if (step.detail?.whatsapp_message_id || step.detail?.replied) {
+          await logEvent(db, run.id, "message_sent", node.node_key, {
+            node_type: node.node_type,
+            ...step.detail,
+          });
+        }
+      }
+      if (step.detail && node.node_type !== "send_template") {
+        await logEvent(db, run.id, "node_entered", node.node_key, {
+          ...step.detail,
+          advancing_to: step.next,
+        });
+      }
+      currentKey = step.next;
+      continue;
+    }
     // Unknown node type — shouldn't happen given the CHECK constraint.
     await logEvent(db, run.id, "error", node.node_key, {
       reason: `unknown_node_type:${node.node_type}`,
@@ -1042,12 +1162,12 @@ export async function dispatchInboundToFlows(
     }
 
     // No active run → look for a flow whose entry trigger matches.
-    const flow = await findEntryFlow(
-      db,
-      input.accountId,
-      input.message,
-      input.isFirstInboundMessage,
-    );
+    const flow = await findEntryFlow(db, input.accountId, input.message, {
+      isFirstInbound: input.isFirstInboundMessage,
+      previousInboundAt: input.previousInboundAt,
+      wasReopened: input.wasReopened,
+      whatsappConfigId: input.whatsappConfigId,
+    });
     if (!flow || !flow.entry_node_id) {
       return { consumed: false, outcome: "no_match" };
     }
@@ -1087,6 +1207,13 @@ async function handleReplyForActiveRun(
   });
 
   const currentNode = nodes.get(run.current_node_key!)!;
+
+  // The run is waiting on a delay block: the customer's message isn't
+  // an answer to anything, so leave it for automations / the AI and let
+  // the timer carry on. No fallback is counted.
+  if (currentNode.node_type === "delay") {
+    return { consumed: false, flow_run_id: run.id, outcome: "no_match" };
+  }
 
   // Two ways a reply can advance:
   //   1. Interactive button/list tap on a send_buttons/send_list node.
@@ -1318,4 +1445,95 @@ async function startNewRun(
     flow_run_id: run.id,
     outcome: outcome.outcome === "advanced" ? "started" : outcome.outcome,
   };
+}
+
+// ============================================================
+// Delay blocks — the flows cron wakes runs whose wait is over.
+// ============================================================
+
+const RESUME_BATCH = 100;
+
+/**
+ * Resume runs parked on a `delay` block whose `resume_at` has passed.
+ * Each run is claimed by clearing `resume_at` with an equality
+ * precondition, so two overlapping cron calls can't both resume it.
+ * Returns how many runs were resumed.
+ */
+export async function resumeDueDelays(now: Date = new Date()): Promise<number> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("flow_runs")
+    .select("*")
+    .eq("status", "active")
+    .lte("resume_at", now.toISOString())
+    .order("resume_at", { ascending: true })
+    .limit(RESUME_BATCH);
+  if (error) {
+    console.error("[flows] resumeDueDelays scan failed:", error.message);
+    return 0;
+  }
+  let resumed = 0;
+  for (const run of (data ?? []) as FlowRunRow[]) {
+    try {
+      if (await resumeOneDelay(db, run, now)) resumed += 1;
+    } catch (err) {
+      console.error(
+        "[flows] resume delay failed:",
+        run.id,
+        err instanceof Error ? err.message : err,
+      );
+    }
+  }
+  return resumed;
+}
+
+async function resumeOneDelay(
+  db: AdminClient,
+  run: FlowRunRow,
+  now: Date,
+): Promise<boolean> {
+  const [flow, nodes] = await Promise.all([
+    loadFlow(db, run.flow_id),
+    loadAllNodes(db, run.flow_id),
+  ]);
+  const delayNode = run.current_node_key ? nodes.get(run.current_node_key) : undefined;
+  if (!flow || flow.status !== "active" || !delayNode || delayNode.node_type !== "delay") {
+    await db
+      .from("flow_runs")
+      .update({
+        status: "cancelled",
+        ended_at: now.toISOString(),
+        end_reason: !flow || flow.status !== "active" ? "flow_not_active" : "current_node_removed",
+        resume_at: null,
+      })
+      .eq("id", run.id)
+      .eq("status", "active")
+      .eq("resume_at", run.resume_at!);
+    return false;
+  }
+  const next = (delayNode.config as unknown as DelayNodeConfig).next_node_key;
+  const nextSeq = (run.transition_seq ?? 0) + 1;
+  const { data: claimed } = await db
+    .from("flow_runs")
+    .update({
+      resume_at: null,
+      current_node_key: next,
+      transition_seq: nextSeq,
+      last_advanced_at: now.toISOString(),
+    })
+    .eq("id", run.id)
+    .eq("status", "active")
+    .eq("current_node_key", delayNode.node_key)
+    .eq("resume_at", run.resume_at!)
+    .select("id");
+  if (!Array.isArray(claimed) || claimed.length !== 1) return false;
+  run.current_node_key = next;
+  run.transition_seq = nextSeq;
+  run.resume_at = null;
+  await logEvent(db, run.id, "node_entered", delayNode.node_key, {
+    resumed_after_wait: true,
+    advancing_to: next,
+  });
+  await advanceFromNodeKey(db, run, next, nodes);
+  return true;
 }

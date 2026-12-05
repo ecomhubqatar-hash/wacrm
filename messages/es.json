@@ -1397,7 +1397,21 @@
       "triggerKeyword": "Se activa con: {keywords}",
       "triggerFirstInbound": "Se activa con el primer mensaje entrante de un contacto",
       "triggerManual": "Activación manual",
-      "cloneFailedStatus": "Error al clonar: {status}"
+      "cloneFailedStatus": "Error al clonar: {status}",
+      "triggerFirstDaily": "Empieza con el primer mensaje del cliente en el día",
+      "triggerReopened": "Empieza cuando se reabre una conversación cerrada",
+      "triggerNoKeyword": "Empieza con cualquier mensaje que ningún otro bot atienda",
+      "on": "Activado",
+      "off": "Desactivado",
+      "onOffLabel": "Activar o desactivar {name}",
+      "turnedOn": "{name} está activado.",
+      "turnedOff": "{name} está desactivado.",
+      "toggleError": "No se pudo cambiar el bot. Ábrelo para ver qué hay que corregir.",
+      "logs": "Actividad",
+      "copy": "Copiar",
+      "copyName": "{name} (copia)",
+      "copied": "Copia creada: {name}",
+      "copyError": "No se pudo copiar el bot."
     },
     "edit": {
       "notFound": "Flujo no encontrado.",
@@ -1519,7 +1533,8 @@
       "categories": {
         "messaging": "Mensajería",
         "logic": "Lógica y datos",
-        "flow": "Control de flujo"
+        "flow": "Control de flujo",
+        "actions": "Acciones"
       },
       "nodes": {
         "start": {
@@ -1561,7 +1576,143 @@
         "end": {
           "label": "Fin",
           "blurb": "Termina el flujo"
+        },
+        "send_template": {
+          "label": "Enviar plantilla",
+          "blurb": "Envía una plantilla aprobada, incluso pasadas 24 horas"
+        },
+        "ai_reply": {
+          "label": "Respuesta con IA",
+          "blurb": "Deja que el asistente de IA responda al cliente"
+        },
+        "switch": {
+          "label": "Comparar respuesta",
+          "blurb": "Sigue un camino distinto para cada respuesta"
+        },
+        "business_hours": {
+          "label": "Horario de atención",
+          "blurb": "Divide según si estás abierto ahora"
+        },
+        "delay": {
+          "label": "Esperar",
+          "blurb": "Pausa durante minutos, horas o días"
+        },
+        "set_field": {
+          "label": "Actualizar contacto",
+          "blurb": "Guarda un valor en el contacto"
+        },
+        "assign_agent": {
+          "label": "Asignar conversación",
+          "blurb": "Asigna la conversación a un miembro del equipo y sigue"
+        },
+        "close_conversation": {
+          "label": "Cerrar conversación",
+          "blurb": "Marca la conversación como cerrada"
+        },
+        "http_request": {
+          "label": "Llamar a una dirección web",
+          "blurb": "Envía o trae datos de otro sistema"
         }
+      },
+      "branches": {
+        "next": "Siguiente",
+        "open": "Abierto",
+        "closed": "Cerrado",
+        "success": "Éxito",
+        "failed": "Falló",
+        "replied": "Respondió",
+        "cantAnswer": "No sabe responder",
+        "anythingElse": "Cualquier otra"
+      },
+      "triggerFirstDailyTitle": "Primer mensaje del cliente en el día",
+      "triggerReopenedTitle": "El cliente escribe en una conversación cerrada",
+      "triggerNoKeywordTitle": "Cualquier mensaje que ningún otro bot atienda",
+      "channelFilterLabel": "Solo en estos números de WhatsApp",
+      "channelFilterAll": "Todos los números",
+      "channelDefault": "predeterminado",
+      "triggerHelp": {
+        "keyword": "Empieza cuando el mensaje contiene una de las palabras clave.",
+        "first_inbound_message": "Empieza la primera vez que un cliente nuevo te escribe. Ideal para un bot de bienvenida.",
+        "first_daily_message": "Empieza con el primer mensaje del cliente cada día (hora de Catar).",
+        "conversation_reopened": "Empieza cuando el cliente vuelve a escribir en una conversación que tu equipo cerró.",
+        "no_keyword_match": "Un bot general: empieza con cualquier mensaje que ninguna palabra clave ni otro bot atendió.",
+        "manual": "Nunca empieza solo. Úsalo desde automatizaciones o inícialo a mano."
+      },
+      "studio": {
+        "template": "Plantilla",
+        "pickTemplate": "Elige una plantilla",
+        "noApprovedTemplates": "Aún no hay plantillas aprobadas. Crea una en Plantillas y espera a que Meta la apruebe.",
+        "templateHelp": "Las plantillas se pueden enviar aunque el cliente no haya escrito en las últimas 24 horas.",
+        "templateVariable": "Variable {n}",
+        "variablesHelp": "Puedes usar {{contact.name}}, {{contact.phone}} o una respuesta guardada como {{vars.answer}}.",
+        "thenGoTo": "Después ir a",
+        "aiHelp": "Tu asistente de IA (Ajustes → IA) escribe una respuesta con la conversación y tu base de conocimiento.",
+        "aiInstructions": "Instrucciones extra para este paso (opcional)",
+        "afterAiReplied": "Después de que la IA responda, ir a",
+        "whenAiCantAnswer": "Cuando la IA no sepa responder, ir a",
+        "aiCantAnswerHelp": "Déjalo vacío para seguir al mismo paso siguiente.",
+        "waitFor": "Esperar",
+        "unit": "Unidad",
+        "minutes": "Minutos",
+        "hours": "Horas",
+        "days": "Días",
+        "waitHelp": "Hasta 30 días. Los mensajes que el cliente envíe durante la espera llegan a tu bandeja como siempre. Tras 24 horas sin respuesta, solo se pueden enviar plantillas.",
+        "afterWaiting": "Después de esperar, ir a",
+        "timezone": "Zona horaria",
+        "openingHours": "Horario de apertura",
+        "day_mon": "Lun",
+        "day_tue": "Mar",
+        "day_wed": "Mié",
+        "day_thu": "Jue",
+        "day_fri": "Vie",
+        "day_sat": "Sáb",
+        "day_sun": "Dom",
+        "openOn": "Abierto el {day}",
+        "closedAllDay": "Cerrado",
+        "hoursHelp": "Una hora de cierre anterior a la de apertura pasa de medianoche.",
+        "whenOpen": "Cuando está abierto, ir a",
+        "whenClosed": "Cuando está cerrado, ir a",
+        "checkWhat": "Comprobar",
+        "subjectLastReply": "El último mensaje del cliente",
+        "subjectSaved": "Una respuesta guardada",
+        "subjectContactField": "Un campo del contacto",
+        "matchHow": "Coincide cuando",
+        "matchContains": "Contiene la respuesta",
+        "matchEquals": "Es exactamente la respuesta",
+        "savedAnswerName": "Nombre de la respuesta guardada",
+        "contactField": "Campo del contacto",
+        "field_name": "Nombre",
+        "field_email": "Correo",
+        "field_phone": "Teléfono",
+        "field_company": "Empresa",
+        "pickField": "Elige un campo",
+        "answers": "Respuestas y a dónde va cada una",
+        "answerPlaceholder": "p. ej. pedido",
+        "removeAnswer": "Quitar respuesta",
+        "addAnswer": "Añadir respuesta",
+        "switchHelp": "No importan las mayúsculas. Gana la primera respuesta que coincida.",
+        "anythingElseGoTo": "Cualquier otra, ir a",
+        "newValue": "Nuevo valor",
+        "assignTo": "Asignar a",
+        "assignRoundRobin": "Miembro del equipo menos ocupado",
+        "assignSpecific": "Un miembro concreto",
+        "assignNobody": "Nadie (quitar asignación)",
+        "roundRobinHelp": "Elige al miembro con menos conversaciones abiertas.",
+        "teamMember": "Miembro del equipo",
+        "pickTeamMember": "Elige un miembro",
+        "closeHelp": "Marca la conversación como cerrada. Si el cliente vuelve a escribir, se reabre sola.",
+        "httpHelp": "Envía o trae datos de otro sistema, como Google Sheets (Apps Script), Zapier o tu web. Solo direcciones https.",
+        "headers": "Cabeceras (opcional)",
+        "headerName": "Nombre",
+        "headerValue": "Valor",
+        "addHeader": "Añadir cabecera",
+        "body": "Cuerpo",
+        "saveFromReply": "Guardar de la respuesta (opcional)",
+        "saveAs": "guardar como",
+        "addSavedValue": "Añadir valor a guardar",
+        "saveFromReplyHelp": "Izquierda: dónde está el valor en la respuesta, como data.status. Derecha: el nombre para usarlo después, como {{vars.status}}.",
+        "whenItWorks": "Cuando funcione, ir a",
+        "whenItFails": "Cuando falle, ir a"
       }
     },
     "validation": {
@@ -1601,7 +1752,13 @@
       "modeAdd": "Agregar",
       "modeRemove": "Quitar",
       "tagPicked": "{mode} etiqueta {tag}…",
-      "tagNone": "{mode} etiqueta (ninguna elegida)"
+      "tagNone": "{mode} etiqueta (ninguna elegida)",
+      "wait_minutes": "Esperar {count, plural, =1 {1 minuto} other {# minutos}}",
+      "wait_hours": "Esperar {count, plural, =1 {1 hora} other {# horas}}",
+      "wait_days": "Esperar {count, plural, =1 {1 día} other {# días}}",
+      "customField": "campo personalizado",
+      "assignRoundRobin": "Miembro del equipo menos ocupado",
+      "assignNobody": "Quitar asignación"
     },
     "header": {
       "backToFlows": "Volver a flujos",
@@ -2002,7 +2159,8 @@
       "deals": "Negocios y moneda",
       "inbox": "Bandeja de entrada",
       "members": "Miembros del equipo",
-      "api": "Claves de API"
+      "api": "Claves de API",
+      "channels": "Gestionar canales"
     },
     "groups": {
       "account": "Cuenta",
@@ -2578,6 +2736,17 @@
       "askEmail": "¡Gracias, {name}! ¿Cuál es tu email de trabajo?",
       "askCompany": "Casi terminamos: ¿cómo se llama tu empresa?",
       "handoffNote": "Nuevo lead: nombre={name}, email={email}, empresa={company}."
+    },
+    "welcome_hours": {
+      "name": "Bot de bienvenida con horario",
+      "description": "Saluda a clientes nuevos. Si estás abierto, pasa la conversación al miembro menos ocupado; si estás cerrado, dice cuándo responderás.",
+      "openText": "¡Hola, gracias por escribirnos! Alguien de nuestro equipo te responderá en unos minutos.",
+      "closedText": "¡Hola, gracias por escribirnos! Ahora estamos cerrados y te responderemos en cuanto abramos."
+    },
+    "ai_helper": {
+      "name": "La IA responde y el equipo toma el relevo",
+      "description": "Tu asistente de IA responde cualquier mensaje que ningún otro bot atienda. Si no sabe, la conversación pasa a tu equipo.",
+      "handoffNote": "La IA no supo responder esta."
     }
   },
   "LibErrors": {
@@ -2717,7 +2886,20 @@
       "setTagNeedsTag": "El nodo Etiquetar contacto necesita una etiqueta para aplicar.",
       "setTagNeedsNext": "El nodo Etiquetar contacto debe apuntar a un nodo siguiente.",
       "setTagMissingNext": "El nodo Etiquetar contacto apunta a un nodo inexistente: \"{key}\".",
-      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\"."
+      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\".",
+      "templateNeedsName": "Elige una plantilla aprobada para enviar.",
+      "delayNeedsAmount": "Indica cuánto esperar (más de 0).",
+      "delayTooLong": "Una espera puede durar como máximo 30 días.",
+      "hoursNeedsTimezone": "Elige una zona horaria válida para el horario de atención.",
+      "switchNeedsCases": "Añade al menos una respuesta para comparar.",
+      "switchBlankCase": "Cada respuesta para comparar necesita un texto.",
+      "assignNeedsAgent": "Elige el miembro del equipo a asignar.",
+      "assignNeedsMode": "Elige cómo asignar la conversación.",
+      "setFieldNeedsField": "Elige el campo del contacto a actualizar.",
+      "httpNeedsUrl": "Introduce la dirección web a llamar.",
+      "httpNeedsHttps": "La dirección web debe empezar por https://",
+      "branchNotConnected": "Conecta la ruta \"{branch}\" a un bloque.",
+      "branchMissingTarget": "La ruta \"{branch}\" apunta a un bloque que ya no existe ({key})."
     },
     "automations": {
       "needsStep": "las automatizaciones activas necesitan al menos un paso",
@@ -3067,5 +3249,109 @@
     "copied": "Copiado",
     "reviewTitle": "Antes de que Meta apruebe tu app",
     "reviewNote": "Hasta que Meta apruebe la app para mensajes de Messenger e Instagram (revisión de la app, después de la verificación del negocio), solo las personas con un rol en tu app de Meta pueden escribirte aquí. Prueba con tus propias cuentas de Facebook e Instagram. Solo se permiten respuestas dentro de las 24 horas posteriores al último mensaje del cliente."
+  },
+  "Channels": {
+    "title": "Gestionar canales",
+    "description": "Todos tus números de WhatsApp, páginas de Facebook y cuentas de Instagram en un solo lugar: estado, calidad y límite diario, el perfil que ven los clientes y quién de tu equipo ve sus conversaciones.",
+    "refresh": "Actualizar",
+    "loadFailed": "No se pudieron cargar los canales.",
+    "needsMigration": "El acceso del equipo necesita una actualización única de la base de datos (migración 064). El resto de esta página funciona sin ella.",
+    "type_all": "Todos",
+    "type_whatsapp": "WhatsApp",
+    "type_messenger": "Facebook",
+    "type_instagram": "Instagram",
+    "search": "Buscar nombre o número",
+    "status_all": "Cualquier estado",
+    "status_active": "Activo",
+    "status_disconnected": "Desconectado",
+    "colChannel": "Canal",
+    "colStatus": "Estado",
+    "colQuality": "Calidad",
+    "colLimit": "Límite diario",
+    "colTeam": "Quién ve las conversaciones",
+    "colAdded": "Añadido",
+    "empty": "Aún no hay canales conectados.",
+    "noMatch": "Ningún canal coincide con estos filtros.",
+    "default": "Predeterminado",
+    "qualityHigh": "Alta",
+    "qualityMedium": "Media",
+    "qualityLow": "Baja",
+    "unlimited": "Ilimitado",
+    "perDay": "{count, number} clientes al día",
+    "everyone": "Todos",
+    "memberCount": "{count, plural, =1 {1 persona} other {# personas}}",
+    "unknownMember": "Exmiembro",
+    "addHint": "Para añadir o quitar un canal, ve a",
+    "addWhatsapp": "WhatsApp",
+    "addSocial": "Facebook e Instagram",
+    "tabDetails": "Detalles",
+    "tabProfile": "Perfil de empresa",
+    "tabTeam": "Acceso del equipo",
+    "nameStatus": "Nombre visible",
+    "nameStatus_APPROVED": "Aprobado",
+    "nameStatus_PENDING_REVIEW": "Esperando revisión de Meta",
+    "nameStatus_DECLINED": "Rechazado por Meta",
+    "nameStatus_NONE": "Sin definir",
+    "phoneNumberId": "ID del número",
+    "wabaId": "ID de la cuenta de WhatsApp",
+    "openInMeta": "Abrir en el WhatsApp Manager de Meta",
+    "profileHelp": "Es lo que ven los clientes al abrir la información de tu empresa en WhatsApp. Los cambios aparecen en pocos minutos.",
+    "profileLoadFailed": "No se pudo cargar el perfil desde Meta.",
+    "profileSaved": "Perfil actualizado.",
+    "photoSaved": "Foto de perfil actualizada.",
+    "profileSaveFailed": "No se pudo guardar el perfil.",
+    "changePhoto": "Cambiar foto",
+    "about": "Info (frase corta)",
+    "businessDescription": "Descripción",
+    "category": "Categoría",
+    "pickCategory": "Elige una categoría",
+    "address": "Dirección",
+    "email": "Correo",
+    "websites": "Sitios web (hasta 2)",
+    "saveProfile": "Guardar perfil",
+    "adminsOnly": "Solo propietarios y administradores pueden cambiar esto.",
+    "teamHelp": "Elige quién de tu equipo puede ver las conversaciones de este canal en la bandeja y en contactos.",
+    "accessEveryone": "Todo el equipo",
+    "accessOnly": "Solo estas personas",
+    "noAgents": "Aún no hay agentes ni lectores en tu equipo.",
+    "adminsAlwaysSee": "Propietarios y administradores siempre ven todos los canales. Cada persona también ve siempre las conversaciones asignadas a ella.",
+    "pickAtLeastOne": "Elige al menos una persona o todo el equipo.",
+    "saveAccess": "Guardar acceso",
+    "accessSaved": "Acceso del equipo guardado.",
+    "accessSaveFailed": "No se pudo guardar el acceso.",
+    "role_agent": "Agente",
+    "role_viewer": "Lector",
+    "profileErrors": {
+      "aboutTooLong": "La info puede tener como máximo 139 caracteres.",
+      "descriptionTooLong": "La descripción puede tener como máximo 512 caracteres.",
+      "addressTooLong": "La dirección puede tener como máximo 256 caracteres.",
+      "emailTooLong": "El correo es demasiado largo.",
+      "emailInvalid": "Ese correo no parece válido.",
+      "tooManyWebsites": "Puedes añadir como máximo 2 sitios web.",
+      "websiteInvalid": "Los sitios web deben empezar por http:// o https://",
+      "verticalInvalid": "Elige una categoría de la lista.",
+      "meta_app_id_missing": "Subir la foto requiere META_APP_ID en el servidor.",
+      "photo_type": "Usa una imagen JPG o PNG.",
+      "photo_size": "La foto debe pesar menos de 5 MB."
+    },
+    "vertical": {
+      "OTHER": "Otro",
+      "APPAREL": "Ropa y accesorios",
+      "AUTO": "Automoción",
+      "BEAUTY": "Belleza, spa y salón",
+      "EDU": "Educación",
+      "ENTERTAIN": "Entretenimiento",
+      "EVENT_PLAN": "Organización de eventos",
+      "FINANCE": "Finanzas y banca",
+      "GROCERY": "Alimentación y supermercado",
+      "GOVT": "Servicio público",
+      "HEALTH": "Salud",
+      "HOTEL": "Hotel y alojamiento",
+      "NONPROFIT": "Sin ánimo de lucro",
+      "PROF_SERVICES": "Servicios profesionales",
+      "RESTAURANT": "Restaurante",
+      "RETAIL": "Compras y comercio",
+      "TRAVEL": "Viajes y transporte"
+    }
   }
 }

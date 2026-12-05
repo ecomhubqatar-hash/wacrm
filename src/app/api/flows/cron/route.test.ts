@@ -78,7 +78,7 @@ describe('GET /api/flows/cron', () => {
   it('asks the database only for runs already past their timeout', async () => {
     h.tables.flow_runs = [...runs(2, 2), ...runs(1, 2, 'flow-2'), ...runs(1, 30)]
     const res = await call()
-    expect(await res.json()).toEqual({ swept: 2 })
+    expect(await res.json()).toEqual({ swept: 2, resumed: 0 })
     expect(h.rpcCalls[0]).toMatchObject({
       name: 'list_timed_out_flow_runs',
       args: { p_limit: 500 },
@@ -91,7 +91,7 @@ describe('GET /api/flows/cron', () => {
   it('pages past the first batch instead of stopping at one response', async () => {
     h.tables.flow_runs = runs(1200, 30)
     const res = await call()
-    expect(await res.json()).toEqual({ swept: 1200 })
+    expect(await res.json()).toEqual({ swept: 1200, resumed: 0 })
     expect(h.rpcCalls).toHaveLength(3)
     expect(h.tables.flow_runs.every((r) => r.status === 'timed_out')).toBe(true)
   })

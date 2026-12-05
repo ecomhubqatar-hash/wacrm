@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { checkRunTimeout, markRunTimedOut } from '@/lib/flows/timeout'
+import { resumeDueDelays } from '@/lib/flows/engine'
 
 const TIMEOUT_SWEEP_PAGE_SIZE = 500
 const TIMEOUT_SWEEP_MAX_PAGES = 20
@@ -57,6 +58,9 @@ export async function GET(request: Request) {
   const admin = supabaseAdmin()
   const now = new Date()
 
+  // Wake bots waiting on a "Wait" block before sweeping stale runs.
+  const resumed = await resumeDueDelays(now)
+
   let swept = 0
   for (let page = 0; page < TIMEOUT_SWEEP_MAX_PAGES; page += 1) {
     const { data: runs, error } = await admin.rpc('list_timed_out_flow_runs', {
@@ -65,7 +69,7 @@ export async function GET(request: Request) {
     })
     if (error) {
       console.error('[flows-cron] timed-out run scan failed:', error.message)
-      return NextResponse.json({ error: error.message, swept }, { status: 500 })
+      return NextResponse.json({ error: error.message, swept, resumed }, { status: 500 })
     }
 
     const rows = (runs ?? []) as TimedOutRunRow[]
@@ -82,5 +86,5 @@ export async function GET(request: Request) {
     if (rows.length < TIMEOUT_SWEEP_PAGE_SIZE || sweptThisPage === 0) break
   }
 
-  return NextResponse.json({ swept })
+  return NextResponse.json({ swept, resumed })
 }

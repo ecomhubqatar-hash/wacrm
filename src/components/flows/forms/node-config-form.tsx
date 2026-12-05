@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { uploadAccountMedia, MEDIA_MAX_BYTES } from "@/lib/storage/upload-media";
 import { slugify, type BuilderNode } from "../shared";
 import { NextNodeRow, NodeKeySelect, TextRow } from "./fields";
+import { StudioNodeForm } from "./studio-forms";
 
 interface NodeConfigFormProps {
   node: BuilderNode;
@@ -211,6 +212,15 @@ export function NodeConfigForm({
         <p className="text-xs text-muted-foreground">
           {t("endNodeHelp")}
         </p>
+      );
+
+    default:
+      return (
+        <StudioNodeForm
+          node={node}
+          allNodes={allNodes}
+          onUpdateConfig={onUpdateConfig}
+        />
       );
   }
 }

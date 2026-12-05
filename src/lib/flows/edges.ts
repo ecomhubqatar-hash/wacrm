@@ -23,6 +23,7 @@
  */
 
 import type { BuilderNode } from "@/components/flows/shared";
+import { studioConnect, studioSlots, studioUnlink } from "./branches";
 
 export interface CanvasEdge {
   /** Stable per-edge id — required by React-Flow. */
@@ -35,6 +36,8 @@ export interface CanvasEdge {
   sourceHandle: string;
   /** Human-readable label rendered on the canvas (e.g. "Yes button"). */
   label?: string;
+  /** Key under Flows.builder.branches to translate `label` (studio blocks). */
+  labelKey?: string;
 }
 
 export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
@@ -142,6 +145,21 @@ export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
       case "end":
         // Terminal nodes — no outgoing edges.
         break;
+
+      default:
+        // Bot studio blocks (migration 063) — see branches.ts.
+        for (const slot of studioSlots(node)) {
+          if (!slot.target || !knownKeys.has(slot.target)) continue;
+          edges.push({
+            id: `${node.node_key}--${slot.id}--${slot.target}`,
+            source: node.node_key,
+            target: slot.target,
+            sourceHandle: slot.id,
+            label: slot.labelKey === "next" ? undefined : slot.label,
+            labelKey: slot.labelKey === "next" ? undefined : slot.labelKey,
+          });
+        }
+        break;
     }
   }
 
@@ -169,6 +187,8 @@ export interface OutgoingSlot {
   id: string;
   /** Visible label rendered next to the handle. */
   label: string;
+  /** Key under Flows.builder.branches for a translated label. */
+  labelKey?: string;
 }
 
 export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
@@ -229,6 +249,9 @@ export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
     case "handoff":
     case "end":
       return [];
+
+    default:
+      return studioSlots(node).map(({ id, label, labelKey }) => ({ id, label, labelKey }));
   }
 }
 
@@ -313,6 +336,9 @@ export function applyEdgeConnection(
     case "handoff":
     case "end":
       return null;
+
+    default:
+      return studioConnect(node, sourceHandle, targetKey);
   }
 }
 
@@ -407,6 +433,9 @@ function patchedConfigWithoutKey(
     case "handoff":
     case "end":
       return null;
+
+    default:
+      return studioUnlink(node, deletedKey);
   }
 }
 

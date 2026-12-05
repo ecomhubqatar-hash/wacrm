@@ -16,6 +16,10 @@ import {
   HelpCircle,
   UserPlus,
   FileText,
+  Copy,
+  History,
+  Clock,
+  Bot,
 } from "lucide-react";
 
 import { useTranslations } from "next-intl";
@@ -32,7 +36,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import type { FlowTriggerType } from "@/lib/flows/types";
 
 /**
  * Flows list page.
@@ -47,7 +53,7 @@ interface FlowRow {
   name: string;
   description: string | null;
   status: "draft" | "active" | "archived";
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: FlowTriggerType;
   trigger_config: { keywords?: string[] } | Record<string, unknown>;
   execution_count: number;
   last_executed_at: string | null;
@@ -80,6 +86,8 @@ const TEMPLATE_ICONS = {
   MessageSquare,
   HelpCircle,
   UserPlus,
+  Clock,
+  Bot,
 } as const;
 
 export default function FlowsPage() {
@@ -178,6 +186,78 @@ export default function FlowsPage() {
     }
   }
 
+  async function handleToggle(flow: FlowRow, on: boolean) {
+    const status = on ? "active" : "draft";
+    try {
+      const res = await fetch(`/api/flows/${flow.id}/activate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          issues?: Array<{ severity: string; message: string }>;
+        };
+        const firstError = json.issues?.find((i) => i.severity === "error")?.message;
+        throw new Error(firstError ?? json.error ?? t("toggleError"));
+      }
+      setFlows((prev) => prev.map((f) => (f.id === flow.id ? { ...f, status } : f)));
+      toast.success(on ? t("turnedOn", { name: flow.name }) : t("turnedOff", { name: flow.name }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("toggleError"));
+    }
+  }
+
+  async function handleCopy(flow: FlowRow) {
+    try {
+      const src = await fetch(`/api/flows/${flow.id}`);
+      if (!src.ok) throw new Error();
+      const { flow: full, nodes } = (await src.json()) as {
+        flow: FlowRow & { entry_node_id: string | null; fallback_policy: Record<string, unknown> };
+        nodes: Array<{
+          node_key: string;
+          node_type: string;
+          config: Record<string, unknown>;
+          position_x?: number;
+          position_y?: number;
+        }>;
+      };
+      const created = await fetch("/api/flows", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: t("copyName", { name: full.name }),
+          description: full.description,
+          trigger_type: full.trigger_type,
+          trigger_config: full.trigger_config,
+        }),
+      });
+      if (!created.ok) throw new Error();
+      const { flow: copy } = (await created.json()) as { flow: FlowRow };
+      const put = await fetch(`/api/flows/${copy.id}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          entry_node_id: full.entry_node_id,
+          fallback_policy: full.fallback_policy,
+          nodes: nodes.map((n) => ({
+            node_key: n.node_key,
+            node_type: n.node_type,
+            config: n.config,
+            position_x: n.position_x,
+            position_y: n.position_y,
+          })),
+        }),
+      });
+      if (!put.ok) throw new Error();
+      setFlows((prev) => [copy, ...prev]);
+      toast.success(t("copied", { name: copy.name }));
+    } catch {
+      toast.error(t("copyError"));
+    }
+  }
+
   async function handleDelete(flow: FlowRow) {
     const yes = window.confirm(t("deleteConfirm", { name: flow.name }));
     if (!yes) return;
@@ -238,6 +318,10 @@ export default function FlowsPage() {
               flow={flow}
               onEdit={() => router.push(`/flows/${flow.id}`)}
               onDelete={() => handleDelete(flow)}
+              onToggle={(on) => handleToggle(flow, on)}
+              onCopy={() => handleCopy(flow)}
+              onLogs={() => router.push(`/flows/${flow.id}/runs`)}
+              canEdit={canCreate}
               t={t}
             />
           ))}
@@ -362,11 +446,19 @@ function FlowCard({
   flow,
   onEdit,
   onDelete,
+  onToggle,
+  onCopy,
+  onLogs,
+  canEdit,
   t,
 }: {
   flow: FlowRow;
   onEdit: () => void;
   onDelete: () => void;
+  onToggle: (on: boolean) => void;
+  onCopy: () => void;
+  onLogs: () => void;
+  canEdit: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
   const triggerSummary = describeTrigger(flow, t);
@@ -406,9 +498,30 @@ function FlowCard({
           <MessageSquare className="h-3 w-3" />
           {t("runCount", { count: flow.execution_count })}
         </span>
+        {flow.status !== "archived" && (
+          <label className="ml-auto inline-flex items-center gap-2 text-xs text-foreground">
+            {flow.status === "active" ? t("on") : t("off")}
+            <Switch
+              checked={flow.status === "active"}
+              disabled={!canEdit}
+              onCheckedChange={(v) => onToggle(!!v)}
+              aria-label={t("onOffLabel", { name: flow.name })}
+            />
+          </label>
+        )}
       </div>
 
-      <div className="mt-4 flex items-center justify-end gap-2 border-t border-border pt-3">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-1 border-t border-border pt-3">
+        <Button variant="ghost" size="sm" onClick={onLogs}>
+          <History className="h-3.5 w-3.5" />
+          {t("logs")}
+        </Button>
+        {canEdit && (
+          <Button variant="ghost" size="sm" onClick={onCopy}>
+            <Copy className="h-3.5 w-3.5" />
+            {t("copy")}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={onEdit}>
           <Pencil className="h-3.5 w-3.5" />
           {t("edit")}
@@ -438,5 +551,8 @@ function describeTrigger(flow: FlowRow, t: ReturnType<typeof useTranslations>): 
   if (flow.trigger_type === "first_inbound_message") {
     return t("triggerFirstInbound");
   }
+  if (flow.trigger_type === "first_daily_message") return t("triggerFirstDaily");
+  if (flow.trigger_type === "conversation_reopened") return t("triggerReopened");
+  if (flow.trigger_type === "no_keyword_match") return t("triggerNoKeyword");
   return t("triggerManual");
 }
