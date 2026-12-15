@@ -14,6 +14,10 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  // Rows only exist for a WhatsApp number or Page/Instagram channel (064's
+  // cleanup triggers remove them with the channel), and redeem_invitation
+  // already refuses when whatsapp_config or social_channels has rows.
+  "channel_members",
 ]);
 
 function accountScopedTables(): Set<string> {
