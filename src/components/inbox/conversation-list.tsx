@@ -16,7 +16,10 @@ import {
   type ChannelKind,
 } from "@/components/inbox/channel-icon";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X } from "lucide-react";
+import { Search, ChevronDown, X, ListChecks, Trash2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { useCan } from "@/hooks/use-can";
 import { formatDistanceToNow } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
@@ -44,6 +47,11 @@ interface ConversationListProps {
   resyncToken?: number;
   initialFilter?: InboxFilter;
   initialPlatform?: "all" | ChannelKind;
+  /**
+   * Deletes the given chats; resolves to true on success. Shown to
+   * admins and owners only. Omit to hide the Select button.
+   */
+  onDeleteConversations?: (ids: string[]) => Promise<boolean>;
 }
 
 const STATUS_COLORS: Record<ConversationStatus, string> = {
@@ -61,8 +69,14 @@ export function ConversationList({
   resyncToken = 0,
   initialFilter = "all",
   initialPlatform = "all",
+  onDeleteConversations,
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
+  const canDelete = useCan("delete-messages") && Boolean(onDeleteConversations);
+  // Select mode: tick chats, then delete them together (admins only).
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [deleting, setDeleting] = useState(false);
   
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
     { label: t("filterAll"), value: "all" },
@@ -234,14 +248,47 @@ export function ConversationList({
     []
   );
 
+  const toggleSelected = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
   const handleSelect = useCallback(
     (conv: Conversation) => {
+      if (selectMode) {
+        toggleSelected(conv.id);
+        return;
+      }
       onSelect(conv);
     },
-    [onSelect]
+    [onSelect, selectMode, toggleSelected]
   );
 
+  const exitSelectMode = useCallback(() => {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  }, []);
+
+  const handleDeleteSelected = useCallback(async () => {
+    if (!onDeleteConversations || selectedIds.size === 0) return;
+    if (!window.confirm(t("deleteChatsConfirm", { count: selectedIds.size }))) return;
+    setDeleting(true);
+    const ok = await onDeleteConversations(Array.from(selectedIds));
+    setDeleting(false);
+    if (ok) exitSelectMode();
+  }, [onDeleteConversations, selectedIds, t, exitSelectMode]);
+
   const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
+
+  const allVisibleSelected =
+    filtered.length > 0 && filtered.every((c) => selectedIds.has(c.id));
+  const toggleSelectAll = () => {
+    setSelectedIds(allVisibleSelected ? new Set() : new Set(filtered.map((c) => c.id)));
+  };
 
   return (
     // w-full on mobile so the list occupies the whole viewport when it's
@@ -417,6 +464,51 @@ export function ConversationList({
           )}
         </div>
 
+        {canDelete && !selectMode && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setSelectMode(true)}
+              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <ListChecks className="h-3.5 w-3.5" />
+              {t("selectChats")}
+            </button>
+          </div>
+        )}
+
+        {selectMode && (
+          <div className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5">
+            <Checkbox
+              checked={allVisibleSelected}
+              onCheckedChange={toggleSelectAll}
+              aria-label={t("selectAllChats")}
+            />
+            <span className="flex-1 text-xs text-foreground">
+              {t("chatsSelected", { count: selectedIds.size })}
+            </span>
+            <Button
+              size="sm"
+              variant="destructive"
+              className="h-7 gap-1 px-2 text-xs"
+              disabled={selectedIds.size === 0 || deleting}
+              onClick={() => void handleDeleteSelected()}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t("deleteChats")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-xs"
+              onClick={exitSelectMode}
+              disabled={deleting}
+            >
+              {t("cancelSelect")}
+            </Button>
+          </div>
+        )}
+
         {hasContactFilters && (
           <div className="flex flex-wrap items-center gap-1">
             {selectedTagIds.map((id) => {
@@ -476,8 +568,10 @@ export function ConversationList({
               <ConversationItem
                 key={conv.id}
                 conversation={conv}
-                isActive={conv.id === activeConversationId}
+                isActive={!selectMode && conv.id === activeConversationId}
                 onSelect={handleSelect}
+                selectMode={selectMode}
+                checked={selectedIds.has(conv.id)}
                 t={t}
               />
             ))}
@@ -492,6 +586,8 @@ interface ConversationItemProps {
   conversation: Conversation;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
+  selectMode?: boolean;
+  checked?: boolean;
   t: ReturnType<typeof useTranslations>;
 }
 
@@ -499,6 +595,8 @@ function ConversationItem({
   conversation,
   isActive,
   onSelect,
+  selectMode = false,
+  checked = false,
   t,
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
@@ -521,11 +619,30 @@ function ConversationItem({
   return (
     <button
       onClick={handleClick}
+      aria-pressed={selectMode ? checked : undefined}
       className={cn(
         "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70"
+        isActive && "border-l-2 border-primary bg-muted/70",
+        selectMode && checked && "bg-primary/5"
       )}
     >
+      {selectMode && (
+        <span
+          aria-hidden
+          className={cn(
+            "mt-3 flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
+            checked
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-input bg-card"
+          )}
+        >
+          {checked && (
+            <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M3.5 8.5l3 3 6-7" />
+            </svg>
+          )}
+        </span>
+      )}
       {/* Avatar, with a small badge for the channel the thread lives on */}
       <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
         {contact?.avatar_url ? (

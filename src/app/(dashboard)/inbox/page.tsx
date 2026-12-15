@@ -539,6 +539,35 @@ function InboxPageInner() {
   }, [router]);
 
 
+  // Admin bulk delete from the chat list's Select mode.
+  const handleDeleteConversations = useCallback(
+    async (ids: string[]): Promise<boolean> => {
+      try {
+        const res = await fetch("/api/conversations/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(json?.error || t("deleteChatsFailed"));
+          return false;
+        }
+        const gone = new Set<string>(json.deleted ?? []);
+        setConversations((prev) => prev.filter((c) => !gone.has(c.id)));
+        if (activeConversation && gone.has(activeConversation.id)) {
+          handleCloseConversation();
+        }
+        toast.success(t("chatsDeleted", { count: gone.size }));
+        return true;
+      } catch {
+        toast.error(t("deleteChatsFailed"));
+        return false;
+      }
+    },
+    [activeConversation, handleCloseConversation, t],
+  );
+
   const handleMessagesLoaded = useCallback(
     (loaded: Message[], conversationId: string) => {
       setMessages((prev) => mergeFetchedPage(prev, loaded, conversationId));
@@ -656,6 +685,7 @@ function InboxPageInner() {
             resyncToken={resyncToken}
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
             initialPlatform={parsePlatform(searchParams.get("platform"))}
+            onDeleteConversations={handleDeleteConversations}
           />
         </div>
 

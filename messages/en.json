@@ -338,7 +338,9 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account."
+      "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account.",
+      "chatsDeleted": "{count, plural, one {Chat deleted} other {# chats deleted}}",
+      "deleteChatsFailed": "Couldn't delete the chats"
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",
@@ -357,7 +359,13 @@
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
       "unknown": "Unknown",
-      "platformAll": "All platforms"
+      "platformAll": "All platforms",
+      "selectChats": "Select",
+      "selectAllChats": "Select all chats",
+      "chatsSelected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
+      "deleteChats": "Delete",
+      "cancelSelect": "Cancel",
+      "deleteChatsConfirm": "{count, plural, one {Delete this chat} other {Delete these # chats}} from the CRM, with all their messages? This can't be undone. The contacts stay in Contacts, and the customer's WhatsApp is not affected."
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -3200,6 +3208,11 @@
     "messages": {
       "notFound": "Message not found",
       "deleteFailed": "Couldn't delete the message"
+    },
+    "conversations": {
+      "idsRequired": "Choose at least one chat",
+      "tooMany": "You can delete up to {max} chats at a time",
+      "deleteFailed": "Couldn't delete the chats"
     }
   },
   "AuthShell": {
