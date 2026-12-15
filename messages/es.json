@@ -492,7 +492,10 @@
       "reactWith": "Reaccionar con {emoji}",
       "nothingToCopy": "Nada que copiar",
       "copied": "Copiado",
-      "copyFailed": "Error al copiar"
+      "copyFailed": "Error al copiar",
+      "deleteConfirm": "¿Eliminar este mensaje del CRM? No se puede deshacer. WhatsApp no permite a las empresas anular el envío, así que el cliente lo seguirá viendo si ya se entregó.",
+      "deleted": "Mensaje eliminado",
+      "deleteFailed": "No se pudo eliminar el mensaje"
     },
     "replyQuote": {
       "photo": "[Foto]",
@@ -3193,6 +3196,10 @@
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
+    },
+    "messages": {
+      "notFound": "Mensaje no encontrado",
+      "deleteFailed": "No se pudo eliminar el mensaje"
     }
   },
   "AuthShell": {

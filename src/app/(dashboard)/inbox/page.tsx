@@ -296,6 +296,12 @@ function InboxPageInner() {
         }
       }
 
+      if (event.eventType === "DELETE" && event.old?.id) {
+        // Another admin deleted a message.
+        const goneId = event.old.id;
+        setMessages((prev) => prev.filter((m) => m.id !== goneId));
+      }
+
       if (event.eventType === "UPDATE") {
         // Update message status
         setMessages((prev) =>
@@ -558,6 +564,28 @@ function InboxPageInner() {
     []
   );
 
+  const handleMessageDeleted = useCallback(
+    (
+      id: string,
+      conversationId: string,
+      lastMessage: { text: string | null; at: string | null },
+    ) => {
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === conversationId
+            ? {
+                ...c,
+                last_message_text: lastMessage.text ?? "",
+                last_message_at: lastMessage.at ?? c.last_message_at,
+              }
+            : c,
+        ),
+      );
+    },
+    [],
+  );
+
   const handleStatusChange = useCallback(
     (conversationId: string, status: ConversationStatus) => {
       setConversations((prev) =>
@@ -663,6 +691,7 @@ function InboxPageInner() {
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
             numberLabel={numberLabelFor(activeConversation, waNumbers, tThread("defaultNumber"))}
+            onMessageDeleted={handleMessageDeleted}
           />
         </div>
 

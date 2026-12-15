@@ -68,6 +68,7 @@ import {
   withBusinessReaction,
 } from "@/lib/inbox/business-reaction";
 import { toast } from "sonner";
+import { useCan } from "@/hooks/use-can";
 import { Button } from "@/components/ui/button";
 import {
   confirmedSendUpdate,
@@ -130,6 +131,12 @@ interface MessageThreadProps {
   onToggleContactPanel?: () => void;
   /** Which of the account's WhatsApp numbers this chat uses; shown only when there are several. */
   numberLabel?: string | null;
+  /** Called after an admin deletes a message, so the page can drop it from state. */
+  onMessageDeleted?: (
+    id: string,
+    conversationId: string,
+    lastMessage: { text: string | null; at: string | null },
+  ) => void;
 }
 
 function formatDateSeparator(dateStr: string, t: ReturnType<typeof useTranslations>, locale: string): string {
@@ -190,6 +197,7 @@ export function MessageThread({
   contactPanelOpen,
   onToggleContactPanel,
   numberLabel,
+  onMessageDeleted,
 }: MessageThreadProps) {
   const t = useTranslations("Inbox.messageThread");
   const locale = useLocale();
@@ -197,6 +205,8 @@ export function MessageThread({
   const tQuote = useTranslations("Inbox.replyQuote");
 
   const { user } = useAuth();
+  const canDeleteMessages = useCan("delete-messages");
+  const tActions = useTranslations("Inbox.actions");
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -896,6 +906,30 @@ export function MessageThread({
   // The "toggle" semantic (pill click) is computed at the call site where the
   // current reactions for the bubble are already in scope — keeps this
   // function dependency-free w.r.t. the reaction list.
+  // Admin-only. Removes the CRM's copy of the message; WhatsApp has no
+  // API for a business to unsend, so the confirm text says so.
+  const deleteMessage = useCallback(
+    async (msg: Message) => {
+      if (!window.confirm(tActions("deleteConfirm"))) return;
+      try {
+        const res = await fetch(`/api/messages/${msg.id}`, { method: "DELETE" });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(json?.error || tActions("deleteFailed"));
+          return;
+        }
+        onMessageDeleted?.(msg.id, msg.conversation_id, {
+          text: json.last_message_text ?? null,
+          at: json.last_message_at ?? null,
+        });
+        toast.success(tActions("deleted"));
+      } catch {
+        toast.error(tActions("deleteFailed"));
+      }
+    },
+    [onMessageDeleted, tActions],
+  );
+
   const postReaction = useCallback(
     async (messageId: string, emoji: string) => {
       if (!user?.id || !conversation) {
@@ -1281,6 +1315,11 @@ export function MessageThread({
                         onReact={(emoji) => {
                           if (emoji) void postReaction(msg.id, emoji);
                         }}
+                        onDelete={
+                          canDeleteMessages
+                            ? () => void deleteMessage(msg)
+                            : undefined
+                        }
                       >
                         <MessageBubble
                           message={msg}

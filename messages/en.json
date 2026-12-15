@@ -492,7 +492,10 @@
       "reactWith": "React with {emoji}",
       "nothingToCopy": "Nothing to copy",
       "copied": "Copied",
-      "copyFailed": "Copy failed"
+      "copyFailed": "Copy failed",
+      "deleteConfirm": "Delete this message from the CRM? It can't be undone. WhatsApp doesn't let businesses unsend, so the customer will still see it if it was already delivered.",
+      "deleted": "Message deleted",
+      "deleteFailed": "Couldn't delete the message"
     },
     "replyQuote": {
       "photo": "[Photo]",
@@ -3193,6 +3196,10 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    },
+    "messages": {
+      "notFound": "Message not found",
+      "deleteFailed": "Couldn't delete the message"
     }
   },
   "AuthShell": {

@@ -492,7 +492,10 @@
       "reactWith": "{emoji}(으)로 반응하기",
       "nothingToCopy": "복사할 내용이 없습니다",
       "copied": "복사됨",
-      "copyFailed": "복사 실패"
+      "copyFailed": "복사 실패",
+      "deleteConfirm": "CRM에서 이 메시지를 삭제할까요? 되돌릴 수 없습니다. WhatsApp은 비즈니스의 메시지 전송 취소를 지원하지 않으므로, 이미 전달된 경우 고객에게는 계속 표시됩니다.",
+      "deleted": "메시지가 삭제되었습니다",
+      "deleteFailed": "메시지를 삭제하지 못했습니다"
     },
     "replyQuote": {
       "photo": "[사진]",
@@ -3193,6 +3196,10 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    },
+    "messages": {
+      "notFound": "메시지를 찾을 수 없습니다",
+      "deleteFailed": "메시지를 삭제하지 못했습니다"
     }
   },
   "AuthShell": {

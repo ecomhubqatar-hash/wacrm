@@ -492,7 +492,10 @@
       "reactWith": "Reagir com {emoji}",
       "nothingToCopy": "Nada para copiar",
       "copied": "Copiado",
-      "copyFailed": "Falha ao copiar"
+      "copyFailed": "Falha ao copiar",
+      "deleteConfirm": "Excluir esta mensagem do CRM? Não é possível desfazer. O WhatsApp não permite que empresas cancelem o envio, então o cliente ainda a verá se já tiver sido entregue.",
+      "deleted": "Mensagem excluída",
+      "deleteFailed": "Não foi possível excluir a mensagem"
     },
     "replyQuote": {
       "photo": "[Foto]",
@@ -3193,6 +3196,10 @@
       "submitFailed": "Falha ao enviar o modelo.",
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
+    },
+    "messages": {
+      "notFound": "Mensagem não encontrada",
+      "deleteFailed": "Não foi possível excluir a mensagem"
     }
   },
   "AuthShell": {
