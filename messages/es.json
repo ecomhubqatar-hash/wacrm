@@ -2155,7 +2155,20 @@
       "removeNumber": "Quitar este número",
       "removeNumberConfirm": "¿Quitar este número de WhatsApp del CRM? Sus chats se conservan y las respuestas usarán el número predeterminado.",
       "numberRemoved": "Número quitado",
-      "defaultChanged": "Número predeterminado cambiado"
+      "defaultChanged": "Número predeterminado cambiado",
+      "coexistence": {
+        "title": "Conecta tu número actual de WhatsApp Business",
+        "description": "Usa el número que ya tienes en la app WhatsApp Business. Sigues usando la app como siempre.",
+        "pointKeepApp": "La app del teléfono sigue funcionando y los mensajes aparecen en ambos lugares.",
+        "pointHistory": "Tus contactos y hasta 6 meses de chats se copian al CRM.",
+        "pointPhone": "Ten tu teléfono a mano: Meta te pedirá escanear un código en la app WhatsApp Business.",
+        "button": "Conectar número actual",
+        "connecting": "Conectando…",
+        "connected": "Número conectado.",
+        "connectedWithHistory": "Número conectado. Se están copiando tus contactos y chats; puede tardar un rato.",
+        "failed": "No se pudo conectar el número. Inténtalo de nuevo.",
+        "sdkFailed": "No se pudo abrir la ventana de Meta. Permite ventanas emergentes para este sitio e inténtalo de nuevo."
+      }
     },
     "sections": {
       "overview": "Resumen",
@@ -3213,6 +3226,11 @@
       "idsRequired": "Elige al menos un chat",
       "tooMany": "Puedes eliminar hasta {max} chats a la vez",
       "deleteFailed": "No se pudieron eliminar los chats"
+    },
+    "embeddedSignup": {
+      "notConfigured": "Conectar un número existente no está configurado en este servidor.",
+      "missingData": "Meta no envió todos los datos necesarios. Inténtalo de nuevo.",
+      "exchangeFailed": "Meta no aceptó el inicio de sesión. Inténtalo de nuevo."
     }
   },
   "AuthShell": {

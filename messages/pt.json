@@ -2155,7 +2155,20 @@
       "removeNumber": "Remover este número",
       "removeNumberConfirm": "Remover este número do WhatsApp do CRM? As conversas ficam e as respostas usarão o número padrão.",
       "numberRemoved": "Número removido",
-      "defaultChanged": "Número padrão alterado"
+      "defaultChanged": "Número padrão alterado",
+      "coexistence": {
+        "title": "Conecte seu número atual do WhatsApp Business",
+        "description": "Use o número que já está no app WhatsApp Business. Você continua usando o app como antes.",
+        "pointKeepApp": "O app do celular continua funcionando e as mensagens aparecem nos dois lugares.",
+        "pointHistory": "Seus contatos e até 6 meses de conversas são copiados para o CRM.",
+        "pointPhone": "Tenha o celular em mãos: a Meta vai pedir para escanear um código no app WhatsApp Business.",
+        "button": "Conectar número atual",
+        "connecting": "Conectando…",
+        "connected": "Número conectado.",
+        "connectedWithHistory": "Número conectado. Seus contatos e conversas estão sendo copiados; isso pode levar um tempo.",
+        "failed": "Não foi possível conectar o número. Tente novamente.",
+        "sdkFailed": "Não foi possível abrir a janela da Meta. Permita pop-ups para este site e tente novamente."
+      }
     },
     "sections": {
       "overview": "Visão geral",
@@ -3213,6 +3226,11 @@
       "idsRequired": "Escolha pelo menos uma conversa",
       "tooMany": "Você pode excluir até {max} conversas por vez",
       "deleteFailed": "Não foi possível excluir as conversas"
+    },
+    "embeddedSignup": {
+      "notConfigured": "Conectar um número existente não está configurado neste servidor.",
+      "missingData": "A Meta não enviou todos os dados necessários. Tente novamente.",
+      "exchangeFailed": "A Meta não aceitou o login. Tente novamente."
     }
   },
   "AuthShell": {

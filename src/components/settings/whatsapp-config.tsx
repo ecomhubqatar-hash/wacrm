@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
+import { ConnectExistingNumber } from './connect-existing-number';
 import {
   Accordion,
   AccordionItem,
@@ -757,6 +758,15 @@ export function WhatsAppConfig() {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* Connect a number that's already on the WhatsApp Business app */}
+        {canEditSettings && (
+          <ConnectExistingNumber
+            onConnected={async (pid) => {
+              if (accountId) await fetchConfig(accountId, { phoneNumberId: pid });
+            }}
+          />
         )}
 
         {/* Corrupted-token reset banner */}

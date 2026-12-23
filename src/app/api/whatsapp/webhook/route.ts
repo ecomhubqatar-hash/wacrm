@@ -32,6 +32,15 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import {
+  describeCoexMessage,
+  historyStatus,
+  isCoexistenceField,
+  isFromBusiness,
+  isSkippedEchoType,
+  metaTimestampToIso as coexTimestamp,
+  type CoexMessage,
+} from '@/lib/whatsapp/coexistence'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -330,6 +339,18 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
       // `entry.id` is the WABA id for template events — the handler
       // needs it to resolve the owning account when the template has
       // no local row yet (#534).
+      // Coexistence numbers (connected from the WhatsApp Business app)
+      // also send what the business does in the phone app: its own
+      // messages, its past chats and its contacts.
+      if (isCoexistenceField(change.field)) {
+        try {
+          await handleCoexistenceChange(change.field, change.value as unknown as CoexValue)
+        } catch (err) {
+          console.error(`[webhook] ${change.field} handling failed:`, err)
+        }
+        continue
+      }
+
       if (isTemplateWebhookField(change.field)) {
         await handleTemplateWebhookChange(
           {
@@ -1484,4 +1505,207 @@ async function findOrCreateConversation(
   }
 
   return { conversation: newConv, created: true }
+}
+
+
+// ============================================================
+// Coexistence (number connected from the WhatsApp Business app)
+// ============================================================
+
+interface CoexValue {
+  metadata?: { display_phone_number?: string; phone_number_id?: string }
+  message_echoes?: CoexMessage[]
+  history?: Array<{
+    metadata?: { phase?: number; chunk_order?: number; progress?: number }
+    threads?: Array<{ id?: string; messages?: CoexMessage[] }>
+  }>
+  state_sync?: Array<{
+    type?: string
+    action?: string
+    contact?: {
+      full_name?: string
+      first_name?: string
+      phone_number?: string
+      user_id?: string
+      parent_user_id?: string
+      username?: string
+    }
+  }>
+  errors?: MetaError[]
+}
+
+interface CoexConfig {
+  id: string
+  account_id: string
+  user_id: string
+  access_token: string
+  mirror_inbound_media?: boolean
+}
+
+async function loadSingleConfig(phoneNumberId: string | undefined): Promise<CoexConfig | null> {
+  if (!phoneNumberId) return null
+  const { data, error } = await supabaseAdmin()
+    .from('whatsapp_config')
+    .select('id, account_id, user_id, access_token, mirror_inbound_media')
+    .eq('phone_number_id', phoneNumberId)
+  if (error || !data || data.length !== 1) {
+    console.error('[webhook] coexistence: no single config for', phoneNumberId, error ?? data?.length)
+    return null
+  }
+  return data[0] as CoexConfig
+}
+
+async function resolveCoexConversation(
+  config: CoexConfig,
+  customer: { phone?: string; userId?: string; name?: string; username?: string; parentUserId?: string }
+) {
+  const identity = resolveInboundIdentity(
+    { from: customer.phone, from_user_id: customer.userId, from_parent_user_id: customer.parentUserId },
+    {
+      wa_id: customer.phone,
+      user_id: customer.userId,
+      parent_user_id: customer.parentUserId,
+      profile: { name: customer.name, username: customer.username },
+    }
+  )
+  if (!hasUsableIdentity(identity)) return null
+  const contactOutcome = await findOrCreateContact(config.account_id, config.user_id, identity)
+  if (!contactOutcome) return null
+  const convResult = await findOrCreateConversation(
+    config.account_id,
+    config.user_id,
+    contactOutcome.contact.id,
+    config.id
+  )
+  return convResult?.conversation ?? null
+}
+
+/** Move the chat preview forward if `at` is newer than what it shows. */
+async function bumpConversationPreview(
+  conversation: { id: string; last_message_at?: string | null },
+  text: string,
+  at: string
+) {
+  if (conversation.last_message_at && conversation.last_message_at >= at) return
+  const { error } = await supabaseAdmin()
+    .from('conversations')
+    .update({ last_message_text: text, last_message_at: at })
+    .eq('id', conversation.id)
+  if (error) console.error('[webhook] coexistence preview update failed:', error)
+  else conversation.last_message_at = at
+}
+
+async function handleCoexistenceChange(field: string, value: CoexValue) {
+  if (value.errors?.length) {
+    // e.g. 2593109: the business chose not to share its chat history.
+    console.warn(`[webhook] ${field} reported errors:`, value.errors)
+  }
+  const config = await loadSingleConfig(value.metadata?.phone_number_id)
+  if (!config) return
+
+  if (field === 'smb_app_state_sync') {
+    for (const item of value.state_sync ?? []) {
+      // Only add/edit. A contact removed from the phone stays in the CRM.
+      if (item.type !== 'contact' || item.action !== 'add' || !item.contact) continue
+      const c = item.contact
+      const identity = resolveInboundIdentity(
+        { from: c.phone_number, from_user_id: c.user_id, from_parent_user_id: c.parent_user_id },
+        {
+          wa_id: c.phone_number,
+          user_id: c.user_id,
+          parent_user_id: c.parent_user_id,
+          profile: { name: c.full_name || c.first_name, username: c.username },
+        }
+      )
+      if (!hasUsableIdentity(identity)) continue
+      await findOrCreateContact(config.account_id, config.user_id, identity)
+    }
+    return
+  }
+
+  if (field === 'smb_message_echoes') {
+    const accessToken = decrypt(config.access_token)
+    for (const echo of value.message_echoes ?? []) {
+      if (isSkippedEchoType(echo.type)) continue
+      const conversation = await resolveCoexConversation(config, {
+        phone: echo.to,
+        userId: echo.to_user_id,
+      })
+      if (!conversation) continue
+      // Real content (and media) when we can read it, like inbound.
+      const parsed = await parseMessageContent(
+        echo as unknown as WhatsAppMessage,
+        accessToken,
+        config.mirror_inbound_media !== false ? { accountId: config.account_id } : null
+      )
+      const fallback = describeCoexMessage(echo)
+      const contentType =
+        parsed.mediaUrl && ['image', 'video', 'document', 'audio'].includes(echo.type)
+          ? echo.type
+          : fallback.contentType
+      const contentText = parsed.contentText ?? fallback.contentText
+      const sentAt = coexTimestamp(echo.timestamp)
+      const { data: inserted, error } = await supabaseAdmin()
+        .from('messages')
+        .upsert(
+          {
+            conversation_id: conversation.id,
+            sender_type: 'agent',
+            content_type: contentType,
+            content_text: contentText,
+            media_url: parsed.mediaUrl,
+            media_type: parsed.mediaType,
+            message_id: echo.id,
+            status: 'sent',
+            created_at: sentAt,
+          },
+          { onConflict: 'conversation_id,message_id', ignoreDuplicates: true }
+        )
+        .select('id')
+      if (error) {
+        console.error('[webhook] echo insert failed:', error)
+        continue
+      }
+      if (inserted && inserted.length > 0) {
+        await bumpConversationPreview(conversation, contentText || `[${echo.type}]`, sentAt)
+      }
+    }
+    return
+  }
+
+  if (field === 'history') {
+    const businessPhone = value.metadata?.display_phone_number
+    for (const chunk of value.history ?? []) {
+      for (const thread of chunk.threads ?? []) {
+        if (!thread.id || !thread.messages?.length) continue
+        const conversation = await resolveCoexConversation(config, { phone: thread.id })
+        if (!conversation) continue
+        const rows = thread.messages
+          .filter((m) => m.id && !isSkippedEchoType(m.type))
+          .map((m) => {
+            const fromBusiness = isFromBusiness(m.from, businessPhone)
+            const { contentType, contentText } = describeCoexMessage(m)
+            return {
+              conversation_id: conversation.id,
+              sender_type: fromBusiness ? 'agent' : 'customer',
+              content_type: contentType,
+              content_text: contentText,
+              message_id: m.id,
+              status: fromBusiness ? historyStatus(m.history_context?.status) : 'read',
+              created_at: coexTimestamp(m.timestamp),
+            }
+          })
+        if (rows.length === 0) continue
+        const { error } = await supabaseAdmin()
+          .from('messages')
+          .upsert(rows, { onConflict: 'conversation_id,message_id', ignoreDuplicates: true })
+        if (error) {
+          console.error('[webhook] history insert failed:', error)
+          continue
+        }
+        const newest = rows.reduce((a, b) => (a.created_at > b.created_at ? a : b))
+        await bumpConversationPreview(conversation, newest.content_text, newest.created_at)
+      }
+    }
+  }
 }

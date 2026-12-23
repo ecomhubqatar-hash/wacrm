@@ -2155,7 +2155,20 @@
       "removeNumber": "Remove this number",
       "removeNumberConfirm": "Remove this WhatsApp number from the CRM? Its chats stay, and replies will use the default number.",
       "numberRemoved": "Number removed",
-      "defaultChanged": "Default number changed"
+      "defaultChanged": "Default number changed",
+      "coexistence": {
+        "title": "Connect your existing WhatsApp Business number",
+        "description": "Use the number that is already on your WhatsApp Business phone app. You keep using the app as before.",
+        "pointKeepApp": "Your phone app keeps working, and messages show up in both places.",
+        "pointHistory": "Your contacts and up to 6 months of chats are copied into the CRM.",
+        "pointPhone": "Have your phone ready: Meta will ask you to scan a code in the WhatsApp Business app.",
+        "button": "Connect existing number",
+        "connecting": "Connecting…",
+        "connected": "Number connected.",
+        "connectedWithHistory": "Number connected. Your contacts and chat history are being copied, which can take a while.",
+        "failed": "Could not connect the number. Please try again.",
+        "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again."
+      }
     },
     "sections": {
       "overview": "Overview",
@@ -3213,6 +3226,11 @@
       "idsRequired": "Choose at least one chat",
       "tooMany": "You can delete up to {max} chats at a time",
       "deleteFailed": "Couldn't delete the chats"
+    },
+    "embeddedSignup": {
+      "notConfigured": "Connecting an existing number is not set up on this server.",
+      "missingData": "Meta did not send all the details needed. Please try again.",
+      "exchangeFailed": "Meta did not accept the sign-in. Please try again."
     }
   },
   "AuthShell": {
