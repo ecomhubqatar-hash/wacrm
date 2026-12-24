@@ -2,9 +2,8 @@ import { NextResponse } from 'next/server'
 
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { loadAiConfig } from '@/lib/ai/config'
-import { loadPlatformAi } from '@/lib/ai/platform-key'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
-import { loadAiAccess, type CreditBalance } from '@/lib/platform/plan'
+import { loadAiAccess } from '@/lib/platform/plan'
 
 export interface AiStatusInfo {
   /** not_ready: switched on, but there is no AI key to run on. */
@@ -13,7 +12,7 @@ export interface AiStatusInfo {
   /** Rules that suggest or act. */
   rules_on: number
   no_reply_on: boolean
-  /** The model each one runs on, also while it is off. Null while no AI is connected. */
+  /** The model each one runs on. Null while it isn't set up or connected. */
   agent_model: string | null
   supervision_model: string | null
 }
@@ -23,19 +22,10 @@ export async function GET() {
   try {
     const { supabase, accountId } = await getCurrentAccount()
     const admin = supabaseAdmin()
-    const modelFor = async (balance: CreditBalance): Promise<string | null> => {
-      const { managed } = await loadAiAccess(admin, accountId, balance)
-      const ai = managed
-        ? await loadPlatformAi()
-        : await loadAiConfig(admin, accountId, { requireActive: false })
-      return ai?.model ?? null
-    }
     // A key that can't be read counts as not set up.
-    const [agent, watcher, agentModel, supervisionModel, pack, rules, alerts, row] = await Promise.all([
-      loadAiConfig(admin, accountId).catch(() => null),
+    const [agent, watcher, pack, rules, alerts, row] = await Promise.all([
+      loadAiConfig(admin, accountId, { requireActive: false }).catch(() => null),
       loadAiConfig(admin, accountId, { use: 'rules' }).catch(() => null),
-      modelFor('agent').catch(() => null),
-      modelFor('pack').catch(() => null),
       loadAiAccess(admin, accountId, 'pack'),
       supabase
         .from('ai_rules')
@@ -54,8 +44,8 @@ export async function GET() {
       supervision: supervisionState(pack.unlocked, watcher !== null, rulesOn),
       rules_on: rulesOn,
       no_reply_on: pack.unlocked && alerts.data?.no_reply_on === true,
-      agent_model: agentModel,
-      supervision_model: supervisionModel,
+      agent_model: agent?.model ?? null,
+      supervision_model: watcher?.model ?? null,
     }
     return NextResponse.json(info)
   } catch (err) {

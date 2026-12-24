@@ -4335,7 +4335,6 @@
       "no_rules": "No rules are on.",
       "locked": "Needs an AI Supervision pack.",
       "not_ready": "Rules are on, but the AI isn't connected yet."
-    },
-    "noModel": "No AI model connected"
+    }
   }
 }

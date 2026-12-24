@@ -99,9 +99,9 @@ export function AiStatus({ current, refreshKey }: { current: 'agent' | 'supervis
               </Link>
             )}
             <span className="min-w-0 flex-1 basis-56 text-muted-foreground">{row.text}</span>
-            <span className="text-foreground">
-              {row.model ? t('model', { model: modelName(row.model) }) : t('noModel')}
-            </span>
+            {row.model && (
+              <span className="text-foreground">{t('model', { model: modelName(row.model) })}</span>
+            )}
           </li>
         ))}
       </ul>

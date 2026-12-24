@@ -4335,7 +4335,6 @@
       "no_rules": "No hay reglas activas.",
       "locked": "Necesita un paquete de Supervisión IA.",
       "not_ready": "Hay reglas activas, pero la IA aún no está conectada."
-    },
-    "noModel": "Sin modelo de IA conectado"
+    }
   }
 }

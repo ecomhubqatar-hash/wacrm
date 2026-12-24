@@ -3,16 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   config: vi.fn(),
   unlocked: true,
-  managed: true,
   rows: {} as Record<string, unknown>,
 }))
 
 vi.mock('@/lib/ai/admin-client', () => ({ supabaseAdmin: () => ({}) }))
 vi.mock('@/lib/ai/config', () => ({ loadAiConfig: h.config }))
 vi.mock('@/lib/platform/plan', () => ({
-  loadAiAccess: async () => ({ unlocked: h.unlocked, managed: h.managed }),
+  loadAiAccess: async () => ({ unlocked: h.unlocked, managed: true }),
 }))
-vi.mock('@/lib/ai/platform-key', () => ({ loadPlatformAi: async () => ({ model: 'shared', apiKey: 'k' }) }))
 vi.mock('@/lib/auth/account', () => ({
   getCurrentAccount: async () => ({
     accountId: 'acc',
@@ -41,34 +39,31 @@ const status = async () => (await GET()).json()
 describe('GET /api/ai/status', () => {
   beforeEach(() => {
     h.unlocked = true
-    h.managed = true
     h.rows = {
       ai_rules: { count: 2 },
       alert_settings: { data: { no_reply_on: true } },
       ai_configs: { data: { is_active: true } },
     }
-    h.config.mockResolvedValue({ model: 'own', autoReplyEnabled: true })
+    h.config.mockImplementation(async (_db, _account, opts) => ({
+      model: opts.use === 'rules' ? 'rules-model' : 'agent-model',
+      autoReplyEnabled: true,
+    }))
   })
 
-  it('says what runs, on the model of the shared key', async () => {
+  it('says what runs, and on which model', async () => {
     expect(await status()).toEqual({
       agent: 'answering',
       supervision: 'watching',
       rules_on: 2,
       no_reply_on: true,
-      agent_model: 'shared',
-      supervision_model: 'shared',
+      agent_model: 'agent-model',
+      supervision_model: 'rules-model',
     })
   })
 
-  it('names the model on the workspace’s own key', async () => {
+  it('tells suggesting apart from answering', async () => {
     h.config.mockResolvedValue({ model: 'own', autoReplyEnabled: false })
-    h.managed = false
-    expect(await status()).toMatchObject({
-      agent: 'suggesting',
-      agent_model: 'own',
-      supervision_model: 'own',
-    })
+    expect(await status()).toMatchObject({ agent: 'suggesting' })
   })
 
   it('tells switched off apart from no key', async () => {
