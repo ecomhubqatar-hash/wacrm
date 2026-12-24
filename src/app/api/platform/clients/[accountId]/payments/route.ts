@@ -10,9 +10,9 @@ const t = getT('Api')
 const METHODS = ['cash', 'bank_transfer', 'other']
 
 /**
- * POST { amount, years, method } — record a payment taken outside the
+ * POST { amount, months, method } — record a payment taken outside the
  * CRM. Opens the client and moves its paid-until date forward. With 0
- * years (extra numbers added mid-year) the payment is only written down.
+ * months (extras added before the renewal date) the payment is only written down.
  */
 export async function POST(
   request: Request,
@@ -22,11 +22,11 @@ export async function POST(
     const adminId = await requirePlatformAdmin()
     const { accountId } = await context.params
     const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
-    const { amount, years, method } = body
+    const { amount, months, method } = body
 
     if (
       typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount >= 1e9 ||
-      typeof years !== 'number' || !Number.isInteger(years) || years < 0 || years > 3 ||
+      typeof months !== 'number' || !Number.isInteger(months) || months < 0 || months > 36 ||
       typeof method !== 'string' || !METHODS.includes(method)
     ) {
       return NextResponse.json({ error: t('platform.invalidPayment') }, { status: 400 })
@@ -35,7 +35,7 @@ export async function POST(
     const { data, error } = await supabaseAdmin().rpc('record_client_payment', {
       p_account_id: accountId,
       p_amount: amount,
-      p_months: years * 12,
+      p_months: months,
       p_method: method,
       p_reference: null,
       p_recorded_by: adminId,
@@ -47,8 +47,13 @@ export async function POST(
       console.error('[platform/payments] save failed:', error)
       return NextResponse.json({ error: t('platform.saveFailed') }, { status: 500 })
     }
-    if (years === 0) return NextResponse.json({})
-    return NextResponse.json({ status: 'active', paid_until: data as string })
+    if (months === 0) return NextResponse.json({})
+    return NextResponse.json({
+      status: 'active',
+      paid_until: data as string,
+      billing_period: months < 12 ? 'monthly' : 'yearly',
+      requested_period: null,
+    })
   } catch (error) {
     return toErrorResponse(error)
   }

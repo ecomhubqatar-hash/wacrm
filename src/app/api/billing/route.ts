@@ -10,13 +10,14 @@ import {
   SETTINGS_COLUMNS,
   creditMonth,
   hasPackOrTrial,
-  isOpen,
-  yearlyAmount,
+  allowsAi,
+  periodAmount,
   planState,
   type AiAddon,
   type AiAgent,
   type AiCredits,
   type AiPack,
+  type BillingPeriod,
   type CreditBalance,
   type PlanAccess,
   type PlanState,
@@ -30,6 +31,10 @@ export interface BillingInfo extends NumberPlan {
   enabled: boolean
   state: PlanState
   paid_until: string | null
+  trial_ends_at: string | null
+  billing_period: BillingPeriod
+  /** How they asked to pay, until they pay. */
+  requested_period: BillingPeriod | null
   requested_extra_numbers: number
   /** Null in the platform owner's own workspace, where nothing is counted. */
   agent_credits: AiCredits | null
@@ -48,6 +53,7 @@ export interface BillingInfo extends NumberPlan {
   number_limit: number
   numbers_used: number
   yearly_amount: number | null
+  monthly_amount: number | null
   settings: PlatformSettings
   can_manage: boolean
 }
@@ -63,7 +69,7 @@ export async function GET() {
       db
         .from('account_plans')
         .select(
-          'status, paid_until, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits, included_numbers, paid_extra_numbers, free_extra_numbers',
+          'status, paid_until, trial_ends_at, billing_period, requested_period, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits, included_numbers, paid_extra_numbers, free_extra_numbers',
         )
         .eq('account_id', accountId)
         .maybeSingle(),
@@ -91,6 +97,8 @@ export async function GET() {
     const row = plan.data as
       | (NumberPlan &
           PlanAccess & {
+            billing_period: BillingPeriod
+            requested_period: BillingPeriod | null
             requested_extra_numbers: number
             ai_agent: AiAgent
             agent_extra_credits: number
@@ -114,10 +122,18 @@ export async function GET() {
     let packMonthly: number | undefined
     if (aiAddon === 'trial') packMonthly = 0
     else if (aiAddon !== 'off') packMonthly = aiPack?.monthly_credits
+    const billed = {
+      paid_extra_numbers: numberPlan.paid_extra_numbers,
+      ai_addon: aiAddon,
+      ai_pack_id: row?.ai_pack_id ?? null,
+    }
     const info: BillingInfo = {
       enabled: true,
       state,
       paid_until: row?.paid_until ?? null,
+      trial_ends_at: row?.trial_ends_at ?? null,
+      billing_period: row?.billing_period ?? 'yearly',
+      requested_period: row?.requested_period ?? null,
       requested_extra_numbers: row?.requested_extra_numbers ?? 0,
       agent_credits:
         row?.ai_agent === 'included'
@@ -133,7 +149,7 @@ export async function GET() {
       ai_requested_pack_id: row?.ai_requested_pack_id ?? null,
       ai_topup_requested: row?.ai_topup_requested ?? false,
       ai_pack_id: row?.ai_pack_id ?? null,
-      has_ai: !!row && hasPackOrTrial(row) && isOpen(state),
+      has_ai: !!row && hasPackOrTrial(row) && allowsAi(state),
       ai_packs: aiPacks,
       pack_credits:
         packMonthly !== undefined
@@ -144,11 +160,8 @@ export async function GET() {
       free_extra_numbers: numberPlan.free_extra_numbers,
       number_limit: numberLimit(numberPlan),
       numbers_used: numbers.count ?? 0,
-      yearly_amount: yearlyAmount(prices, aiPacks, {
-        paid_extra_numbers: numberPlan.paid_extra_numbers,
-        ai_addon: aiAddon,
-        ai_pack_id: row?.ai_pack_id ?? null,
-      }),
+      yearly_amount: periodAmount('yearly', prices, aiPacks, billed),
+      monthly_amount: periodAmount('monthly', prices, aiPacks, billed),
       settings: prices,
       can_manage: hasMinRole(role, 'admin'),
     }

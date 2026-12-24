@@ -9,24 +9,43 @@ import { toast } from 'sonner';
 import type { BillingInfo } from '@/app/api/billing/route';
 import { AiCreditsLine } from '@/components/billing/ai-credits-line';
 import { HowToPay } from '@/components/billing/how-to-pay';
+import { PlanChoice } from '@/components/billing/plan-choice';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useBilling } from '@/hooks/use-billing';
 import { MAX_EXTRA_NUMBERS } from '@/lib/platform/number-limit';
-import { formatDay, formatMoney } from '@/lib/platform/plan';
+import { formatDay, formatMoney, trialDaysLeft } from '@/lib/platform/plan';
 import { SettingsPanelHead } from './settings-panel-head';
 
 /** Settings → Plan & billing: what the client pays and how to get more. */
 export function BillingPanel() {
   const t = useTranslations('Billing');
   const { info, loading } = useBilling();
+  // Add-ons come after choosing a plan.
+  const inTrial = info?.state === 'trial';
 
   return (
     <section>
       <SettingsPanelHead title={t('title')} description={t('description')} />
-      {info ? (
+      {info && inTrial ? (
+        <Card className="max-w-2xl">
+          <CardHeader>
+            <CardTitle>
+              {t('trialTitle', { days: trialDaysLeft(info.trial_ends_at ?? '') })}
+            </CardTitle>
+            <CardDescription>{t('trialBody')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {info.can_manage ? (
+              <PlanChoice info={info} />
+            ) : (
+              <p className="text-sm text-foreground">{t('askAdmin')}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : info ? (
         <div className="max-w-2xl space-y-6">
           <PlanSummary info={info} />
           <RequestNumbers info={info} />
@@ -53,12 +72,14 @@ export function BillingPanel() {
 function PlanSummary({ info }: { info: BillingInfo }) {
   const t = useTranslations('Billing');
   const locale = useLocale();
+  const paidMonthly = info.billing_period === 'monthly';
+  const amount = paidMonthly ? info.monthly_amount : info.yearly_amount;
   const rows = [
     [
-      t('perYear'),
-      info.yearly_amount === null
+      t(paidMonthly ? 'perMonth' : 'perYear'),
+      amount === null
         ? t('priceNotSet')
-        : formatMoney(info.yearly_amount, info.settings.currency, locale),
+        : formatMoney(amount, info.settings.currency, locale),
     ],
     [t('paidUntil'), info.paid_until ? formatDay(info.paid_until, locale) : t('noEndDate')],
     [
@@ -85,7 +106,9 @@ function RequestNumbers({ info }: { info: BillingInfo }) {
   const [count, setCount] = useState('1');
   const [sending, setSending] = useState(false);
   const requested = info.requested_extra_numbers;
-  const price = info.settings.extra_number_price;
+  const paidMonthly = info.billing_period === 'monthly';
+  const yearlyPrice = info.settings.extra_number_price;
+  const price = yearlyPrice !== null && paidMonthly ? yearlyPrice / 12 : yearlyPrice;
 
   async function send(numbers: number) {
     setSending(true);
@@ -113,7 +136,7 @@ function RequestNumbers({ info }: { info: BillingInfo }) {
         <CardDescription>
           {price === null
             ? t('moreNumbersDesc')
-            : t('moreNumbersPrice', {
+            : t(paidMonthly ? 'moreNumbersPriceMonthly' : 'moreNumbersPrice', {
                 price: formatMoney(price, info.settings.currency, locale),
               })}
         </CardDescription>
@@ -300,7 +323,11 @@ function AiPackCard({ info }: { info: BillingInfo }) {
                 title={pack.name}
                 detail={t('creditsPerMonth', { count: pack.monthly_credits })}
                 price={t('pricePerMonth', { price: money(pack.yearly_price / 12) })}
-                billing={t('billedYearly', { price: money(pack.yearly_price) })}
+                billing={
+                  info.billing_period === 'yearly'
+                    ? t('billedYearly', { price: money(pack.yearly_price) })
+                    : undefined
+                }
               >
                 {pack.id === current?.id ? (
                   <span className="text-sm text-muted-foreground">{t('yourPack')}</span>

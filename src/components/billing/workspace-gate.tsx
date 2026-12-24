@@ -6,7 +6,7 @@ import { Loader2, LockKeyhole, LogOut } from "lucide-react";
 import Link from "next/link";
 
 import type { BillingInfo } from "@/app/api/billing/route";
-import { HowToPay } from "@/components/billing/how-to-pay";
+import { PlanChoice } from "@/components/billing/plan-choice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,8 +18,8 @@ import {
   creditLevel,
   daysUntil,
   formatDay,
-  formatMoney,
   isOpen,
+  trialDaysLeft,
   type AiCredits,
   type CreditBalance,
 } from "@/lib/platform/plan";
@@ -34,6 +34,7 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
   if (info && !isOpen(info.state)) return <ClosedScreen info={info} />;
   return (
     <>
+      {info?.state === "trial" && <TrialReminder info={info} />}
       {info && <PaymentReminder info={info} />}
       {info && <CreditsReminder info={info} balance="agent" credits={info.agent_credits} />}
       {info?.has_ai && (
@@ -82,12 +83,33 @@ function CreditsReminder({
   );
 }
 
+function TrialReminder({ info }: { info: BillingInfo }) {
+  const t = useTranslations("Billing");
+  if (!info.trial_ends_at) return null;
+  return (
+    <Alert className="mb-4 sm:mb-6">
+      <AlertTitle>{t("trialTitle", { days: trialDaysLeft(info.trial_ends_at) })}</AlertTitle>
+      <AlertDescription>
+        {t("trialBody")}{" "}
+        {info.can_manage && (
+          <Link
+            href="/settings?tab=billing"
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            {t("seePrices")}
+          </Link>
+        )}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 function PaymentReminder({ info }: { info: BillingInfo }) {
   const t = useTranslations("Billing");
   const locale = useLocale();
   if (!info.can_manage || !info.paid_until) return null;
   const late = info.state === "late";
-  if (!late && daysUntil(info.paid_until) > DUE_SOON_DAYS) return null;
+  if (!late && daysUntil(info.paid_until) > DUE_SOON_DAYS[info.billing_period]) return null;
 
   return (
     <Alert className={REMINDER}>
@@ -108,11 +130,11 @@ function PaymentReminder({ info }: { info: BillingInfo }) {
 
 function ClosedScreen({ info }: { info: BillingInfo }) {
   const t = useTranslations("Billing");
-  const locale = useLocale();
   const { signOut } = useAuth();
   const { refresh } = useBilling();
   const [checking, setChecking] = useState(false);
-  const pending = info.state === "pending";
+  const reason =
+    info.state === "pending" || info.state === "trial_ended" ? info.state : "locked";
 
   const check = async () => {
     setChecking(true);
@@ -125,23 +147,15 @@ function ClosedScreen({ info }: { info: BillingInfo }) {
       <div className="rounded-lg border border-border bg-card p-6">
         <LockKeyhole className="size-6 text-muted-foreground" aria-hidden />
         <h1 className="mt-4 text-lg font-semibold text-foreground">
-          {t(pending ? "pendingTitle" : "lockedTitle")}
+          {t(`${reason}Title`)}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t(pending ? "pendingBody" : "lockedBody")}
+          {t(`${reason}Body`)}
         </p>
 
         {info.can_manage ? (
           <div className="mt-5 border-t border-border pt-5">
-            {info.yearly_amount !== null && (
-              <p className="mb-3 text-sm text-muted-foreground">
-                {t("perYear")}{" "}
-                <span className="font-semibold text-foreground">
-                  {formatMoney(info.yearly_amount, info.settings.currency, locale)}
-                </span>
-              </p>
-            )}
-            <HowToPay info={info} />
+            <PlanChoice info={info} />
           </div>
         ) : (
           <p className="mt-5 border-t border-border pt-5 text-sm text-foreground">

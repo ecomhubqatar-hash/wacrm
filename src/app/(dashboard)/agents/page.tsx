@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiConfig } from '@/components/settings/ai-config';
+import { AiGate } from '@/components/billing/ai-gate';
 import { AiStatus } from '@/components/billing/ai-status';
 import { AiCreditsLine } from '@/components/billing/ai-credits-line';
 import { useAuth } from '@/hooks/use-auth';
@@ -72,54 +73,56 @@ export default function AgentsPage() {
         {t('description')}
       </p>
 
-      <AiStatus current="agent" refreshKey={String(saves)} />
+      <AiGate balance="agent">
+        <AiStatus current="agent" refreshKey={String(saves)} />
 
-      {credits && (
-        <div className="mt-6 max-w-lg rounded-lg border border-border bg-card p-4">
-          <AiCreditsLine balance="agent" credits={credits} />
-          <Link
-            href="/agents/guide"
-            className="mt-2 inline-block text-xs font-medium text-primary underline-offset-2 hover:underline"
+        {credits && (
+          <div className="mt-6 max-w-lg rounded-lg border border-border bg-card p-4">
+            <AiCreditsLine balance="agent" credits={credits} />
+            <Link
+              href="/agents/guide"
+              className="mt-2 inline-block text-xs font-medium text-primary underline-offset-2 hover:underline"
+            >
+              {t('guideLink')}
+            </Link>
+          </div>
+        )}
+        {decided && (
+          <Tabs
+            value={tab}
+            onValueChange={(v) => pick(v as Tab)}
+            className="mt-6"
           >
-            {t('guideLink')}
-          </Link>
-        </div>
-      )}
-      {decided && (
-        <Tabs
-          value={tab}
-          onValueChange={(v) => pick(v as Tab)}
-          className="mt-6"
-        >
-          <TabsList>
-            <TabsTrigger value="playground">
-              <Sparkles className="mr-1.5 h-4 w-4" /> {t('tabPlayground')}
-            </TabsTrigger>
-            <TabsTrigger value="setup">
-              <Settings2 className="mr-1.5 h-4 w-4" /> {t('tabSetup')}
-            </TabsTrigger>
-            {canViewUsage && (
-              <TabsTrigger value="usage">
-                <BarChart3 className="mr-1.5 h-4 w-4" /> {t('tabUsage')}
+            <TabsList>
+              <TabsTrigger value="playground">
+                <Sparkles className="mr-1.5 h-4 w-4" /> {t('tabPlayground')}
               </TabsTrigger>
-            )}
-          </TabsList>
+              <TabsTrigger value="setup">
+                <Settings2 className="mr-1.5 h-4 w-4" /> {t('tabSetup')}
+              </TabsTrigger>
+              {canViewUsage && (
+                <TabsTrigger value="usage">
+                  <BarChart3 className="mr-1.5 h-4 w-4" /> {t('tabUsage')}
+                </TabsTrigger>
+              )}
+            </TabsList>
 
-          <TabsContent value="playground" className="mt-4">
-            <AiPlayground onGoToSetup={() => pick('setup')} />
-          </TabsContent>
-
-          <TabsContent value="setup" className="mt-4">
-            <AiConfig onSaved={() => setSaves((n) => n + 1)} />
-          </TabsContent>
-
-          {canViewUsage && (
-            <TabsContent value="usage" className="mt-4">
-              <AiUsageCard />
+            <TabsContent value="playground" className="mt-4">
+              <AiPlayground onGoToSetup={() => pick('setup')} />
             </TabsContent>
-          )}
-        </Tabs>
-      )}
+
+            <TabsContent value="setup" className="mt-4">
+              <AiConfig onSaved={() => setSaves((n) => n + 1)} />
+            </TabsContent>
+
+            {canViewUsage && (
+              <TabsContent value="usage" className="mt-4">
+                <AiUsageCard />
+              </TabsContent>
+            )}
+          </Tabs>
+        )}
+      </AiGate>
     </div>
   );
 }

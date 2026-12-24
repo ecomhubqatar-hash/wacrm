@@ -10,7 +10,8 @@ import {
   loadAiAccess,
   isOpen,
   isWorkspaceOpen,
-  yearlyAmount,
+  periodAmount,
+  trialDaysLeft,
   planState,
   type AiAddon,
   type PlanAccess,
@@ -18,7 +19,11 @@ import {
 } from './plan'
 
 const NOW = new Date('2027-01-10T22:30:00Z')
-const until = (paid_until: string | null): PlanAccess => ({ status: 'active', paid_until })
+const until = (paid_until: string | null): PlanAccess => ({
+  status: 'active',
+  paid_until,
+  trial_ends_at: null,
+})
 
 describe('planState', () => {
   it('stays open through the last paid day, then 7 grace days, then locks', () => {
@@ -35,10 +40,43 @@ describe('planState', () => {
 
   it('keeps pending and locked closed whatever the date says', () => {
     for (const status of ['pending', 'locked'] as const) {
-      const state = planState({ status, paid_until: '2030-01-01' }, NOW)
+      const state = planState({ status, paid_until: '2030-01-01', trial_ends_at: null }, NOW)
       expect(state).toBe(status)
       expect(isOpen(state)).toBe(false)
     }
+  })
+})
+
+describe('free trial', () => {
+  const trial = (trial_ends_at: string | null): PlanAccess => ({
+    status: 'trial',
+    paid_until: null,
+    trial_ends_at,
+  })
+  it('closes the moment it ends, without grace days', () => {
+    expect(planState(trial('2027-01-10T22:30:01+00:00'), NOW)).toBe('trial')
+    expect(planState(trial('2027-01-10T22:30:00+00:00'), NOW)).toBe('trial_ended')
+    expect(planState(trial(null), NOW)).toBe('trial_ended')
+    expect(isOpen('trial')).toBe(true)
+    expect(isOpen('trial_ended')).toBe(false)
+  })
+  it('counts a started day as a whole one', () => {
+    expect(trialDaysLeft('2027-01-13T22:30:00Z', NOW)).toBe(3)
+    expect(trialDaysLeft('2027-01-10T23:00:00Z', NOW)).toBe(1)
+    expect(trialDaysLeft('2027-01-09T23:00:00Z', NOW)).toBe(0)
+  })
+  it('has no AI, not even with a pack or credits', async () => {
+    const plan = {
+      ...trial('2999-01-01T00:00:00Z'),
+      ai_agent: 'included',
+      ai_addon: 'paid',
+      ai_extra_credits: 300,
+    }
+    const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: plan, error: null }) }
+    const db = { from: () => q } as unknown as Parameters<typeof loadAiAccess>[0]
+    expect((await loadAiAccess(db, 'a', 'agent')).unlocked).toBe(false)
+    expect((await loadAiAccess(db, 'a', 'pack')).unlocked).toBe(false)
+    expect(await isWorkspaceOpen(db, 'a')).toBe(true)
   })
 })
 
@@ -49,8 +87,8 @@ it('moves and shows dates without shifting the day', () => {
   expect(formatDay('2027-01-13', 'en')).toBe('Jan 13, 2027')
 })
 
-describe('yearlyAmount', () => {
-  const prices = { yearly_price: 200, extra_number_price: 50 }
+describe('periodAmount', () => {
+  const prices = { yearly_price: 200, monthly_price: 20, extra_number_price: 50 }
   const packs = [{ id: 'p1', name: 'Small', monthly_credits: 2000, yearly_price: 100 }]
   const plan = (paid_extra_numbers: number, ai_addon: AiAddon = 'off') => ({
     paid_extra_numbers,
@@ -58,16 +96,21 @@ describe('yearlyAmount', () => {
     ai_pack_id: ai_addon === 'off' ? null : 'p1',
   })
   it('adds the paid extra numbers and paid AI, but not free AI', () => {
-    expect(yearlyAmount(prices, packs, plan(0))).toBe(200)
-    expect(yearlyAmount(prices, packs, plan(2))).toBe(300)
-    expect(yearlyAmount(prices, packs, plan(2, 'paid'))).toBe(400)
-    expect(yearlyAmount(prices, packs, plan(2, 'free'))).toBe(300)
+    expect(periodAmount('yearly', prices, packs, plan(0))).toBe(200)
+    expect(periodAmount('yearly', prices, packs, plan(2))).toBe(300)
+    expect(periodAmount('yearly', prices, packs, plan(2, 'paid'))).toBe(400)
+    expect(periodAmount('yearly', prices, packs, plan(2, 'free'))).toBe(300)
   })
   it('is unknown while a needed price is missing', () => {
-    expect(yearlyAmount({ ...prices, yearly_price: null }, packs, plan(0))).toBeNull()
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, packs, plan(0))).toBe(200)
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, packs, plan(1))).toBeNull()
-    expect(yearlyAmount(prices, [], plan(0, 'paid'))).toBeNull()
+    expect(periodAmount('yearly', { ...prices, yearly_price: null }, packs, plan(0))).toBeNull()
+    expect(periodAmount('yearly', { ...prices, extra_number_price: null }, packs, plan(0))).toBe(200)
+    expect(periodAmount('yearly', { ...prices, extra_number_price: null }, packs, plan(1))).toBeNull()
+    expect(periodAmount('yearly', prices, [], plan(0, 'paid'))).toBeNull()
+    expect(periodAmount('monthly', { ...prices, monthly_price: null }, packs, plan(0))).toBeNull()
+  })
+  it('charges a twelfth of the yearly add-ons when paid monthly', () => {
+    expect(periodAmount('monthly', prices, packs, plan(0))).toBe(20)
+    expect(periodAmount('monthly', prices, packs, plan(1, 'paid'))).toBe(32.5)
   })
 })
 
@@ -75,6 +118,8 @@ it('charges add-ons bought mid-year for the months left', () => {
   const left = (date: string) => addonUntilRenewal(1200, date, NOW)
   expect(left('2028-01-10')).toEqual({ months: 12, amount: 1200 })
   expect(left('2027-07-01')).toEqual({ months: 6, amount: 600 })
+  // A client who just paid for one month owes one month, also in a long one.
+  expect(left('2027-02-10')).toEqual({ months: 1, amount: 100 })
   expect(left('2027-01-11')).toEqual({ months: 1, amount: 100 })
   expect(left('2027-01-09')).toEqual({ months: 0, amount: 0 })
 })

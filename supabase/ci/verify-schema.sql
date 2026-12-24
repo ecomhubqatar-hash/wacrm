@@ -281,6 +281,13 @@ BEGIN
     RAISE EXCEPTION 'anon still has table grants — migration 074 did not apply';
   END IF;
 
+  -- 075: new clients get a trial, and it locks by itself.
+  IF pg_get_functiondef('public.my_workspace_open()'::regprocedure) NOT LIKE '%trial_ends_at%'
+     OR pg_get_functiondef('public.my_workspace_has_ai()'::regprocedure) NOT LIKE '%<> ''trial''%'
+     OR pg_get_functiondef('public.create_account_plan()'::regprocedure) NOT LIKE '%trial_days%' THEN
+    RAISE EXCEPTION 'the free trial is not enforced — migration 075 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

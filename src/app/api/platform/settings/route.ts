@@ -34,6 +34,8 @@ export async function PUT(request: Request) {
     const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
 
     const yearly = parsePrice(body.yearly_price)
+    const monthly = parsePrice(body.monthly_price)
+    const trialDays = body.trial_days
     const extra = parsePrice(body.extra_number_price)
     const currency = typeof body.currency === 'string' ? body.currency.trim().toUpperCase() : ''
     // Accept "+974 5555 5555" and store the digits wa.me links need.
@@ -46,6 +48,8 @@ export async function PUT(request: Request) {
 
     if (
       yearly === undefined ||
+      monthly === undefined ||
+      typeof trialDays !== 'number' || !Number.isInteger(trialDays) || trialDays < 0 || trialDays > 90 ||
       extra === undefined ||
       !/^[A-Z]{3}$/.test(currency) ||
       (phone && !/^\d{6,15}$/.test(phone)) ||
@@ -60,6 +64,8 @@ export async function PUT(request: Request) {
     > = {
       currency,
       yearly_price: yearly,
+      monthly_price: monthly,
+      trial_days: trialDays,
       extra_number_price: extra,
       contact_whatsapp: phone || null,
       payment_instructions: instructions || null,

@@ -213,8 +213,11 @@ export async function getCurrentAccount(
  * `getCurrentAccount`, plus `ForbiddenError("Insufficient role")`
  * when the caller is below `min`.
  */
-export async function requireRole(min: AccountRole): Promise<AccountContext> {
-  const ctx = await getCurrentAccount();
+export async function requireRole(
+  min: AccountRole,
+  options: { allowLocked?: boolean } = {},
+): Promise<AccountContext> {
+  const ctx = await getCurrentAccount(options);
   if (!hasMinRole(ctx.role, min)) {
     throw new ForbiddenError(
       t("requiresRole", { min: t(`roleNames.${min}`) }),

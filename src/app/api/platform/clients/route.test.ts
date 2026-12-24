@@ -176,15 +176,17 @@ describe('platform clients', () => {
   })
 
   it('records valid payments only, and only for the platform owner', async () => {
-    const payment = { amount: 200, years: 1, method: 'cash' }
+    const payment = { amount: 200, months: 1, method: 'cash' }
     expect(await (await pay(payment)).json()).toEqual({
       status: 'active',
       paid_until: '2027-01-24',
+      billing_period: 'monthly',
+      requested_period: null,
     })
     // Numbers added mid-year: written down, the client's dates don't change.
-    expect(await (await pay({ ...payment, years: 0 })).json()).toEqual({})
+    expect(await (await pay({ ...payment, months: 0 })).json()).toEqual({})
     expect(rpcCalls).toHaveLength(2)
-    for (const bad of [{ amount: -1 }, { years: 4 }, { years: 1.5 }, { method: 'online' }]) {
+    for (const bad of [{ amount: -1 }, { months: 37 }, { months: 1.5 }, { method: 'online' }]) {
       expect((await pay({ ...payment, ...bad })).status).toBe(400)
     }
     user = { id: 'u1' }
@@ -196,6 +198,8 @@ describe('platform clients', () => {
     const settings = {
       currency: 'qar',
       yearly_price: 199.999,
+      monthly_price: 25,
+      trial_days: 3,
       extra_number_price: null,
       contact_whatsapp: '+974 5555-5555',
       payment_instructions: ' ',
@@ -204,11 +208,15 @@ describe('platform clients', () => {
     expect(await (await putSettings(settings)).json()).toEqual({
       currency: 'QAR',
       yearly_price: 200,
+      monthly_price: 25,
+      trial_days: 3,
       extra_number_price: null,
       contact_whatsapp: '97455555555',
       payment_instructions: null,
     })
     expect((await putSettings({ ...settings, yearly_price: -5 })).status).toBe(400)
+    expect((await putSettings({ ...settings, trial_days: 91 })).status).toBe(400)
+    expect((await putSettings({ ...settings, trial_days: null })).status).toBe(400)
     expect((await putSettings({ ...settings, currency: 'RIYAL' })).status).toBe(400)
   })
 })
