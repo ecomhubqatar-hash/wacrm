@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import {
   getCurrentAccount,
+  requireAi,
   requireRole,
   toErrorResponse,
 } from '@/lib/auth/account'
@@ -74,7 +75,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireRole('admin')
+    const { supabase, accountId, userId } = await requireAi('admin')
 
     const limit = checkRateLimit(`ai-config:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)

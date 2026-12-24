@@ -74,40 +74,67 @@ export async function isWorkspaceOpen(db: SupabaseClient, accountId: string): Pr
   }
 }
 
+/** Whether AI features are unlocked, and if the client pays for them. */
+export const AI_ADDON = ['off', 'paid', 'free'] as const
+export type AiAddon = (typeof AI_ADDON)[number]
+
+/**
+ * Whether AI features may be used by or run for a workspace: it is open
+ * and has the add-on. Same rule as my_workspace_has_ai() in migration 070.
+ *
+ * Like isWorkspaceOpen, a failed read counts as yes.
+ */
+export async function hasAiAddon(db: SupabaseClient, accountId: string): Promise<boolean> {
+  try {
+    const { data, error } = await db
+      .from('account_plans')
+      .select('status, paid_until, ai_addon')
+      .eq('account_id', accountId)
+      .maybeSingle()
+    if (error) return true
+    const plan = data as (PlanAccess & { ai_addon: AiAddon }) | null
+    return !!plan && plan.ai_addon !== 'off' && isOpen(planState(plan))
+  } catch {
+    return true
+  }
+}
+
 export interface PlatformSettings {
   currency: string
   yearly_price: number | null
   extra_number_price: number | null
+  ai_addon_price: number | null
   contact_whatsapp: string | null
   payment_instructions: string | null
 }
 
 export const SETTINGS_COLUMNS =
-  'currency, yearly_price, extra_number_price, contact_whatsapp, payment_instructions'
+  'currency, yearly_price, extra_number_price, ai_addon_price, contact_whatsapp, payment_instructions'
 
 /** The yearly bill, or null while the prices it needs aren't set. */
 export function yearlyAmount(
-  settings: Pick<PlatformSettings, 'yearly_price' | 'extra_number_price'>,
-  paidExtraNumbers: number,
+  settings: Pick<PlatformSettings, 'yearly_price' | 'extra_number_price' | 'ai_addon_price'>,
+  plan: { paid_extra_numbers: number; ai_addon: AiAddon },
 ): number | null {
   if (settings.yearly_price === null) return null
-  if (paidExtraNumbers === 0) return settings.yearly_price
-  if (settings.extra_number_price === null) return null
-  return settings.yearly_price + paidExtraNumbers * settings.extra_number_price
+  const numbers =
+    plan.paid_extra_numbers === 0 ? 0 : settings.extra_number_price
+  const ai = plan.ai_addon === 'paid' ? settings.ai_addon_price : 0
+  if (numbers === null || ai === null) return null
+  return settings.yearly_price + plan.paid_extra_numbers * numbers + ai
 }
 
 /**
- * What numbers added mid-year cost until paid_until, so that everything
+ * What add-ons bought mid-year cost until paid_until, so that everything
  * renews on one date. Counts a started month as a whole one.
  */
-export function extraNumbersUntilRenewal(
-  count: number,
+export function addonUntilRenewal(
   yearlyPrice: number,
   paidUntil: string,
   now: Date = new Date(),
 ): { months: number; amount: number } {
   const months = Math.max(0, Math.ceil(daysUntil(paidUntil, now) / (365.25 / 12)))
-  return { months, amount: Math.round(((count * yearlyPrice * months) / 12) * 100) / 100 }
+  return { months, amount: Math.round(((yearlyPrice * months) / 12) * 100) / 100 }
 }
 
 export function formatMoney(amount: number, currency: string, locale: string): string {

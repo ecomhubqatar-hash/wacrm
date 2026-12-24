@@ -31,6 +31,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { hasMinRole, isAccountRole, type AccountRole } from "./roles";
 import { getT } from "@/lib/i18n/translate";
+import { hasAiAddon } from "@/lib/platform/plan";
 
 const t = getT("LibErrors.auth");
 
@@ -63,6 +64,15 @@ export class WorkspaceLockedError extends ForbiddenError {
   constructor(message = t("workspaceLocked")) {
     super(message);
     this.name = "WorkspaceLockedError";
+  }
+}
+
+/** The workspace hasn't bought the AI add-on (migration 070). */
+export class AiLockedError extends ForbiddenError {
+  readonly status = 402 as const;
+  constructor(message = t("aiLocked")) {
+    super(message);
+    this.name = "AiLockedError";
   }
 }
 
@@ -210,5 +220,12 @@ export async function requireRole(min: AccountRole): Promise<AccountContext> {
       t("requiresRole", { min: t(`roleNames.${min}`) }),
     );
   }
+  return ctx;
+}
+
+/** `requireRole`, for routes that use AI: also needs the AI add-on. */
+export async function requireAi(min: AccountRole): Promise<AccountContext> {
+  const ctx = await requireRole(min);
+  if (!(await hasAiAddon(ctx.supabase, ctx.accountId))) throw new AiLockedError();
   return ctx;
 }

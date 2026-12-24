@@ -27,9 +27,13 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  AI_ADDON,
   addDays,
+  addonUntilRenewal,
+  formatDay,
   formatMoney,
   yearlyAmount,
+  type AiAddon,
   type PlanAccess,
   type PlatformSettings,
 } from "@/lib/platform/plan";
@@ -106,7 +110,7 @@ function FormDialog({
   );
 }
 
-/** Years paid for; 0 is extra numbers added before the renewal date. */
+/** Years paid for; 0 is add-ons bought before the renewal date. */
 const YEARS = ["1", "2", "3", "0"] as const;
 const METHODS = ["bank_transfer", "cash", "other"] as const;
 
@@ -124,7 +128,7 @@ export function PaymentDialog({
   const t = useTranslations("Clients");
   const locale = useLocale();
   const { saving, save } = useSave(onSaved);
-  const yearly = yearlyAmount(settings, client.paid_extra_numbers);
+  const yearly = yearlyAmount(settings, client);
   const [years, setYears] = useState<(typeof YEARS)[number]>("1");
   // Follows the price until the owner types their own amount.
   const [typedAmount, setTypedAmount] = useState<string | null>(null);
@@ -147,7 +151,7 @@ export function PaymentDialog({
           "POST",
           `/api/platform/clients/${client.id}/payments`,
           { years: Number(years), amount: Number(amount), method },
-          t(years === "0" ? "extraPaymentSaved" : "paymentSaved", { name: client.name }),
+          t(years === "0" ? "addonPaymentSaved" : "paymentSaved", { name: client.name }),
         )
       }
     >
@@ -206,14 +210,107 @@ export function PaymentDialog({
         </Select>
       </div>
       {years === "0" ? (
-        <p className="text-sm text-muted-foreground">{t("extraOnlyHint")}</p>
+        <p className="text-sm text-muted-foreground">{t("addonOnlyHint")}</p>
       ) : yearly !== null && (
         <p className="text-sm text-muted-foreground">
           {t("billHint", {
             amount: formatMoney(yearly, settings.currency, locale),
-            count: client.paid_extra_numbers,
           })}
         </p>
+      )}
+    </FormDialog>
+  );
+}
+
+/** What to ask for when an add-on starts before the renewal date. */
+export function ChargeHint({
+  yearlyPrice,
+  paidUntil,
+  currency,
+}: {
+  yearlyPrice: number;
+  paidUntil: string | null;
+  currency: string;
+}) {
+  const t = useTranslations("Clients");
+  const locale = useLocale();
+  if (!paidUntil || yearlyPrice <= 0) return null;
+  const { months, amount } = addonUntilRenewal(yearlyPrice, paidUntil);
+  if (months === 0) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t("chargeUntilRenewal", {
+        amount: formatMoney(amount, currency, locale),
+        months,
+        date: formatDay(paidUntil, locale),
+      })}
+    </p>
+  );
+}
+
+/** Lock the AI features, or unlock them paid or free. */
+export function AiDialog({
+  client,
+  settings,
+  onClose,
+  onSaved,
+}: {
+  client: PlatformClient;
+  settings: PlatformSettings;
+  onClose: () => void;
+  onSaved: (changes: Partial<PlatformClient>) => void;
+}) {
+  const t = useTranslations("Clients");
+  const { saving, save } = useSave(onSaved);
+  const [ai, setAi] = useState(
+    client.ai_requested && client.ai_addon === "off" ? "paid" : client.ai_addon,
+  );
+
+  return (
+    <FormDialog
+      title={t("aiTitle", { name: client.name })}
+      description={t("aiDescription")}
+      submitLabel={t("save")}
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() =>
+        save(
+          "PATCH",
+          `/api/platform/clients/${client.id}`,
+          { ai_addon: ai },
+          t("saved", { name: client.name }),
+        )
+      }
+    >
+      {client.ai_requested && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground">{t("asksForAi")}</p>
+      )}
+      <RadioGroup
+        value={ai}
+        onValueChange={(v) => setAi(v as AiAddon)}
+        aria-label={t("changeAi")}
+        className="gap-3"
+      >
+        {AI_ADDON.map((option) => (
+          <Label key={option} className="flex items-start gap-3 font-normal">
+            <RadioGroupItem value={option} className="mt-0.5" />
+            <span>
+              <span className="block text-sm font-medium text-foreground">
+                {t(`aiOption_${option}`)}
+              </span>
+              <span className="mt-1 block text-xs leading-normal text-muted-foreground">
+                {t(`aiOption_${option}_hint`)}
+              </span>
+            </span>
+          </Label>
+        ))}
+      </RadioGroup>
+      {ai === "paid" && client.ai_addon !== "paid" && settings.ai_addon_price !== null && (
+        <ChargeHint
+          yearlyPrice={settings.ai_addon_price}
+          paidUntil={client.paid_until}
+          currency={settings.currency}
+        />
       )}
     </FormDialog>
   );
@@ -314,6 +411,7 @@ export function PricesDialog({
     currency: settings.currency,
     yearly: settings.yearly_price?.toString() ?? "",
     extra: settings.extra_number_price?.toString() ?? "",
+    ai: settings.ai_addon_price?.toString() ?? "",
     phone: settings.contact_whatsapp ? `+${settings.contact_whatsapp}` : "",
     instructions: settings.payment_instructions ?? "",
   });
@@ -336,6 +434,7 @@ export function PricesDialog({
             currency: form.currency,
             yearly_price: price(form.yearly),
             extra_number_price: price(form.extra),
+            ai_addon_price: price(form.ai),
             contact_whatsapp: form.phone,
             payment_instructions: form.instructions,
           },
@@ -343,7 +442,7 @@ export function PricesDialog({
         )
       }
     >
-      <div className="grid grid-cols-3 items-end gap-4">
+      <div className="grid grid-cols-2 items-end gap-4">
         <div className="space-y-2">
           <Label htmlFor="price-yearly">{t("yearlyPrice")}</Label>
           <Input
@@ -364,6 +463,17 @@ export function PricesDialog({
             step="0.01"
             value={form.extra}
             onChange={set("extra")}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="price-ai">{t("aiPrice")}</Label>
+          <Input
+            id="price-ai"
+            type="number"
+            min={0}
+            step="0.01"
+            value={form.ai}
+            onChange={set("ai")}
           />
         </div>
         <div className="space-y-2">

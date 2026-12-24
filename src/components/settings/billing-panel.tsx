@@ -28,6 +28,7 @@ export function BillingPanel() {
         <div className="max-w-2xl space-y-6">
           <PlanSummary info={info} />
           <RequestNumbers info={info} />
+          <AiAddonCard info={info} />
           <Card>
             <CardHeader>
               <CardTitle>{t('howToPay')}</CardTitle>
@@ -151,6 +152,66 @@ function RequestNumbers({ info }: { info: BillingInfo }) {
               {t('request')}
             </Button>
           </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AiAddonCard({ info }: { info: BillingInfo }) {
+  const t = useTranslations('Billing');
+  const locale = useLocale();
+  const { refresh } = useBilling();
+  const [sending, setSending] = useState(false);
+  const price = info.settings.ai_addon_price;
+
+  async function send(ai: boolean) {
+    setSending(true);
+    try {
+      const res = await fetch('/api/billing/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ai }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
+      toast.success(t(ai ? 'requestSent' : 'requestCancelled'));
+      await refresh();
+    } catch (err) {
+      toast.error((err instanceof Error && err.message) || t('requestFailed'));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('ai')}</CardTitle>
+        <CardDescription>
+          {t('aiDesc')}{' '}
+          {price !== null &&
+            info.ai_addon !== 'free' &&
+            t('aiPrice', { price: formatMoney(price, info.settings.currency, locale) })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {info.ai_addon !== 'off' ? (
+          <p className="text-sm font-medium text-foreground">{t('aiUnlocked')}</p>
+        ) : !info.can_manage ? (
+          <p className="text-sm text-muted-foreground">{t('aiAdminsOnly')}</p>
+        ) : info.ai_requested ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-foreground">{t('aiRequested')}</p>
+            <Button variant="outline" size="sm" onClick={() => send(false)} disabled={sending}>
+              {t('cancelRequest')}
+            </Button>
+          </div>
+        ) : (
+          <Button onClick={() => send(true)} disabled={sending}>
+            {sending && <Loader2 className="size-4 animate-spin" />}
+            {t('aiRequest')}
+          </Button>
         )}
       </CardContent>
     </Card>

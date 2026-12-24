@@ -2976,7 +2976,8 @@
         "agent": "agent",
         "viewer": "viewer"
       },
-      "workspaceLocked": "This workspace is closed until the plan is paid."
+      "workspaceLocked": "This workspace is closed until the plan is paid.",
+      "aiLocked": "The AI features aren't part of your plan. An admin can unlock them in Settings, Plan & billing."
     },
     "rateLimitExceeded": "Rate limit exceeded",
     "send": {
@@ -3623,7 +3624,7 @@
     "method_bank_transfer": "Bank transfer",
     "method_cash": "Cash",
     "method_other": "Other",
-    "billHint": "{count, plural, =0 {Their plan is {amount} a year.} one {Their plan with # paid extra number is {amount} a year.} other {Their plan with # paid extra numbers is {amount} a year.}}",
+    "billHint": "Their yearly price is {amount}, with paid extras.",
     "accessTitle": "Access for {name}",
     "accessDescription": "Use this for free access, a trial, or to close a client.",
     "access_until": "Open until a date",
@@ -3642,11 +3643,26 @@
     "instructionsPlaceholder": "For example, your bank name and IBAN",
     "perYear": "Per year",
     "paidFor": "Paid for",
-    "years": "{count, plural, =0 {Extra numbers only} one {# year} other {# years}}",
-    "extraOnlyHint": "For numbers added before the renewal date. The client's end date stays the same.",
-    "extraPaymentSaved": "Payment from {name} saved.",
+    "years": "{count, plural, =0 {Extras only} one {# year} other {# years}}",
     "chargeUntilRenewal": "Ask them for {amount}. It covers {months, plural, one {# month} other {# months}}, until their renewal on {date}.",
-    "yearlyPrice": "Plan per year"
+    "yearlyPrice": "Plan per year",
+    "addonPaymentSaved": "Payment from {name} saved.",
+    "ai": "AI",
+    "ai_off": "Locked",
+    "ai_paid": "Paid",
+    "ai_free": "Free",
+    "asksForAi": "Asks for AI features",
+    "changeAi": "AI features",
+    "aiTitle": "AI features for {name}",
+    "aiDescription": "The AI agent and AI reply suggestions.",
+    "aiOption_off": "Locked",
+    "aiOption_off_hint": "They see how to ask for it. What they already set up is kept.",
+    "aiOption_paid": "Unlocked, paid",
+    "aiOption_paid_hint": "Added to their yearly price.",
+    "aiOption_free": "Unlocked, free",
+    "aiOption_free_hint": "Given by you, no payment needed.",
+    "aiPrice": "AI features per year",
+    "addonOnlyHint": "For numbers or AI added before the renewal date. The client's end date stays the same."
   },
   "Billing": {
     "title": "Plan & billing",
@@ -3683,6 +3699,15 @@
     "askAdmin": "Ask the owner of your workspace to pay for the plan.",
     "checkAgain": "I have paid, check again",
     "signOut": "Sign out",
-    "perYear": "Yearly payment"
+    "perYear": "Yearly payment",
+    "ai": "AI features",
+    "aiDesc": "An AI agent that answers your customers and suggests replies for your team.",
+    "aiPrice": "It costs {price} a year. If you add it before your renewal date, you pay only for the months left.",
+    "aiUnlocked": "Unlocked",
+    "aiAdminsOnly": "Ask an admin of your workspace to unlock this.",
+    "aiRequested": "You asked to unlock AI. We will contact you.",
+    "aiRequest": "Ask to unlock",
+    "aiLockedTitle": "AI features are locked",
+    "aiSee": "See how to unlock"
   }
 }

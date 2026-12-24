@@ -4,7 +4,7 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import type { PlanAccess } from '@/lib/platform/plan'
+import type { AiAddon, PlanAccess } from '@/lib/platform/plan'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
@@ -13,6 +13,8 @@ export interface PlatformClient extends NumberPlan, PlanAccess {
   /** True for the workspace of the person asking: it can't be locked. */
   is_own: boolean
   requested_extra_numbers: number
+  ai_addon: AiAddon
+  ai_requested: boolean
   id: string
   name: string
   owner_email: string | null
@@ -22,13 +24,16 @@ export interface PlatformClient extends NumberPlan, PlanAccess {
   number_limit: number
 }
 
-type PlanRow = NumberPlan & PlanAccess & { requested_extra_numbers: number }
+type PlanRow = NumberPlan &
+  PlanAccess & { requested_extra_numbers: number; ai_addon: AiAddon; ai_requested: boolean }
 
 const NO_PLAN: PlanRow = {
   ...DEFAULT_PLAN,
   status: 'active',
   paid_until: null,
   requested_extra_numbers: 0,
+  ai_addon: 'off',
+  ai_requested: false,
 }
 
 const PAGE = 1000
@@ -64,7 +69,7 @@ export async function GET() {
         readAll<{ account_id: string }>('whatsapp_config', 'account_id', 'id'),
         readAll<PlanRow & { account_id: string }>(
           'account_plans',
-          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers',
+          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_addon, ai_requested',
           'account_id',
         ),
       ])
@@ -100,6 +105,8 @@ export async function GET() {
             status: plan.status,
             paid_until: plan.paid_until,
             requested_extra_numbers: plan.requested_extra_numbers,
+            ai_addon: plan.ai_addon,
+            ai_requested: plan.ai_requested,
           }
         })
         .sort((a, b) => b.created_at.localeCompare(a.created_at))

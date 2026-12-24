@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiConfig } from '@/components/settings/ai-config';
+import { AiGate } from '@/components/billing/ai-gate';
 import { useAuth } from '@/hooks/use-auth';
 import { recallView, rememberView } from '@/lib/view-cache';
 import { canEditSettings } from '@/lib/auth/roles';
@@ -64,6 +65,7 @@ export default function AgentsPage() {
         {t('description')}
       </p>
 
+      <AiGate>
       {decided && (
         <Tabs
           value={tab}
@@ -99,6 +101,7 @@ export default function AgentsPage() {
           )}
         </Tabs>
       )}
+      </AiGate>
     </div>
   );
 }

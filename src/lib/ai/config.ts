@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { hasAiAddon } from '@/lib/platform/plan'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
@@ -25,6 +26,9 @@ const CONFIG_COLUMNS =
  * treat identically. Throws only if the stored key can't be decrypted
  * (mismatched `ENCRYPTION_KEY`), so that distinct failure surfaces
  * rather than looking like "not configured".
+ *
+ * Also `null` while the AI add-on is locked, which covers every bot and
+ * auto-reply: they all start here.
  *
  * Works with any client: pass the RLS-scoped SSR client from a
  * dashboard route, or the service-role admin client from the webhook.
@@ -52,6 +56,7 @@ export async function loadAiConfig(
   // edit could leave it empty. Treat a missing key as "not configured"
   // rather than letting decrypt() throw on null.
   if (!row.api_key) return null
+  if (!(await hasAiAddon(db, accountId))) return null
 
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not

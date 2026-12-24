@@ -4,7 +4,7 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import type { PlanAccess } from '@/lib/platform/plan'
+import { AI_ADDON, type AiAddon, type PlanAccess } from '@/lib/platform/plan'
 import { numberLimit, parseExtraNumbers, type NumberPlan } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
@@ -18,10 +18,11 @@ function isDate(value: unknown): value is string {
 }
 
 /**
- * PATCH { paid_extra_numbers?, free_extra_numbers?, status?, paid_until? }
+ * PATCH { paid_extra_numbers?, free_extra_numbers?, status?, paid_until?,
+ *         ai_addon? }
  *
- * Changes how many extra WhatsApp numbers a client may connect, and
- * whether the client is open. Lowering the numbers never disconnects one,
+ * Changes how many extra WhatsApp numbers a client may connect, whether
+ * the client is open, and whether its AI features are unlocked. Lowering the numbers never disconnects one,
  * it only blocks adding more. `paid_until: null` means no end date.
  */
 export async function PATCH(
@@ -33,7 +34,11 @@ export async function PATCH(
     const { accountId } = await context.params
 
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-    const changes: Partial<NumberPlan & PlanAccess> & { requested_extra_numbers?: number } = {}
+    const changes: Partial<NumberPlan & PlanAccess> & {
+      requested_extra_numbers?: number
+      ai_addon?: AiAddon
+      ai_requested?: boolean
+    } = {}
     for (const field of ['paid_extra_numbers', 'free_extra_numbers'] as const) {
       if (body?.[field] === undefined) continue
       const value = parseExtraNumbers(body[field])
@@ -55,6 +60,14 @@ export async function PATCH(
         return NextResponse.json({ error: t('platform.invalidPlan') }, { status: 400 })
       }
       changes.paid_until = body.paid_until as string | null
+    }
+    if (body?.ai_addon !== undefined) {
+      const aiAddon = AI_ADDON.find((a) => a === body.ai_addon)
+      if (!aiAddon) {
+        return NextResponse.json({ error: t('platform.invalidPlan') }, { status: 400 })
+      }
+      changes.ai_addon = aiAddon
+      changes.ai_requested = false
     }
     if (Object.keys(changes).length === 0) {
       return NextResponse.json({ error: t('platform.invalidNumber') }, { status: 400 })
@@ -81,7 +94,7 @@ export async function PATCH(
         { onConflict: 'account_id' },
       )
       .select(
-        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers',
+        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_addon, ai_requested',
       )
       .single()
     if (error) {

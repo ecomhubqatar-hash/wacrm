@@ -42,6 +42,7 @@ export async function PUT(request: Request) {
 
     const yearly = parsePrice(body.yearly_price)
     const extra = parsePrice(body.extra_number_price)
+    const ai = parsePrice(body.ai_addon_price)
     const currency = typeof body.currency === 'string' ? body.currency.trim().toUpperCase() : ''
     // Accept "+974 5555 5555" and store the digits wa.me links need.
     const phone =
@@ -54,6 +55,7 @@ export async function PUT(request: Request) {
     if (
       yearly === undefined ||
       extra === undefined ||
+      ai === undefined ||
       !/^[A-Z]{3}$/.test(currency) ||
       (phone && !/^\d{6,15}$/.test(phone)) ||
       instructions.length > 1000
@@ -65,6 +67,7 @@ export async function PUT(request: Request) {
       currency,
       yearly_price: yearly,
       extra_number_price: extra,
+      ai_addon_price: ai,
       contact_whatsapp: phone || null,
       payment_instructions: instructions || null,
     }

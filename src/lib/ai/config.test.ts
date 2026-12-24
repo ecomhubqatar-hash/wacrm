@@ -8,12 +8,26 @@ vi.mock('@/lib/whatsapp/encryption', () => ({
 
 import { loadAiConfig } from './config'
 
-function dbReturning(row: Record<string, unknown> | null): SupabaseClient {
+function dbReturning(
+  row: Record<string, unknown> | null,
+  aiAddon = 'free',
+): SupabaseClient {
+  let table = ''
   const chain = {
-    from: () => chain,
+    from: (name: string) => {
+      table = name
+      return chain
+    },
     select: () => chain,
     eq: () => chain,
-    maybeSingle: () => Promise.resolve({ data: row, error: null }),
+    maybeSingle: () =>
+      Promise.resolve({
+        data:
+          table === 'account_plans'
+            ? { status: 'active', paid_until: null, ai_addon: aiAddon }
+            : row,
+        error: null,
+      }),
   }
   return chain as unknown as SupabaseClient
 }
@@ -43,6 +57,11 @@ describe('loadAiConfig requireActive', () => {
     expect(config!.provider).toBe('openai')
     expect(config!.baseUrl).toBeNull()
     expect(config!.apiKey).toBe('plain:enc-key')
+  })
+
+  it('returns null while the AI add-on is locked', async () => {
+    const db = dbReturning({ ...ROW, is_active: true }, 'off')
+    expect(await loadAiConfig(db, 'acct')).toBeNull()
   })
 
   it('returns null when there is no row', async () => {
