@@ -265,6 +265,22 @@ BEGIN
     RAISE EXCEPTION 'authenticated can look up workspaces — migration 073 grants are wrong';
   END IF;
 
+  -- 074: the activity log can be read by admins and changed by nobody,
+  -- and signed-out visitors have no tables.
+  IF has_table_privilege('authenticated', 'public.activity_log', 'INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.login_devices', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.note_login(uuid,uuid,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.log_activity(uuid,uuid,text,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can write the activity log — migration 074 grants are wrong';
+  END IF;
+  IF (SELECT count(*) FROM pg_trigger WHERE tgname = 'log_activity') <> 8 THEN
+    RAISE EXCEPTION 'the activity log triggers are missing — migration 074 did not apply';
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.role_table_grants
+              WHERE grantee = 'anon' AND table_schema = 'public') THEN
+    RAISE EXCEPTION 'anon still has table grants — migration 074 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;
