@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllPages } from '@/lib/supabase/paged-query';
 import { Broadcast, BroadcastRecipient, RecipientStatus } from '@/types';
@@ -147,7 +147,31 @@ function downloadBlob(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * `?show=` from a broadcast list's result rows. Those rows count
+ * everyone who got at least that far, so they can span statuses.
+ */
+const SHOW_STATUSES: Record<string, readonly RecipientStatus[]> = {
+  sent: ['sent', 'delivered', 'read', 'replied'],
+  delivered: ['delivered', 'read', 'replied'],
+  unread: ['delivered'],
+  read: ['read', 'replied'],
+  replied: ['replied'],
+  noReply: ['delivered', 'read'],
+  waiting: ['pending'],
+  failed: ['failed'],
+};
+
+// `useSearchParams` needs a Suspense boundary for the production build.
 export default function BroadcastDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <BroadcastDetail />
+    </Suspense>
+  );
+}
+
+function BroadcastDetail() {
   const params = useParams();
   const router = useRouter();
   const t = useTranslations('Broadcasts.detail');
@@ -160,6 +184,11 @@ export default function BroadcastDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<RecipientStatus | 'all'>(
     'all',
+  );
+  // Applies until a status is picked from the menu.
+  const showParam = useSearchParams().get('show') ?? '';
+  const [show, setShow] = useState<string | null>(
+    showParam in SHOW_STATUSES ? showParam : null,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -205,10 +234,12 @@ export default function BroadcastDetailPage() {
 
   const filteredRecipients = useMemo(
     () =>
-      statusFilter === 'all'
-        ? recipients
-        : recipients.filter((r) => r.status === statusFilter),
-    [recipients, statusFilter],
+      show
+        ? recipients.filter((r) => SHOW_STATUSES[show].includes(r.status))
+        : statusFilter === 'all'
+          ? recipients
+          : recipients.filter((r) => r.status === statusFilter),
+    [recipients, statusFilter, show],
   );
 
   function handleExport() {
@@ -517,7 +548,7 @@ export default function BroadcastDetailPage() {
       <div className="rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium text-foreground">
-            {statusFilter !== 'all'
+            {show || statusFilter !== 'all'
               ? t('recipientsHeader', { filtered: filteredRecipients.length, total: recipients.length })
               : t('recipientsHeaderAll', { total: recipients.length })}
           </h2>
@@ -533,16 +564,21 @@ export default function BroadcastDetailPage() {
                 }
               >
                 <Filter className="h-3.5 w-3.5" />
-                {statusFilter === 'all'
+                {show
+                  ? t(`show.${show}`)
+                  : statusFilter === 'all'
                   ? t('allStatuses')
                   : tStatus(getRecipientStatus(statusFilter).label)}
                 <ChevronDown className="h-3 w-3" />
               </DropdownMenuTrigger>
               <DropdownMenuContent className="border-border bg-popover">
                 <DropdownMenuItem
-                  onClick={() => setStatusFilter('all')}
+                  onClick={() => {
+                    setShow(null);
+                    setStatusFilter('all');
+                  }}
                   className={
-                    statusFilter === 'all' ? 'text-primary' : 'text-popover-foreground'
+                    !show && statusFilter === 'all' ? 'text-primary' : 'text-popover-foreground'
                   }
                 >
                   {t('allStatuses')}
@@ -550,9 +586,12 @@ export default function BroadcastDetailPage() {
                 {RECIPIENT_STATUSES.map((s) => (
                   <DropdownMenuItem
                     key={s}
-                    onClick={() => setStatusFilter(s)}
+                    onClick={() => {
+                      setShow(null);
+                      setStatusFilter(s);
+                    }}
                     className={
-                      statusFilter === s
+                      !show && statusFilter === s
                         ? 'text-primary'
                         : 'text-popover-foreground'
                     }

@@ -131,7 +131,8 @@
     "botStudio": "Estúdio de bots",
     "accountMenu": "Menu da conta",
     "deals": "Negócios",
-    "clients": "Assinantes"
+    "clients": "Assinantes",
+    "broadcastLists": "Listas de transmissão"
   },
   "Header": {
     "notifications": "Notificações",
@@ -1095,7 +1096,17 @@
       "toastResumeStartedCapped": "Enviando para {count} destinatários em segundo plano. Outros {remaining} precisarão de mais uma execução.",
       "toastResumeFailed": "Não foi possível retomar: {error}",
       "unknownError": "Erro desconhecido",
-      "unknownContact": "Desconhecido"
+      "unknownContact": "Desconhecido",
+      "show": {
+        "sent": "Enviadas",
+        "delivered": "Entregues",
+        "unread": "Não lidas",
+        "read": "Lidas",
+        "replied": "Respondidas",
+        "noReply": "Sem resposta",
+        "waiting": "Aguardando envio",
+        "failed": "Falhas"
+      }
     },
     "new": {
       "title": "Novo disparo",
@@ -1133,7 +1144,8 @@
           "all": "Todos os contatos",
           "tags": "Filtrar por tags",
           "customField": "Campo personalizado",
-          "csv": "Enviar CSV"
+          "csv": "Enviar CSV",
+          "list": "Lista de transmissão"
         },
         "allDesc": "Enviar para todos os {count} contatos do seu banco de dados.",
         "allDescLoading": "Enviar para todos os contatos do seu banco de dados.",
@@ -1164,7 +1176,11 @@
         "audienceSummary": "Resumo do público",
         "calculating": "Calculando…",
         "estimatedRecipients": "destinatários estimados",
-        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa."
+        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa.",
+        "listDesc": "Envie para uma das suas listas salvas.",
+        "selectList": "Selecione uma lista",
+        "noLists": "Ainda não há listas. Crie uma em Campanhas, Listas de transmissão.",
+        "listMembers": "{count, plural, =1 {1 membro} other {# membros}}"
       },
       "personalize": {
         "title": "Personalizar variáveis",
@@ -1225,7 +1241,8 @@
         "estimatedReach": "Alcance estimado",
         "language": "Idioma",
         "confirmTitle": "Confirmar disparo",
-        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita."
+        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita.",
+        "audienceList": "Lista de transmissão"
       }
     },
     "sending": {
@@ -3684,5 +3701,129 @@
     "checkAgain": "Já paguei, verificar de novo",
     "signOut": "Sair",
     "perYear": "Pagamento anual"
+  },
+  "BroadcastLists": {
+    "title": "Listas de transmissão",
+    "search": "Buscar listas",
+    "sortLabel": "Ordenar listas",
+    "sort": {
+      "newest": "Mais recentes primeiro",
+      "oldest": "Mais antigas primeiro",
+      "name": "Nome",
+      "members": "Mais membros"
+    },
+    "excelImport": "Importar Excel",
+    "sampleFile": "Arquivo de exemplo",
+    "quickImport": "Importação rápida",
+    "loadFailed": "Não foi possível carregar. Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente",
+    "empty": "Ainda não há listas. Importe um arquivo Excel ou crie uma lista para começar.",
+    "noMatch": "Nada corresponde à sua busca.",
+    "members": "{count, plural, =1 {1 membro} other {# membros}}",
+    "listMenu": "Opções de {name}",
+    "rename": "Renomear",
+    "delete": "Excluir",
+    "newList": "Nova lista",
+    "pickTitle": "Nenhuma lista aberta",
+    "pickHint": "Escolha uma lista para ver os membros e o que você enviou.",
+    "back": "Voltar às listas",
+    "importButton": "Importar",
+    "showMembers": "Membros",
+    "noMembersTitle": "Esta lista está vazia",
+    "noMembersHint": "Adicione clientes de um arquivo Excel ou da sua lista de clientes.",
+    "nothingSentTitle": "Nada enviado ainda",
+    "nothingSentHint": "Envie um modelo do WhatsApp e os resultados aparecerão aqui.",
+    "sendTemplate": "Enviar modelo do WhatsApp",
+    "searchMembers": "Buscar membros",
+    "removeMember": "Remover {name} desta lista",
+    "removeFailed": "Não foi possível remover o cliente: {error}",
+    "moreMembers": "Mais {count}. Use a busca para encontrá-los.",
+    "addMember": "Adicionar membros",
+    "renameTitle": "Renomear lista",
+    "nameHint": "Só a sua equipe vê este nome.",
+    "nameLabel": "Nome da lista",
+    "namePlaceholder": "Por exemplo: Oferta de verão",
+    "nameTaken": "Você já tem uma lista com este nome.",
+    "saveFailed": "Não foi possível salvar a lista: {error}",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "create": "Criar lista",
+    "deleteTitle": "Excluir \"{name}\"?",
+    "deleteHint": "Os clientes continuam no CRM e as transmissões anteriores no histórico.",
+    "deleteFailed": "Não foi possível excluir a lista: {error}",
+    "sent": {
+      "templateName": "Modelo: {name}",
+      "sent": "{count} enviadas",
+      "delivered": "{count} entregues",
+      "unread": "{count} não lidas",
+      "read": "{count} lidas",
+      "replied": "{count} responderam",
+      "noReply": "{count} sem resposta",
+      "waiting": "{count} aguardando envio",
+      "failed": "{count} falharam",
+      "reasons": "Ver motivos"
+    },
+    "addMembers": {
+      "title": "Adicionar membros",
+      "subtitle": "Escolha clientes para adicionar a {list}.",
+      "search": "Buscar nome ou telefone",
+      "tag": "Filtrar por etiqueta",
+      "anyTag": "Qualquer",
+      "loadFailed": "Não foi possível carregar seus clientes. Feche e tente novamente.",
+      "none": "Não há clientes para adicionar aqui.",
+      "selectAll": "Selecionar todos ({count})",
+      "more": "Mais {count}. Busque para reduzir a lista.",
+      "cancel": "Cancelar",
+      "add": "Adicionar ({count})",
+      "added": "{count, plural, =1 {1 cliente adicionado} other {# clientes adicionados}} a {list}",
+      "failed": "Não foi possível adicionar: {error}"
+    },
+    "import": {
+      "title": "Importar clientes",
+      "fileHint": "Adicione clientes às suas listas a partir de um arquivo Excel.",
+      "drop": "Arraste seu arquivo Excel aqui",
+      "formats": "Formatos aceitos: xlsx, csv",
+      "chooseFile": "Selecionar arquivo",
+      "sample": "Baixar exemplo",
+      "pasteInstead": "Importação rápida",
+      "pasteTitle": "Importação rápida",
+      "pasteHint": "Cole os números de telefone, um por linha. Você pode adicionar um nome após uma vírgula.",
+      "numbers": "Números de telefone",
+      "columnsTitle": "Associe suas colunas",
+      "columnsHint": "Informe qual coluna do Excel contém cada dado.",
+      "sheet": "Planilha",
+      "fields": {
+        "phone": "Telefone",
+        "list": "Lista de transmissão",
+        "name": "Nome",
+        "email": "E-mail",
+        "company": "Empresa",
+        "tags": "Etiquetas"
+      },
+      "tagsHint": "Separe várias etiquetas com vírgula ou ponto e vírgula.",
+      "listName": "Nome da lista",
+      "listPlaceholder": "Escolha uma lista ou digite um novo nome",
+      "listColumnHint": "As listas que não existirem serão criadas.",
+      "countryCode": "Código do país",
+      "countryHint": "Usado para números escritos sem código do país.",
+      "noColumn": "Selecione uma coluna",
+      "columnNumber": "Coluna {number}",
+      "ready": "{count, plural, =1 {1 cliente pronto.} other {# clientes prontos.}}",
+      "duplicates": "{count, plural, =1 {1 número repetido unificado.} other {# números repetidos unificados.}}",
+      "invalid": "{count, plural, =1 {1 linha ignorada: sem telefone válido.} other {# linhas ignoradas: sem telefone válido.}}",
+      "longName": "Os nomes de lista podem ter até 100 caracteres.",
+      "cancel": "Cancelar",
+      "back": "Voltar",
+      "importButton": "Importar",
+      "importing": "Importando…",
+      "wrongType": "Use um arquivo .xlsx ou .csv. Salve antes os .xls como .xlsx.",
+      "emptyFile": "O arquivo não tem linhas abaixo do cabeçalho.",
+      "unreadable": "Não foi possível ler o arquivo. Abra no Excel, salve novamente e tente de novo.",
+      "done": "{count, plural, =1 {1 cliente está} other {# clientes estão}} agora em {list}",
+      "doneMany": "{count, plural, =1 {1 cliente adicionado} other {# clientes adicionados}} a {lists} listas",
+      "detailsFailed": "Os clientes foram adicionados, mas algumas etiquetas ou campos não foram salvos.",
+      "tagsSkipped": "Só um administrador pode criar etiquetas. Ignoradas: {tags}",
+      "failed": "Não foi possível importar: {error}"
+    }
   }
 }

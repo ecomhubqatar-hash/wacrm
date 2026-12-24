@@ -11,7 +11,7 @@ export interface CustomFieldFilter {
   value: string;
 }
 
-export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv';
+export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'list';
 
 export interface CsvAudienceRow {
   phone: string;
@@ -24,6 +24,8 @@ export interface AudienceConfig {
   customField?: CustomFieldFilter;
   csvContacts?: CsvAudienceRow[];
   excludeTagIds?: string[];
+  /** Saved broadcast list, when type is 'list'. */
+  listId?: string;
 }
 
 async function withContext<T>(label: string, run: () => Promise<T>): Promise<T> {
@@ -74,6 +76,23 @@ export function fetchCustomFieldContactIds(
   });
 }
 
+export function fetchListContactIds(
+  db: SupabaseClient,
+  listId: string,
+): Promise<Set<string>> {
+  return withContext('broadcast list members', async () => {
+    const rows = await fetchAllPages<{ contact_id: string }>((from, to) =>
+      db
+        .from('broadcast_list_members')
+        .select('contact_id')
+        .eq('list_id', listId)
+        .order('id')
+        .range(from, to),
+    );
+    return new Set(rows.map((row) => row.contact_id));
+  });
+}
+
 export function fetchContactsByIds(
   db: SupabaseClient,
   ids: readonly string[],
@@ -115,6 +134,9 @@ async function fetchAudienceContactIds(
 ): Promise<Set<string> | null> {
   if (audience.type === 'tags' && audience.tagIds && audience.tagIds.length > 0) {
     return fetchTaggedContactIds(db, audience.tagIds);
+  }
+  if (audience.type === 'list' && audience.listId) {
+    return fetchListContactIds(db, audience.listId);
   }
   if (audience.type === 'custom_field' && hasCustomFieldFilter(audience)) {
     return fetchCustomFieldContactIds(db, audience.customField);

@@ -131,7 +131,8 @@
     "botStudio": "Bot studio",
     "accountMenu": "Account menu",
     "deals": "Deals",
-    "clients": "Clients"
+    "clients": "Clients",
+    "broadcastLists": "Broadcast lists"
   },
   "Header": {
     "notifications": "Notifications",
@@ -1095,7 +1096,17 @@
       "toastResumeStartedCapped": "Sending {count} recipients in the background. {remaining} more will need another run.",
       "toastResumeFailed": "Could not resume: {error}",
       "unknownError": "Unknown error",
-      "unknownContact": "Unknown"
+      "unknownContact": "Unknown",
+      "show": {
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "unread": "Not read",
+        "read": "Read",
+        "replied": "Replied",
+        "noReply": "No reply",
+        "waiting": "Waiting to send",
+        "failed": "Failed"
+      }
     },
     "new": {
       "title": "New Broadcast",
@@ -1133,7 +1144,8 @@
           "all": "All Contacts",
           "tags": "Filter by Tags",
           "customField": "Custom Field",
-          "csv": "Upload CSV"
+          "csv": "Upload CSV",
+          "list": "Broadcast list"
         },
         "allDesc": "Send to all {count} contacts in your database.",
         "allDescLoading": "Send to all contacts in your database.",
@@ -1164,7 +1176,11 @@
         "audienceSummary": "Audience Summary",
         "calculating": "Calculating…",
         "estimatedRecipients": "estimated recipients",
-        "selectTypeForEstimate": "Select an audience type to see the estimate."
+        "selectTypeForEstimate": "Select an audience type to see the estimate.",
+        "listDesc": "Send to one of your saved lists.",
+        "selectList": "Select a list",
+        "noLists": "No lists yet. Create one under Campaigns, Broadcast lists.",
+        "listMembers": "{count, plural, =1 {1 member} other {# members}}"
       },
       "personalize": {
         "title": "Personalize Variables",
@@ -1225,7 +1241,8 @@
         "estimatedReach": "Estimated Reach",
         "language": "Language",
         "confirmTitle": "Confirm Broadcast",
-        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone."
+        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone.",
+        "audienceList": "Broadcast list"
       }
     },
     "sending": {
@@ -3684,5 +3701,129 @@
     "checkAgain": "I have paid, check again",
     "signOut": "Sign out",
     "perYear": "Yearly payment"
+  },
+  "BroadcastLists": {
+    "title": "Broadcast lists",
+    "search": "Search lists",
+    "sortLabel": "Sort lists",
+    "sort": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "name": "Name",
+      "members": "Most members"
+    },
+    "excelImport": "Excel import",
+    "sampleFile": "Sample file",
+    "quickImport": "Quick import",
+    "loadFailed": "Couldn't load. Check your connection and try again.",
+    "retry": "Try again",
+    "empty": "No lists yet. Import an Excel file or create a list to start.",
+    "noMatch": "Nothing matches your search.",
+    "members": "{count, plural, =1 {1 member} other {# members}}",
+    "listMenu": "Options for {name}",
+    "rename": "Rename",
+    "delete": "Delete",
+    "newList": "New list",
+    "pickTitle": "No list open",
+    "pickHint": "Pick a list to see its members and what you sent to it.",
+    "back": "Back to lists",
+    "importButton": "Import",
+    "showMembers": "Members",
+    "noMembersTitle": "This list is empty",
+    "noMembersHint": "Add customers from an Excel file or from your customer list.",
+    "nothingSentTitle": "Nothing sent yet",
+    "nothingSentHint": "Send a WhatsApp template and its results will show here.",
+    "sendTemplate": "Send WhatsApp template",
+    "searchMembers": "Search members",
+    "removeMember": "Remove {name} from this list",
+    "removeFailed": "Couldn't remove the customer: {error}",
+    "moreMembers": "{count} more. Use search to find them.",
+    "addMember": "Add members",
+    "renameTitle": "Rename list",
+    "nameHint": "Only your team sees this name.",
+    "nameLabel": "List name",
+    "namePlaceholder": "For example: Eid offer",
+    "nameTaken": "You already have a list with this name.",
+    "saveFailed": "Couldn't save the list: {error}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create list",
+    "deleteTitle": "Delete \"{name}\"?",
+    "deleteHint": "The customers stay in your CRM, and past broadcasts stay in your history.",
+    "deleteFailed": "Couldn't delete the list: {error}",
+    "sent": {
+      "templateName": "Template: {name}",
+      "sent": "{count} sent",
+      "delivered": "{count} delivered",
+      "unread": "{count} not read",
+      "read": "{count} read",
+      "replied": "{count} replied",
+      "noReply": "{count} no reply",
+      "waiting": "{count} waiting to send",
+      "failed": "{count} failed",
+      "reasons": "View reasons"
+    },
+    "addMembers": {
+      "title": "Add members",
+      "subtitle": "Choose customers to add to {list}.",
+      "search": "Search name or phone",
+      "tag": "Filter by tag",
+      "anyTag": "Any tag",
+      "loadFailed": "Couldn't load your customers. Close this and try again.",
+      "none": "No customers to add here.",
+      "selectAll": "Select all ({count})",
+      "more": "{count} more. Search to narrow this down.",
+      "cancel": "Cancel",
+      "add": "Add ({count})",
+      "added": "{count, plural, =1 {1 customer} other {# customers}} added to {list}",
+      "failed": "Couldn't add them: {error}"
+    },
+    "import": {
+      "title": "Import customers",
+      "fileHint": "Add customers to your lists from an Excel file.",
+      "drop": "Drag your Excel file here",
+      "formats": "Accepted formats: xlsx, csv",
+      "chooseFile": "Select file from computer",
+      "sample": "Download sample file",
+      "pasteInstead": "Quick import",
+      "pasteTitle": "Quick import",
+      "pasteHint": "Paste phone numbers, one on each line. You can add a name after a comma.",
+      "numbers": "Phone numbers",
+      "columnsTitle": "Match your columns",
+      "columnsHint": "Tell us which Excel column holds each detail.",
+      "sheet": "Sheet",
+      "fields": {
+        "phone": "Phone number",
+        "list": "Broadcast list",
+        "name": "Name",
+        "email": "Email",
+        "company": "Company",
+        "tags": "Tags"
+      },
+      "tagsHint": "Separate several tags with a comma or semicolon.",
+      "listName": "List name",
+      "listPlaceholder": "Pick a list or type a new name",
+      "listColumnHint": "Lists that do not exist yet are created.",
+      "countryCode": "Country code",
+      "countryHint": "Used for numbers written without a country code.",
+      "noColumn": "Select a column",
+      "columnNumber": "Column {number}",
+      "ready": "{count, plural, =1 {1 customer ready.} other {# customers ready.}}",
+      "duplicates": "{count, plural, =1 {1 repeated number merged.} other {# repeated numbers merged.}}",
+      "invalid": "{count, plural, =1 {1 row skipped: no valid phone number.} other {# rows skipped: no valid phone number.}}",
+      "longName": "List names can have up to 100 characters.",
+      "cancel": "Cancel",
+      "back": "Back",
+      "importButton": "Import",
+      "importing": "Importing…",
+      "wrongType": "Use an .xlsx or .csv file. Save older .xls files as .xlsx first.",
+      "emptyFile": "This file has no rows under its header.",
+      "unreadable": "We couldn't read this file. Open it in Excel, save it again and retry.",
+      "done": "{count, plural, =1 {1 customer is} other {# customers are}} now in {list}",
+      "doneMany": "{count, plural, =1 {1 customer} other {# customers}} added to {lists} lists",
+      "detailsFailed": "Customers were added, but some tags or fields were not saved.",
+      "tagsSkipped": "Only an admin can create new tags. Skipped: {tags}",
+      "failed": "Couldn't import: {error}"
+    }
   }
 }
