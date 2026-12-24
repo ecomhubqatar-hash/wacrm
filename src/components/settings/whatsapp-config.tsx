@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import {
@@ -21,14 +22,14 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { useTranslations } from 'next-intl';
 import { loadNumberLimit } from '@/lib/platform/number-limit';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
-import { ConnectExistingNumber } from './connect-existing-number';
+import { ConnectNumber } from './connect-number';
 import {
   Accordion,
   AccordionItem,
@@ -97,6 +98,8 @@ export function WhatsAppConfig() {
   // in which case nothing is hidden and the server decides.
   const [numberLimit, setNumberLimit] = useState<number | null>(null);
   const atNumberLimit = numberLimit !== null && numbers.length >= numberLimit;
+  // The main number must be API, so phone app numbers come after one.
+  const hasApiNumber = numbers.some((n) => n.connection_type !== 'business_app');
   const [label, setLabel] = useState('');
   const [switchingDefault, setSwitchingDefault] = useState(false);
   const addingNew = selectedId === NEW_NUMBER;
@@ -722,7 +725,8 @@ export function WhatsAppConfig() {
                           {t('defaultBadge')}
                         </span>
                       ) : (
-                        canEditSettings && (
+                        canEditSettings &&
+                        n.connection_type !== 'business_app' && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -752,9 +756,17 @@ export function WhatsAppConfig() {
                 )}
               </ul>
               {canEditSettings && !addingNew && atNumberLimit && (
-                <p className="pt-1 text-sm text-muted-foreground">
-                  {t('numberLimitReached', { limit: numberLimit })}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="text-sm text-muted-foreground">
+                    {t('numberLimitReached', { limit: numberLimit })}
+                  </p>
+                  <Link
+                    href="/settings?tab=billing"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {t('getMoreNumbers')}
+                  </Link>
+                </div>
               )}
               {canEditSettings && !addingNew && numbers.length > 0 && !atNumberLimit && (
                 <Button
@@ -771,14 +783,19 @@ export function WhatsAppConfig() {
           </Card>
         )}
 
-        {/* Connect a number that's already on the WhatsApp Business app */}
-        {canEditSettings && !atNumberLimit && (
-          <ConnectExistingNumber
-            onConnected={async (pid) => {
-              if (accountId) await fetchConfig(accountId, { phoneNumberId: pid });
-            }}
-          />
-        )}
+        {/* Connect through Meta's sign-in window: API numbers, and once
+            there is one, numbers on the WhatsApp Business app too */}
+        {canEditSettings &&
+          !atNumberLimit &&
+          (hasApiNumber ? (['api', 'business_app'] as const) : (['api'] as const)).map((mode) => (
+            <ConnectNumber
+              key={mode}
+              mode={mode}
+              onConnected={async (pid) => {
+                if (accountId) await fetchConfig(accountId, { phoneNumberId: pid });
+              }}
+            />
+          ))}
 
         {/* Corrupted-token reset banner */}
         {showResetBanner && (

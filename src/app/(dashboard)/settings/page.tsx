@@ -3,6 +3,7 @@
 import { Suspense, useMemo, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { ArrowLeft } from 'lucide-react';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
@@ -20,8 +21,10 @@ import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel'
 import { DealsSettings } from '@/components/settings/deals-settings';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
+import { BillingPanel } from '@/components/settings/billing-panel';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import {
+  SECTION_META,
   resolveSection,
   type SettingsSection,
 } from '@/components/settings/settings-sections';
@@ -86,23 +89,28 @@ function SettingsPageInner() {
     inbox: <InboxSettings />,
     deals: <DealsSettings />,
     members: <MembersTab />,
+    billing: <BillingPanel />,
     api: <ApiKeysSettings />,
   };
 
-  return (
-    <div>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t('pageTitle')}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('pageDesc')}
-        </p>
-      </div>
+  const parent = SECTION_META[section].parent;
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
-        <SettingsRail active={section} onSelect={go} hints={hints} />
-        <div className="min-w-0">{panel[section]}</div>
+  return (
+    <div className="-m-4 flex min-h-[calc(100dvh-3.5rem)] flex-col sm:-m-6 lg:flex-row">
+      <h1 className="sr-only">{t('pageTitle')}</h1>
+      <SettingsRail active={section} onSelect={go} hints={hints} />
+      <div className="min-w-0 flex-1 p-4 sm:p-6">
+        {parent && (
+          <button
+            type="button"
+            onClick={() => go(parent)}
+            className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            {t(`sections.${parent}`)}
+          </button>
+        )}
+        {panel[section]}
       </div>
     </div>
   );

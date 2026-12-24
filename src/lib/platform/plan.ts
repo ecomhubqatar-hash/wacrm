@@ -31,6 +31,16 @@ export function daysUntil(date: string, now: Date = new Date()): number {
   return Math.round((Date.parse(date) - today) / DAY_MS)
 }
 
+/** A YYYY-MM-DD date moved by whole days. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10)
+}
+
+/** A YYYY-MM-DD date for people, the same day in every time zone. */
+export function formatDay(date: string, locale: string): string {
+  return new Date(date).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' })
+}
+
 export function planState(plan: PlanAccess | null | undefined, now: Date = new Date()): PlanState {
   if (!plan) return 'active'
   if (plan.status !== 'active') return plan.status

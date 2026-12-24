@@ -19,19 +19,12 @@
   "Sidebar": {
     "title": "EcomHub CRM",
     "primaryNav": "기본 메뉴",
-    "dashboard": "대시보드",
-    "inbox": "인박스",
-    "notifications": "알림",
-    "contacts": "연락처",
     "pipelines": "파이프라인",
     "broadcasts": "브로드캐스트",
     "automations": "자동화",
-    "flows": "플로우",
     "aiAgents": "AI 에이전트",
     "settings": "설정",
-    "beta": "베타",
     "unreadConversations": "읽지 않은 대화 {count}건",
-    "unreadNotifications": "읽지 않은 알림 {count}건",
     "roleOwner": "소유자",
     "roleAdmin": "관리자",
     "roleAgent": "상담원",
@@ -42,17 +35,19 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
+    "home": "홈",
+    "chats": "채팅",
+    "campaigns": "캠페인",
+    "customers": "고객",
+    "templates": "템플릿",
+    "automate": "자동화 도구",
+    "botStudio": "봇 스튜디오",
+    "accountMenu": "계정 메뉴",
+    "deals": "거래",
     "clients": "고객사"
   },
   "Header": {
-    "dashboard": "대시보드",
-    "inbox": "인박스",
     "notifications": "알림",
-    "contacts": "연락처",
-    "pipelines": "파이프라인",
-    "broadcasts": "브로드캐스트",
-    "automations": "자동화",
-    "settings": "설정",
     "openMenu": "메뉴 열기",
     "openAccountMenu": "계정 메뉴 열기",
     "defaultUser": "사용자",
@@ -60,7 +55,8 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
-    "clients": "고객사"
+    "brand": "EcomHub CRM",
+    "notificationsUnread": "알림, 읽지 않음 {count}개"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -335,7 +331,9 @@
         "unavailable": "이 항목을 보려면 Facebook 및 Instagram 데이터베이스 업데이트를 실행하세요.",
         "received": "{count}개 받음",
         "detail": "활성 대화 {conversations}개 · 읽지 않음 {unread}개"
-      }
+      },
+      "showMore": "보고서 더 보기",
+      "showLess": "보고서 접기"
     }
   },
   "Inbox": {
@@ -346,14 +344,6 @@
     },
     "conversationList": {
       "searchPlaceholder": "대화 검색...",
-      "filterAll": "전체",
-      "filterUnread": "읽지 않음",
-      "filterWaiting": "답장 대기",
-      "filterUnassigned": "미배정",
-      "filterExpiring": "응답 창 종료 임박",
-      "filterOpen": "열림",
-      "filterPending": "대기 중",
-      "filterClosed": "닫힘",
       "tags": "태그",
       "company": "회사",
       "allCompanies": "전체 회사",
@@ -361,13 +351,46 @@
       "noConversations": "대화를 찾을 수 없습니다",
       "noMessagesYet": "아직 메시지가 없습니다",
       "unknown": "알 수 없음",
-      "platformAll": "모든 플랫폼",
-      "selectChats": "선택",
+      "selectChats": "채팅 선택",
       "selectAllChats": "모든 채팅 선택",
       "chatsSelected": "{count, plural, =0 {선택 없음} other {#개 선택됨}}",
       "deleteChats": "삭제",
       "cancelSelect": "취소",
-      "deleteChatsConfirm": "{count, plural, one {이 채팅을} other {이 채팅 #개를}} 모든 메시지와 함께 CRM에서 삭제할까요? 되돌릴 수 없습니다. 연락처는 연락처에 남고, 고객의 WhatsApp에는 영향이 없습니다."
+      "deleteChatsConfirm": "{count, plural, one {이 채팅을} other {이 채팅 #개를}} 모든 메시지와 함께 CRM에서 삭제할까요? 되돌릴 수 없습니다. 연락처는 연락처에 남고, 고객의 WhatsApp에는 영향이 없습니다.",
+      "inboxTitle": "받은편지함",
+      "filters": "필터",
+      "showFilters": "필터 표시",
+      "hideFilters": "필터 숨기기",
+      "sort": "정렬",
+      "sortNewest": "최신순",
+      "sortOldest": "오래된순",
+      "moreOptions": "더보기",
+      "teamMember": "팀원",
+      "anyMember": "모든 팀원",
+      "anyTag": "모든 태그",
+      "channel": "채널",
+      "anyChannel": "모든 채널",
+      "dateRange": "마지막 메시지",
+      "dates": {
+        "all": "전체 기간",
+        "today": "오늘",
+        "7d": "최근 7일",
+        "30d": "최근 30일"
+      },
+      "scope": {
+        "all": "전체 채팅",
+        "mine": "내 채팅",
+        "unassigned": "미배정"
+      },
+      "status": {
+        "all": "전체",
+        "open": "진행 중",
+        "unread": "읽지 않음",
+        "waiting": "답장 대기",
+        "expiring": "답장 기한 임박",
+        "pending": "보류",
+        "closed": "종료됨"
+      }
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -391,8 +414,8 @@
       "me": " (나)",
       "noMessagesYet": "아직 메시지가 없습니다",
       "sendTemplateHint": "템플릿을 보내 대화를 시작하세요",
-      "selectConversation": "대화를 선택하세요",
-      "selectConversationHint": "왼쪽에서 대화를 선택해 메시지를 시작하세요",
+      "selectConversation": "열린 채팅 없음",
+      "selectConversationHint": "목록에서 채팅을 선택하면 내용을 읽고 답장하고 상대를 확인할 수 있습니다.",
       "today": "오늘",
       "yesterday": "어제",
       "customer": "고객",
@@ -416,17 +439,15 @@
       "noCustomerMessages": "고객 메시지 없음"
     },
     "composer": {
-      "draftHint": "✨를 눌러 AI로 답장 초안을 작성하세요 — 보내기 전에 수정할 수 있습니다",
       "sessionExpiredHint": "24시간 세션이 만료되었습니다. 다시 연결하려면 템플릿을 사용하세요.",
       "templates": "템플릿",
       "readOnlyPlaceholder": "읽기 전용 — 뷰어는 열람만 가능하고 답장할 수 없습니다",
       "sessionExpiredPlaceholder": "세션 만료 - 템플릿을 사용하세요",
-      "typeMessagePlaceholder": "메시지를 입력하세요... (줄바꿈은 Shift+Enter)",
+      "typeMessagePlaceholder": "메시지 입력",
       "readOnlyTitle": "읽기 전용 — 현재 역할로는 메시지를 보낼 수 없습니다",
       "recording": "녹음 중… {current} / {max}",
       "cancel": "취소",
       "stopAndAttach": "중지하고 첨부",
-      "attachMedia": "미디어 첨부",
       "photo": "사진",
       "video": "동영상",
       "document": "문서",
@@ -442,7 +463,7 @@
       "draftWithAI": "AI로 답장 초안 작성",
       "addCaption": "캡션 추가…",
       "removeAttachment": "첨부 파일 제거",
-      "moreActions": "더보기",
+      "moreActions": "첨부, 템플릿 등",
       "interactiveMessage": "인터랙티브 메시지",
       "quickReplies": "빠른 답장",
       "quickRepliesEmpty": "아직 빠른 답장이 없습니다. 설정 → 빠른 답장에서 추가하세요.",
@@ -563,13 +584,13 @@
   },
   "Contacts": {
     "page": {
-      "title": "연락처",
-      "subtitle": "연락처 목록을 관리하세요. 전체 연락처 {count}개.",
-      "subtitleZero": "연락처 목록을 관리하세요.",
+      "title": "고객",
+      "subtitle": "고객 {count}명",
+      "subtitleZero": "고객을 추가하고 정리하세요.",
       "customFieldsBtn": "커스텀 필드",
       "selectAllOnPage": "이 페이지의 모든 연락처 선택",
       "importBtn": "가져오기",
-      "addContactBtn": "연락처 추가",
+      "addContactBtn": "고객 추가",
       "searchPlaceholder": "이름, 전화번호, 이메일로 검색...",
       "filterByTags": "태그로 필터링",
       "clearAll": "모두 지우기",
@@ -607,7 +628,10 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
-      "selectContact": "{name} 선택"
+      "selectContact": "{name} 선택",
+      "groupsTitle": "고객 그룹",
+      "allCustomers": "전체 고객",
+      "groupsHint": "고객에게 태그를 지정하면 각 태그가 여기에 그룹으로 표시됩니다."
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -1379,10 +1403,9 @@
   },
   "Flows": {
     "list": {
-      "title": "플로우",
-      "beta": "베타",
-      "description": "분기하는 버튼 기반 WhatsApp 대화를 만드세요. 메뉴, FAQ, 사람이 개입하기 전 1차 응대에 유용합니다.",
-      "newFlow": "새 플로우",
+      "title": "봇 스튜디오",
+      "description": "고객을 맞이하고, 자주 묻는 질문에 답하고, 팀에 채팅을 넘기는 봇을 만드세요.",
+      "newFlow": "새 봇 만들기",
       "statusDraft": "초안",
       "statusActive": "활성",
       "statusArchived": "보관됨",
@@ -1424,7 +1447,11 @@
       "copy": "복사",
       "copyName": "{name} (사본)",
       "copied": "사본을 만들었습니다: {name}",
-      "copyError": "봇을 복사할 수 없습니다."
+      "copyError": "봇을 복사할 수 없습니다.",
+      "searchPlaceholder": "봇 검색",
+      "filterAll": "모든 봇",
+      "noMatch": "일치하는 봇이 없습니다.",
+      "moreFor": "{name} 더보기"
     },
     "edit": {
       "notFound": "플로우를 찾을 수 없습니다.",
@@ -1726,7 +1753,14 @@
         "saveFromReplyHelp": "왼쪽: 응답에서 값의 위치(예: data.status). 오른쪽: 나중에 쓸 이름(예: {{vars.status}}).",
         "whenItWorks": "성공하면 이동",
         "whenItFails": "실패하면 이동"
-      }
+      },
+      "paletteLabel": "봇 구성 요소",
+      "palette": {
+        "triggers": "트리거",
+        "actions": "동작"
+      },
+      "paletteSearch": "트리거 및 동작 검색",
+      "paletteEmpty": "결과가 없습니다."
     },
     "validation": {
       "noIssues": "문제가 없습니다. 활성화할 준비가 되었습니다.",
@@ -2169,9 +2203,26 @@
         "connected": "번호가 연결되었습니다.",
         "connectedWithHistory": "번호가 연결되었습니다. 연락처와 대화 기록을 복사하는 중이며 시간이 걸릴 수 있습니다.",
         "failed": "번호를 연결하지 못했습니다. 다시 시도하세요.",
-        "sdkFailed": "Meta 로그인 창을 열 수 없습니다. 이 사이트의 팝업을 허용하고 다시 시도하세요."
+        "sdkFailed": "Meta 로그인 창을 열 수 없습니다. 이 사이트의 팝업을 허용하고 다시 시도하세요.",
+        "noNumber": "전화번호를 선택하지 않고 완료했습니다. 다시 시도하세요."
       },
-      "numberLimitReached": "요금제에 포함된 WhatsApp 번호 {limit}개를 모두 사용 중입니다. 번호를 추가하려면 문의해 주세요."
+      "numberLimitReached": "요금제에 포함된 WhatsApp 번호 {limit}개를 모두 사용 중입니다.",
+      "getMoreNumbers": "번호 추가 요청",
+      "apiNumber": {
+        "title": "API 번호 연결",
+        "description": "CRM에서만 사용하는 번호입니다. 기본 번호는 이 유형이어야 합니다.",
+        "pointNewNumber": "WhatsApp에서 사용 중이 아닌 번호를 사용하세요. 사용 중이라면 먼저 휴대폰에서 해당 WhatsApp 계정을 삭제하세요.",
+        "pointCode": "Meta가 SMS 또는 전화로 해당 번호에 코드를 보냅니다.",
+        "pointCard": "유료 메시지 요금은 Meta가 직접 청구합니다.",
+        "pin": "6자리 PIN 선택",
+        "pinHint": "안전하게 보관하세요. 나중에 이 번호를 옮길 때 필요합니다. 번호에 이미 PIN이 있으면 그 PIN을 입력하세요.",
+        "button": "API 번호 연결",
+        "connecting": "연결 중…",
+        "connected": "번호가 연결되었습니다.",
+        "noNumber": "전화번호를 선택하지 않고 완료했습니다. 다시 시도하세요.",
+        "failed": "번호를 연결하지 못했습니다. 다시 시도하세요.",
+        "sdkFailed": "Meta 로그인 창을 열 수 없습니다. 이 사이트의 팝업을 허용한 후 다시 시도하세요."
+      }
     },
     "sections": {
       "overview": "개요",
@@ -2187,11 +2238,14 @@
       "inbox": "인박스",
       "members": "팀원",
       "api": "API 키",
-      "channels": "채널 관리"
+      "channels": "채널 관리",
+      "billing": "요금제 및 결제"
     },
     "groups": {
       "account": "계정",
-      "workspace": "워크스페이스"
+      "workspace": "워크스페이스",
+      "channels": "채널",
+      "chat": "채팅"
     },
     "profile": {
       "title": "내 프로필",
@@ -2471,7 +2525,8 @@
       "textPlaceholder": "삽입할 메시지 텍스트",
       "cancel": "취소",
       "save": "저장"
-    }
+    },
+    "searchSettings": "설정 검색"
   },
   "SignupPage": {
     "passwordsMismatch": "비밀번호가 일치하지 않습니다",
@@ -2823,7 +2878,8 @@
         "admin": "관리자",
         "agent": "상담원",
         "viewer": "뷰어"
-      }
+      },
+      "workspaceLocked": "요금제 결제가 완료될 때까지 이 워크스페이스는 닫혀 있습니다."
     },
     "rateLimitExceeded": "요청 한도를 초과했습니다",
     "send": {
@@ -3175,7 +3231,8 @@
       "wabaCheckFailed": "WABA 구독 확인 실패: {message}",
       "noWabaId": "등록된 WABA ID가 없습니다 — WABA ID 없이는 웹훅을 연결할 수 없습니다. 양식에 추가한 후 다시 저장하세요.",
       "numberAlreadyAdded": "이 번호는 이미 워크스페이스에 추가되어 있습니다.",
-      "numberLimitReached": "요금제에 포함된 WhatsApp 번호 {limit}개를 모두 사용 중입니다. 번호를 추가하려면 문의해 주세요."
+      "numberLimitReached": "요금제에 포함된 WhatsApp 번호 {limit}개를 모두 사용 중입니다. 번호를 추가하려면 문의해 주세요.",
+      "mainMustBeApi": "기본 번호는 API 번호여야 합니다."
     },
     "media": {
       "idRequired": "미디어 ID는 필수입니다",
@@ -3234,13 +3291,21 @@
     "embeddedSignup": {
       "notConfigured": "이 서버에는 기존 번호 연결이 설정되어 있지 않습니다.",
       "missingData": "Meta가 필요한 정보를 모두 보내지 않았습니다. 다시 시도하세요.",
-      "exchangeFailed": "Meta가 로그인을 승인하지 않았습니다. 다시 시도하세요."
+      "exchangeFailed": "Meta가 로그인을 승인하지 않았습니다. 다시 시도하세요.",
+      "apiNumberFirst": "먼저 기본 API 번호를 연결하세요. 그다음 WhatsApp Business 앱 번호를 추가할 수 있습니다."
     },
     "platform": {
       "loadFailed": "고객사를 불러오지 못했습니다",
       "saveFailed": "변경 사항을 저장하지 못했습니다",
       "invalidNumber": "0에서 1000 사이의 정수를 입력하세요.",
-      "clientNotFound": "더 이상 존재하지 않는 고객사입니다."
+      "clientNotFound": "더 이상 존재하지 않는 고객사입니다.",
+      "invalidSettings": "가격, 3자리 통화 코드, WhatsApp 번호를 확인하세요.",
+      "invalidPayment": "금액과 1~36개월 사이의 기간을 입력하세요.",
+      "invalidPlan": "올바른 상태와 날짜를 선택하세요.",
+      "ownWorkspace": "본인의 워크스페이스는 잠글 수 없습니다."
+    },
+    "billing": {
+      "loadFailed": "요금제를 불러오지 못했습니다"
     }
   },
   "AuthShell": {
@@ -3329,9 +3394,6 @@
     "everyone": "모두",
     "memberCount": "{count}명",
     "unknownMember": "이전 팀원",
-    "addHint": "채널을 추가하거나 삭제하려면 이동하세요:",
-    "addWhatsapp": "WhatsApp",
-    "addSocial": "Facebook 및 Instagram",
     "tabDetails": "세부 정보",
     "tabProfile": "비즈니스 프로필",
     "tabTeam": "팀 접근",
@@ -3400,16 +3462,21 @@
       "RESTAURANT": "레스토랑",
       "RETAIL": "쇼핑 및 소매",
       "TRAVEL": "여행 및 교통"
-    }
+    },
+    "newChannel": "새 채널",
+    "newChannelDesc": "연결할 항목을 선택하세요.",
+    "add_whatsapp": "WhatsApp 번호 연결",
+    "add_messenger": "Facebook 페이지 연결",
+    "add_instagram": "Instagram 비즈니스 계정 연결",
+    "numbersUsed": "번호 {limit}개 중 {used}개 사용 중"
   },
   "Clients": {
-    "description": "CRM을 사용하는 모든 고객사와 각 고객사가 연결할 수 있는 WhatsApp 번호 수입니다.",
+    "description": "CRM을 사용하는 모든 고객사와 결제 금액, 연결할 수 있는 WhatsApp 번호 수입니다.",
     "loading": "고객사 불러오는 중",
     "loadFailed": "고객사를 불러오지 못했습니다.",
     "retry": "다시 시도",
     "totalClients": "고객사",
     "totalNumbers": "연결된 번호",
-    "totalFree": "무료 추가 번호",
     "search": "이름 또는 이메일로 검색",
     "client": "고객사",
     "joined": "가입일",
@@ -3418,8 +3485,6 @@
     "usedOfLimit": "{limit}개 중 {used}개",
     "paidExtra": "유료 추가",
     "freeExtra": "무료 추가",
-    "change": "변경",
-    "changeFor": "{name}의 번호 수 변경",
     "noMatch": "고객사를 찾을 수 없습니다.",
     "dialogDescription": "이 고객사가 추가로 연결할 수 있는 WhatsApp 번호 수를 선택하세요.",
     "freeHint": "결제 없이 직접 제공하는 번호입니다.",
@@ -3431,6 +3496,91 @@
     "cancel": "취소",
     "save": "저장",
     "saved": "{name} 저장됨",
-    "saveFailed": "변경 사항을 저장하지 못했습니다"
+    "saveFailed": "변경 사항을 저장하지 못했습니다",
+    "title": "고객사",
+    "prices": "가격 및 결제",
+    "noPrices": "아직 가격을 설정하지 않았습니다. 설정할 때까지 고객사에는 “문의해 주세요”로 표시됩니다.",
+    "totalPending": "결제 대기",
+    "totalLate": "결제 지연",
+    "status": "상태",
+    "perMonth": "월 금액",
+    "you": "본인",
+    "state_pending": "결제 대기",
+    "state_active": "이용 중",
+    "state_late": "결제 지연",
+    "state_locked": "잠김",
+    "until": "{date}까지",
+    "noEndDate": "종료일 없음",
+    "freeCount": "무료 {count}개",
+    "paidCount": "유료 {count}개",
+    "asksFor": "번호 {count}개 추가 요청",
+    "recordPayment": "결제 기록",
+    "moreFor": "{name} 추가 옵션",
+    "changeNumbers": "WhatsApp 번호 수 변경",
+    "changeAccess": "열기, 체험 또는 잠금",
+    "paymentTitle": "{name} 결제",
+    "paymentDescription": "이미 받은 결제를 기록합니다. 고객사가 바로 열립니다.",
+    "paymentSaved": "결제가 저장되었습니다. {name} 이용이 시작되었습니다.",
+    "months": "결제 개월 수",
+    "amount": "금액({currency})",
+    "method": "결제 수단",
+    "method_bank_transfer": "계좌 이체",
+    "method_cash": "현금",
+    "method_other": "기타",
+    "billHint": "{count, plural, =0 {요금제는 월 {amount}입니다.} other {유료 추가 번호 #개를 포함해 월 {amount}입니다.}}",
+    "accessTitle": "{name} 이용 상태",
+    "accessDescription": "무료 이용, 체험 제공 또는 고객사 잠금에 사용하세요.",
+    "access_until": "날짜까지 열기",
+    "access_until_hint": "체험에 적합합니다. 이후 7일 안에 결제하지 않으면 CRM이 잠깁니다.",
+    "access_open": "종료일 없이 열기",
+    "access_open_hint": "변경할 때까지 무료입니다.",
+    "access_locked": "잠금",
+    "access_locked_hint": "팀원 모두 CRM을 사용할 수 없습니다. 데이터는 보관되고 새 메시지도 계속 저장됩니다.",
+    "endDate": "마지막 날",
+    "pricesDescription": "고객사의 결제 페이지에 표시됩니다.",
+    "pricesSaved": "가격이 저장되었습니다",
+    "monthlyPrice": "월 요금",
+    "extraPrice": "추가 번호당",
+    "currency": "통화",
+    "contactWhatsapp": "고객사 문의용 WhatsApp 번호",
+    "paymentInstructions": "결제 방법",
+    "instructionsPlaceholder": "예: 은행명과 계좌 번호"
+  },
+  "Billing": {
+    "title": "요금제 및 결제",
+    "description": "결제 금액과 연결할 수 있는 WhatsApp 번호 수입니다.",
+    "unavailable": "지금은 요금제 정보를 볼 수 없습니다.",
+    "perMonth": "월 결제 금액",
+    "priceNotSet": "문의해 주세요",
+    "paidUntil": "이용 종료일",
+    "noEndDate": "종료일 없음",
+    "numbers": "WhatsApp 번호",
+    "numbersUsed": "{limit}개 중 {used}개 사용",
+    "howToPay": "결제 방법",
+    "askHowToPay": "결제 방법은 문의해 주세요.",
+    "messageUs": "WhatsApp으로 문의",
+    "whatsappMessage": "안녕하세요, CRM 요금제를 결제하고 싶습니다. 워크스페이스: {name}",
+    "moreNumbers": "WhatsApp 번호 추가",
+    "moreNumbersDesc": "추가 번호를 요청하시면 연락드리겠습니다.",
+    "moreNumbersPrice": "추가 번호는 개당 월 {price}입니다.",
+    "howMany": "몇 개를 추가할까요?",
+    "request": "요청",
+    "requested": "번호 {count}개를 추가로 요청했습니다. 연락드리겠습니다.",
+    "cancelRequest": "요청 취소",
+    "requestSent": "요청을 보냈습니다",
+    "requestCancelled": "요청을 취소했습니다",
+    "requestFailed": "요청을 보내지 못했습니다",
+    "adminsOnly": "번호 추가는 워크스페이스 관리자에게 요청하세요.",
+    "dueSoonTitle": "요금제가 {date}에 종료됩니다",
+    "lateTitle": "결제 기한이 {date}에 지났습니다",
+    "lockWarning": "결제하지 않으면 {date} 이후 CRM이 닫힙니다. 데이터는 보관됩니다.",
+    "seeHowToPay": "결제 방법 보기",
+    "pendingTitle": "계정이 준비되었습니다",
+    "pendingBody": "첫 결제가 확인되면 바로 열립니다.",
+    "lockedTitle": "CRM이 닫혔습니다",
+    "lockedBody": "채팅, 연락처, 설정은 안전하게 보관됩니다. 요금제를 결제하면 바로 다시 사용할 수 있습니다.",
+    "askAdmin": "워크스페이스 소유자에게 요금제 결제를 요청하세요.",
+    "checkAgain": "결제했습니다. 다시 확인",
+    "signOut": "로그아웃"
   }
 }

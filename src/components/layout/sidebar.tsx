@@ -1,29 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
-import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
-  Bell,
-  Bot,
   Building2,
+  ChevronDown,
+  CircleDollarSign,
   Crown,
-  GitBranch,
-  LayoutDashboard,
+  Home,
   LogOut,
-  MessageSquare,
-  Radio,
+  MessagesSquare,
+  Send,
   Settings,
   Shield,
   User,
   UserCog,
-  Users,
-  UsersRound,
-  Workflow,
   X,
   Zap,
 } from "lucide-react";
@@ -79,35 +75,46 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-interface NavItem {
+interface NavLink {
   href: string;
   labelKey: string;
-  icon: typeof LayoutDashboard;
-  /**
-   * When true, the nav row renders a small "Beta" chip after the label.
-   * Purely informational — doesn't affect routing or access.
-   */
-  beta?: boolean;
 }
 
-const navItems: NavItem[] = [
-  { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
-  { href: "/notifications", labelKey: "notifications", icon: Bell },
-  { href: "/contacts", labelKey: "contacts", icon: Users },
-  { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
-  { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
-  { href: "/automations", labelKey: "automations", icon: Zap },
-  { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot },
-];
+interface NavEntry extends NavLink {
+  icon: typeof Home;
+  /** Sub-pages. The entry then opens and closes instead of navigating. */
+  children?: NavLink[];
+}
 
-const bottomNavItems = [
+const NAV: NavEntry[] = [
+  { href: "/dashboard", labelKey: "home", icon: Home },
+  { href: "/inbox", labelKey: "chats", icon: MessagesSquare },
+  {
+    href: "/contacts",
+    labelKey: "campaigns",
+    icon: Send,
+    children: [
+      { href: "/contacts", labelKey: "customers" },
+      { href: "/settings?tab=templates", labelKey: "templates" },
+      { href: "/broadcasts", labelKey: "broadcasts" },
+    ],
+  },
+  {
+    href: "/flows",
+    labelKey: "automate",
+    icon: Zap,
+    children: [
+      { href: "/flows", labelKey: "botStudio" },
+      { href: "/automations", labelKey: "automations" },
+      { href: "/agents", labelKey: "aiAgents" },
+    ],
+  },
+  { href: "/pipelines", labelKey: "deals", icon: CircleDollarSign },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
 
 // Only for the people who run this install (platform_admins).
-const platformNavItem = { href: "/clients", labelKey: "clients", icon: Building2 };
+const CLIENTS_ENTRY: NavEntry = { href: "/clients", labelKey: "clients", icon: Building2 };
 
 interface SidebarProps {
   /** Controlled on mobile by the Header's hamburger button. Ignored on lg+. */
@@ -115,30 +122,14 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-import { useTranslations } from "next-intl";
+/** Text that only shows while the desktop rail is widened. */
+const WIDE_ONLY =
+  "transition-opacity lg:opacity-0 lg:group-hover/nav:opacity-100 lg:group-has-focus-visible/nav:opacity-100 lg:group-has-data-popup-open/nav:opacity-100";
 
 export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
-  const totalUnread = useTotalUnread();
-  const unreadNotifications = useUnreadNotifications();
-  const userId = profile?.id;
-  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    fetch("/api/platform/me")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled) setIsPlatformAdmin(data?.is_platform_admin === true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -193,165 +184,54 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         )}
       />
 
+      {/* Desktop: the page keeps a 64px rail; the menu itself floats over
+          the content and widens on hover or keyboard focus, so opening it
+          never pushes the page around. */}
+      <div className="hidden w-16 shrink-0 lg:block" aria-hidden />
       <aside
         className={cn(
-          // Mobile: fixed drawer that slides in from the left.
-          "fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar",
-          "transition-transform duration-200 ease-out will-change-transform",
+          "group/nav fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-sidebar-border bg-sidebar",
+          "transition-transform duration-200 ease-out",
           open ? "translate-x-0" : "-translate-x-full",
-          // Desktop: static, always visible — reset all the mobile framing.
-          "lg:static lg:z-0 lg:w-64 lg:translate-x-0 lg:transition-none",
+          "lg:top-14 lg:w-16 lg:translate-x-0 lg:overflow-hidden lg:transition-[width] lg:duration-150",
+          "lg:hover:w-60 lg:hover:shadow-lg lg:has-focus-visible:w-60 lg:has-focus-visible:shadow-lg",
+          "lg:has-data-popup-open:w-60",
         )}
         aria-label={t("primaryNav")}
       >
-        {/* Logo row. On mobile we put a close button here; on desktop the
-            close button is hidden since the sidebar is always-visible. */}
-        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-4">
-          <Link href="/dashboard" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/30">
-              <MessageSquare className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <span className="text-[15px] font-semibold tracking-tight text-foreground">
-              {t("title")}
+        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-sidebar-border bg-card text-sm font-semibold text-primary">
+              {(account?.name ?? profile?.full_name ?? "E").charAt(0).toUpperCase()}
             </span>
-          </Link>
+            <span className={cn("truncate text-sm font-semibold text-foreground", WIDE_ONLY)}>
+              {showAccountStrip ? account?.name : t("title")}
+            </span>
+          </span>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("closeMenu")}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+            className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 
-        {/* Main navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4">
-          <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href));
-
-              const showUnreadDot =
-                item.href === "/inbox" && totalUnread > 0 && !isActive;
-
-              // Unlike the inbox dot, the notifications count stays visible
-              // even while the page is active — it reflects unread state
-              // (cleared by marking notifications read), not "currently
-              // viewing this section".
-              const showNotificationBadge =
-                item.href === "/notifications" && unreadNotifications > 0;
-
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      // Taller on mobile so fingers can hit the row reliably (≥44px).
-                      "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
-                      isActive
-                        ? "bg-primary-soft text-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-primary [&>svg]:text-primary"
-                        : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
-                    )}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    <span className="flex-1">{t(item.labelKey as string)}</span>
-                    {item.beta && (
-                      <span
-                        aria-label={t("beta")}
-                        className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300"
-                      >
-                        {t("beta")}
-                      </span>
-                    )}
-                    {showUnreadDot && (
-                      <span
-                        aria-label={t("unreadConversations", { count: totalUnread })}
-                        className="relative flex h-2 w-2"
-                      >
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                      </span>
-                    )}
-                    {showNotificationBadge && (
-                      <span
-                        aria-label={t("unreadNotifications", { count: unreadNotifications })}
-                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
-                      >
-                        {unreadNotifications > 9 ? "9+" : unreadNotifications}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="my-4 border-t border-sidebar-border" />
-
-          <ul className="flex flex-col gap-1">
-            {(isPlatformAdmin ? [platformNavItem, ...bottomNavItems] : bottomNavItems).map((item) => {
-              const isActive = pathname.startsWith(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
-                      isActive
-                        ? "bg-primary-soft text-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-primary [&>svg]:text-primary"
-                        : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
-                    )}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    {t(item.labelKey as string)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+        <nav className="flex-1 overflow-x-hidden overflow-y-auto p-3">
+          {/* useSearchParams (Templates lives at /settings?tab=templates)
+              needs a boundary for static prerendering. */}
+          <Suspense fallback={null}>
+            <NavList pathname={pathname} userId={profile?.id} onNavigate={onClose} />
+          </Suspense>
         </nav>
 
-        {/* User section */}
         <div className="shrink-0 border-t border-sidebar-border p-3">
-          {/* Account name display — surfaced only when the account
-              name differs from the user's own name (see
-              `showAccountStrip`). For a default solo account the two
-              match, so we hide it to avoid duplicating the user name
-              below; for renamed or shared accounts it tells the user
-              which account they're acting in. */}
-          {showAccountStrip && account?.name ? (
-            <div className="mb-2 flex items-center gap-2 px-3 text-xs text-muted-foreground">
-              <UsersRound className="size-3.5 shrink-0" />
-              {/* `title=` exposes the full name on hover when it
-                  gets truncated (long account names + narrow
-                  sidebars). Cheap a11y win. */}
-              <span className="truncate" title={account.name}>
-                {account.name}
-              </span>
-              {accountRole ? (
-                // Always render the chip — owners used to be
-                // invisible here, which made them indistinguishable
-                // from admins at a glance. Now everyone sees their
-                // role (with a colour cue) regardless of tier.
-                (() => {
-                  const meta = ROLE_CHIP[accountRole];
-                  const Icon = meta.icon;
-                  return (
-                    <span
-                      className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${meta.className}`}
-                    >
-                      <Icon className="size-3" />
-                      {t(meta.labelKey as string)}
-                    </span>
-                  );
-                })()
-              ) : null}
-            </div>
-          ) : null}
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none data-popup-open:bg-muted/60">
+            <DropdownMenuTrigger
+              aria-label={t("accountMenu")}
+              className="flex w-full items-center gap-3 rounded-lg p-1 text-left transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
               <Avatar className="size-8 shrink-0">
                 {profile?.avatar_url ? (
                   <AvatarImage
@@ -365,7 +245,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     "U"}
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0 flex-1">
+              <div className={cn("min-w-0 flex-1", WIDE_ONLY)}>
                 <p className="truncate text-sm font-medium text-foreground">
                   {profile?.full_name ?? t("defaultUser")}
                 </p>
@@ -380,6 +260,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               sideOffset={6}
               className="min-w-56 bg-popover text-popover-foreground ring-border"
             >
+              {accountRole ? <RoleRow role={accountRole} label={t(ROLE_CHIP[accountRole].labelKey)} /> : null}
               <DropdownMenuItem
                 render={
                   <Link
@@ -395,7 +276,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               <DropdownMenuItem
                 render={
                   <Link
-                    href="/settings?tab=whatsapp"
+                    href="/settings"
                     onClick={onClose}
                     className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                   />
@@ -417,5 +298,152 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </div>
       </aside>
     </>
+  );
+}
+
+function RoleRow({ role, label }: { role: AccountRole; label: string }) {
+  const { icon: Icon, className } = ROLE_CHIP[role];
+  return (
+    <div className="px-2 py-1.5">
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
+          className,
+        )}
+      >
+        <Icon className="size-3" />
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function NavList({
+  pathname,
+  userId,
+  onNavigate,
+}: {
+  pathname: string;
+  userId?: string;
+  onNavigate?: () => void;
+}) {
+  const t = useTranslations("Sidebar");
+  const tab = useSearchParams().get("tab");
+  const totalUnread = useTotalUnread();
+
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    fetch("/api/platform/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) setIsPlatformAdmin(data?.is_platform_admin === true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  // Settings stays last.
+  const entries = isPlatformAdmin ? [...NAV.slice(0, -1), CLIENTS_ENTRY, ...NAV.slice(-1)] : NAV;
+
+  const onTemplates = pathname.startsWith("/settings") && tab === "templates";
+  const isActive = (href: string) => {
+    if (href === "/settings?tab=templates") return onTemplates;
+    if (href === "/settings") return pathname.startsWith(href) && !onTemplates;
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+  const activeGroup =
+    NAV.find((e) => e.children?.some((c) => isActive(c.href)))?.labelKey ?? null;
+
+  // The group you are in starts open; opening another closes it.
+  const [opened, setOpened] = useState<string | null>(activeGroup);
+  const [lastActive, setLastActive] = useState(activeGroup);
+  if (activeGroup !== lastActive) {
+    setLastActive(activeGroup);
+    if (activeGroup) setOpened(activeGroup);
+  }
+
+  const row =
+    "relative flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  const idle = "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground";
+
+  return (
+    <ul className="flex flex-col gap-1">
+      {entries.map((entry) => {
+        const Icon = entry.icon;
+        if (!entry.children) {
+          const active = isActive(entry.href);
+          return (
+            <li key={entry.labelKey}>
+              <Link
+                href={entry.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cn(row, active ? "bg-primary-soft text-primary" : idle)}
+              >
+                <span className="relative">
+                  <Icon className="size-5" aria-hidden />
+                  {entry.href === "/inbox" && totalUnread > 0 && (
+                    <span
+                      role="status"
+                      aria-label={t("unreadConversations", { count: totalUnread })}
+                      className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                    >
+                      {totalUnread > 99 ? "99+" : totalUnread}
+                    </span>
+                  )}
+                </span>
+                <span className={cn("truncate", WIDE_ONLY)}>{t(entry.labelKey)}</span>
+              </Link>
+            </li>
+          );
+        }
+        const expanded = opened === entry.labelKey;
+        const inside = activeGroup === entry.labelKey;
+        return (
+          <li key={entry.labelKey}>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setOpened(expanded ? null : entry.labelKey)}
+              className={cn(row, inside ? "bg-primary-soft text-primary" : idle)}
+            >
+              <Icon className="size-5 shrink-0" aria-hidden />
+              <span className={cn("flex-1 truncate", WIDE_ONLY)}>{t(entry.labelKey)}</span>
+              <ChevronDown
+                aria-hidden
+                className={cn("size-4 shrink-0", WIDE_ONLY, !expanded && "-rotate-90")}
+              />
+            </button>
+            {expanded && (
+              // Taken out of the layout while the rail is narrow, so the
+              // icons below don't sit under an invisible gap.
+              <ul className="mt-1 flex flex-col gap-0.5 lg:hidden lg:group-hover/nav:flex lg:group-has-focus-visible/nav:flex">
+                {entry.children.map((c) => {
+                  const active = isActive(c.href);
+                  return (
+                    <li key={c.href}>
+                      <Link
+                        href={c.href}
+                        onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex h-9 items-center rounded-lg pr-2 pl-10.5 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          active ? "font-medium text-primary" : idle,
+                        )}
+                      >
+                        {t(c.labelKey)}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

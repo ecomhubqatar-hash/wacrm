@@ -332,6 +332,11 @@ export interface WhatsAppConfig {
    * inbound attachments expire. Migration 039.
    */
   mirror_inbound_media?: boolean;
+  /**
+   * 'business_app' = the number is also used in the WhatsApp Business
+   * phone app, so it can't be the main number. Migration 066.
+   */
+  connection_type?: 'api' | 'business_app';
   /** The account's default number (migration 061). */
   is_default?: boolean;
   /** Optional display name for this number (migration 061). */

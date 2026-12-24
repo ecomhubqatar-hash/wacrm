@@ -2,16 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, Smartphone } from 'lucide-react';
+import { Loader2, Phone, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 /**
- * "Connect existing WhatsApp Business number" (coexistence).
+ * Connects a WhatsApp number through Meta's Embedded Signup popup.
  *
- * Opens Meta's Embedded Signup popup with the WhatsApp Business app
- * onboarding flow. The business scans a code in their phone app, keeps
+ * mode "api": a number used only through the API. The business picks or
+ * adds it in the popup and chooses a 6-digit PIN here, which registers it.
+ *
+ * mode "business_app": a number already on the WhatsApp Business app
+ * (coexistence). The business scans a code in their phone app, keeps
  * using it, and the CRM receives the same number, its contacts and up
  * to six months of chats.
  */
@@ -69,12 +74,17 @@ function isFacebookOrigin(origin: string): boolean {
 }
 
 interface Props {
+  mode: 'api' | 'business_app';
   /** Called with the new number's phone_number_id once it is saved. */
   onConnected: (phoneNumberId: string) => void | Promise<void>;
 }
 
-export function ConnectExistingNumber({ onConnected }: Props) {
-  const t = useTranslations('Settings.whatsapp.coexistence');
+export function ConnectNumber({ mode, onConnected }: Props) {
+  const apiOnly = mode === 'api';
+  const t = useTranslations(
+    apiOnly ? 'Settings.whatsapp.apiNumber' : 'Settings.whatsapp.coexistence',
+  );
+  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [cfg, setCfg] = useState<{ appId: string; configId: string } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -82,6 +92,9 @@ export function ConnectExistingNumber({ onConnected }: Props) {
   // whichever arrives first until the other one does.
   const sessionRef = useRef<{ wabaId?: string; phoneNumberId?: string; code?: string }>({});
   const finishingRef = useRef(false);
+  // Both modes can be on screen, and the popup's messages reach the whole
+  // window: only the one that opened it may act on them.
+  const openedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,32 +120,47 @@ export function ConnectExistingNumber({ onConnected }: Props) {
       const res = await fetch('/api/whatsapp/embedded-signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, waba_id: wabaId, phone_number_id: phoneNumberId }),
+        body: JSON.stringify({
+          code,
+          waba_id: wabaId,
+          phone_number_id: phoneNumberId,
+          mode,
+          ...(apiOnly ? { pin } : {}),
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
         sync_requested?: { contacts: boolean; history: boolean };
+        registered?: boolean;
+        registration_error?: string | null;
       };
       if (!res.ok) {
         toast.error(body.error || t('failed'));
         return;
       }
-      toast.success(
-        body.sync_requested?.history ? t('connectedWithHistory') : t('connected'),
-      );
+      if (apiOnly && body.registered === false) {
+        // Saved, but Meta refused the PIN. The page shows how to retry.
+        toast.error(body.registration_error || t('failed'), { duration: 12000 });
+      } else {
+        toast.success(
+          !apiOnly && body.sync_requested?.history ? t('connectedWithHistory') : t('connected'),
+        );
+      }
+      setPin('');
       await onConnected(phoneNumberId);
     } catch {
       toast.error(t('failed'));
     } finally {
       sessionRef.current = {};
       finishingRef.current = false;
+      openedRef.current = false;
       setBusy(false);
     }
-  }, [onConnected, t]);
+  }, [apiOnly, mode, onConnected, pin, t]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (!isFacebookOrigin(event.origin)) return;
+      if (!openedRef.current || !isFacebookOrigin(event.origin)) return;
       let data: {
         type?: string;
         event?: string;
@@ -148,6 +176,12 @@ export function ConnectExistingNumber({ onConnected }: Props) {
         sessionRef.current.wabaId = data.data?.waba_id;
         sessionRef.current.phoneNumberId = data.data?.phone_number_id;
         void finish();
+      } else if (data.event === 'FINISH_ONLY_WABA') {
+        // They finished without choosing a phone number.
+        sessionRef.current = {};
+        openedRef.current = false;
+        setBusy(false);
+        toast.error(t('noNumber'));
       } else if (data.event === 'CANCEL') {
         sessionRef.current = {};
         setBusy(false);
@@ -165,6 +199,7 @@ export function ConnectExistingNumber({ onConnected }: Props) {
     if (!cfg) return;
     setBusy(true);
     sessionRef.current = {};
+    openedRef.current = true;
     try {
       const fb = await loadFacebookSdk(cfg.appId);
       fb.login(
@@ -184,7 +219,7 @@ export function ConnectExistingNumber({ onConnected }: Props) {
           override_default_response_type: true,
           extras: {
             setup: {},
-            featureType: 'whatsapp_business_app_onboarding',
+            ...(apiOnly ? {} : { featureType: 'whatsapp_business_app_onboarding' }),
             sessionInfoVersion: '3',
           },
         },
@@ -205,13 +240,37 @@ export function ConnectExistingNumber({ onConnected }: Props) {
       </CardHeader>
       <CardContent className="space-y-3">
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>{t('pointKeepApp')}</li>
-          <li>{t('pointHistory')}</li>
-          <li>{t('pointPhone')}</li>
+          {(apiOnly
+            ? (['pointNewNumber', 'pointCode', 'pointCard'] as const)
+            : (['pointKeepApp', 'pointHistory', 'pointPhone'] as const)
+          ).map((key) => (
+            <li key={key}>{t(key)}</li>
+          ))}
         </ul>
-        <Button onClick={start} disabled={busy || !cfg}>
+        {apiOnly && (
+          <div className="space-y-2">
+            <Label htmlFor="api-number-pin">{t('pin')}</Label>
+            <Input
+              id="api-number-pin"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={6}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              disabled={busy}
+              aria-describedby="api-number-pin-hint"
+              className="w-32 tracking-widest"
+            />
+            <p id="api-number-pin-hint" className="text-xs text-muted-foreground">
+              {t('pinHint')}
+            </p>
+          </div>
+        )}
+        <Button onClick={start} disabled={busy || !cfg || (apiOnly && pin.length !== 6)}>
           {busy ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : apiOnly ? (
+            <Phone className="size-4" aria-hidden="true" />
           ) : (
             <Smartphone className="size-4" aria-hidden="true" />
           )}

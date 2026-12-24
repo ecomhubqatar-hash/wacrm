@@ -1,5 +1,6 @@
 import {
   Coins,
+  CreditCard,
   FileText,
   Inbox,
   KeyRound,
@@ -38,6 +39,7 @@ export const SETTINGS_SECTIONS = [
   'fields',
   'deals',
   'members',
+  'billing',
   'api',
 ] as const;
 
@@ -50,7 +52,9 @@ export interface SectionMeta {
   id: SettingsSection;
   label: string;
   icon: LucideIcon;
-  group: 'top' | 'account' | 'workspace';
+  group: 'top' | 'account' | 'channels' | 'chat' | 'workspace';
+  /** Reached from another section; the rail highlights that one instead. */
+  parent?: SettingsSection;
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
@@ -58,21 +62,23 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   profile: { id: 'profile', label: 'Your profile', icon: User, group: 'account' },
   security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
-  channels: { id: 'channels', label: 'Manage channels', icon: RadioTower, group: 'workspace' },
-  whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
-  social: { id: 'social', label: 'Facebook & Instagram', icon: MessagesSquare, group: 'workspace' },
-  templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
-  'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
-  inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'workspace' },
-  fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
+  channels: { id: 'channels', label: 'Manage channels', icon: RadioTower, group: 'channels' },
+  whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'channels', parent: 'channels' },
+  social: { id: 'social', label: 'Facebook & Instagram', icon: MessagesSquare, group: 'channels', parent: 'channels' },
+  templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'channels' },
+  'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'chat' },
+  inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'chat' },
+  fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'chat' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
+  billing: { id: 'billing', label: 'Plan & billing', icon: CreditCard, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [
-  { label: null, group: 'top' },
   { label: 'Account', group: 'account' },
+  { label: 'Channels', group: 'channels' },
+  { label: 'Chat', group: 'chat' },
   { label: 'Workspace', group: 'workspace' },
 ];
 

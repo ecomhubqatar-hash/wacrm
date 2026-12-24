@@ -1,0 +1,120 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Loader2, LockKeyhole, LogOut } from "lucide-react";
+import Link from "next/link";
+
+import type { BillingInfo } from "@/app/api/billing/route";
+import { HowToPay } from "@/components/billing/how-to-pay";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { useBilling } from "@/hooks/use-billing";
+import {
+  DUE_SOON_DAYS,
+  GRACE_DAYS,
+  addDays,
+  daysUntil,
+  formatDay,
+  formatMoney,
+  isOpen,
+} from "@/lib/platform/plan";
+
+/**
+ * Shows how to pay instead of the page while the workspace is closed, and
+ * a reminder above it when payment is due. This is only what people see:
+ * the database and the API routes do the actual locking.
+ */
+export function WorkspaceGate({ children }: { children: ReactNode }) {
+  const { info } = useBilling();
+  if (info && !isOpen(info.state)) return <ClosedScreen info={info} />;
+  return (
+    <>
+      {info && <PaymentReminder info={info} />}
+      {children}
+    </>
+  );
+}
+
+function PaymentReminder({ info }: { info: BillingInfo }) {
+  const t = useTranslations("Billing");
+  const locale = useLocale();
+  if (!info.can_manage || !info.paid_until) return null;
+  const late = info.state === "late";
+  if (!late && daysUntil(info.paid_until) > DUE_SOON_DAYS) return null;
+
+  return (
+    <Alert className="mb-4 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+      <AlertTitle>
+        {t(late ? "lateTitle" : "dueSoonTitle", { date: formatDay(info.paid_until, locale) })}
+      </AlertTitle>
+      <AlertDescription className="text-amber-900 dark:text-amber-200">
+        {t("lockWarning", {
+          date: formatDay(addDays(info.paid_until, GRACE_DAYS), locale),
+        })}{" "}
+        <Link href="/settings?tab=billing" className="font-medium underline underline-offset-2">
+          {t("seeHowToPay")}
+        </Link>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function ClosedScreen({ info }: { info: BillingInfo }) {
+  const t = useTranslations("Billing");
+  const locale = useLocale();
+  const { signOut } = useAuth();
+  const { refresh } = useBilling();
+  const [checking, setChecking] = useState(false);
+  const pending = info.state === "pending";
+
+  const check = async () => {
+    setChecking(true);
+    await refresh();
+    setChecking(false);
+  };
+
+  return (
+    <section className="mx-auto max-w-lg py-8 sm:py-16">
+      <div className="rounded-lg border border-border bg-card p-6">
+        <LockKeyhole className="size-6 text-muted-foreground" aria-hidden />
+        <h1 className="mt-4 text-lg font-semibold text-foreground">
+          {t(pending ? "pendingTitle" : "lockedTitle")}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(pending ? "pendingBody" : "lockedBody")}
+        </p>
+
+        {info.can_manage ? (
+          <div className="mt-5 border-t border-border pt-5">
+            {info.monthly_amount !== null && (
+              <p className="mb-3 text-sm text-muted-foreground">
+                {t("perMonth")}{" "}
+                <span className="font-semibold text-foreground">
+                  {formatMoney(info.monthly_amount, info.settings.currency, locale)}
+                </span>
+              </p>
+            )}
+            <HowToPay info={info} />
+          </div>
+        ) : (
+          <p className="mt-5 border-t border-border pt-5 text-sm text-foreground">
+            {t("askAdmin")}
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Button onClick={check} disabled={checking}>
+            {checking && <Loader2 className="size-4 animate-spin" />}
+            {t("checkAgain")}
+          </Button>
+          <Button variant="ghost" onClick={() => void signOut()}>
+            <LogOut className="size-4" aria-hidden />
+            {t("signOut")}
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -10,7 +10,7 @@ import {
 } from "@/lib/inbox/conversations";
 import type { Conversation, Message, Contact, ConversationStatus } from "@/types";
 import { useRealtime } from "@/hooks/use-realtime";
-import { ConversationList } from "@/components/inbox/conversation-list";
+import { ConversationList, type WaNumber } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 
 function parsePlatform(raw: string | null): "all" | "whatsapp" | "messenger" | "instagram" {
@@ -693,11 +693,11 @@ function InboxPageInner() {
   // before, unchanged.
   const hasActiveConv = !!activeConversation;
 
-  // Height = viewport minus the header (h-16); the negative margins cancel
+  // Height = viewport minus the header (h-14); the negative margins cancel
   // <main>'s padding at each breakpoint. If either drifts, the whole inbox
   // scrolls a few pixels behind its own panels.
   return (
-    <div className="-m-4 flex h-[calc(100vh-4rem)] flex-col overflow-hidden sm:-m-6 lg:-m-8">
+    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden sm:-m-6">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappConnected === false && (
@@ -725,6 +725,7 @@ function InboxPageInner() {
             conversations={conversations}
             onConversationsLoaded={handleConversationsLoaded}
             resyncToken={resyncToken}
+            numbers={waNumbers}
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
             initialPlatform={parsePlatform(searchParams.get("platform"))}
             onDeleteConversations={handleDeleteConversations}
@@ -771,7 +772,7 @@ function InboxPageInner() {
             agent hasn't collapsed it via the thread-header toggle (#258).
             Below `lg` it isn't rendered at all (`panelFits`), so the
             toggle — which is itself desktop-only — never affects it. */}
-        {contactPanelOpen && panelFits && (
+        {contactPanelOpen && panelFits && activeContact && (
           <div className="hidden lg:block">
             <ContactSidebar contact={activeContact} />
           </div>
@@ -779,15 +780,6 @@ function InboxPageInner() {
       </div>
     </div>
   );
-}
-
-/** One of the account's WhatsApp numbers, as the inbox needs it (migration 061). */
-interface WaNumber {
-  id: string;
-  label: string | null;
-  phone_number_id: string;
-  is_default: boolean;
-  status: string;
 }
 
 /**

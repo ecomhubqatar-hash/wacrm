@@ -19,19 +19,12 @@
   "Sidebar": {
     "title": "EcomHub CRM",
     "primaryNav": "Principal",
-    "dashboard": "Painel",
-    "inbox": "Caixa de entrada",
-    "notifications": "Notificações",
-    "contacts": "Contatos",
     "pipelines": "Pipelines",
     "broadcasts": "Disparos",
     "automations": "Automações",
-    "flows": "Fluxos",
     "aiAgents": "Agentes de IA",
     "settings": "Configurações",
-    "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversa não lida} other {conversas não lidas}}",
-    "unreadNotifications": "{count} {count, plural, =1 {notificação não lida} other {notificações não lidas}}",
     "roleOwner": "Proprietário",
     "roleAdmin": "Administrador",
     "roleAgent": "Agente",
@@ -42,17 +35,19 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "clients": "Clientes"
+    "home": "Início",
+    "chats": "Conversas",
+    "campaigns": "Campanhas",
+    "customers": "Clientes",
+    "templates": "Modelos",
+    "automate": "Automatizar",
+    "botStudio": "Estúdio de bots",
+    "accountMenu": "Menu da conta",
+    "deals": "Negócios",
+    "clients": "Assinantes"
   },
   "Header": {
-    "dashboard": "Painel",
-    "inbox": "Caixa de entrada",
     "notifications": "Notificações",
-    "contacts": "Contatos",
-    "pipelines": "Pipelines",
-    "broadcasts": "Disparos",
-    "automations": "Automações",
-    "settings": "Configurações",
     "openMenu": "Abrir menu",
     "openAccountMenu": "Abrir menu da conta",
     "defaultUser": "Usuário",
@@ -60,7 +55,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "clients": "Clientes"
+    "brand": "EcomHub CRM",
+    "notificationsUnread": "Notificações, {count} não lidas"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -335,7 +331,9 @@
         "unavailable": "Execute a atualização do banco de dados do Facebook e Instagram para ver isto.",
         "received": "{count} recebidas",
         "detail": "{conversations} conversas ativas · {unread} não lidas"
-      }
+      },
+      "showMore": "Ver mais relatórios",
+      "showLess": "Ver menos relatórios"
     }
   },
   "Inbox": {
@@ -346,14 +344,6 @@
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversas...",
-      "filterAll": "Todas",
-      "filterUnread": "Não lidas",
-      "filterWaiting": "Aguardando resposta",
-      "filterUnassigned": "Sem responsável",
-      "filterExpiring": "Janela fechando",
-      "filterOpen": "Abertas",
-      "filterPending": "Pendentes",
-      "filterClosed": "Fechadas",
       "tags": "Tags",
       "company": "Empresa",
       "allCompanies": "Todas as empresas",
@@ -361,13 +351,46 @@
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "unknown": "Desconhecido",
-      "platformAll": "Todas as plataformas",
-      "selectChats": "Selecionar",
+      "selectChats": "Selecionar conversas",
       "selectAllChats": "Selecionar todas as conversas",
       "chatsSelected": "{count, plural, =0 {Nenhuma selecionada} one {# selecionada} other {# selecionadas}}",
       "deleteChats": "Excluir",
       "cancelSelect": "Cancelar",
-      "deleteChatsConfirm": "{count, plural, one {Excluir esta conversa} other {Excluir estas # conversas}} do CRM, com todas as mensagens? Não é possível desfazer. Os contatos continuam em Contatos e o WhatsApp do cliente não é afetado."
+      "deleteChatsConfirm": "{count, plural, one {Excluir esta conversa} other {Excluir estas # conversas}} do CRM, com todas as mensagens? Não é possível desfazer. Os contatos continuam em Contatos e o WhatsApp do cliente não é afetado.",
+      "inboxTitle": "Caixa de entrada",
+      "filters": "Filtros",
+      "showFilters": "Mostrar filtros",
+      "hideFilters": "Ocultar filtros",
+      "sort": "Ordenar",
+      "sortNewest": "Mais recentes primeiro",
+      "sortOldest": "Mais antigos primeiro",
+      "moreOptions": "Mais opções",
+      "teamMember": "Membro da equipe",
+      "anyMember": "Qualquer membro",
+      "anyTag": "Qualquer etiqueta",
+      "channel": "Canal",
+      "anyChannel": "Todos os canais",
+      "dateRange": "Última mensagem",
+      "dates": {
+        "all": "Qualquer data",
+        "today": "Hoje",
+        "7d": "Últimos 7 dias",
+        "30d": "Últimos 30 dias"
+      },
+      "scope": {
+        "all": "Todas as conversas",
+        "mine": "Minhas conversas",
+        "unassigned": "Não atribuídas"
+      },
+      "status": {
+        "all": "Todas",
+        "open": "Abertas",
+        "unread": "Não lidas",
+        "waiting": "Aguardando resposta",
+        "expiring": "Prazo terminando",
+        "pending": "Pendentes",
+        "closed": "Fechadas"
+      }
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -391,8 +414,8 @@
       "me": " (eu)",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "sendTemplateHint": "Envie um modelo para iniciar a conversa",
-      "selectConversation": "Selecione uma conversa",
-      "selectConversationHint": "Escolha uma conversa à esquerda para começar a enviar mensagens",
+      "selectConversation": "Nenhuma conversa aberta",
+      "selectConversationHint": "Escolha uma conversa da lista para ler, responder e ver com quem você está falando.",
       "today": "Hoje",
       "yesterday": "Ontem",
       "customer": "Cliente",
@@ -416,17 +439,15 @@
       "noCustomerMessages": "Nenhuma mensagem do cliente"
     },
     "composer": {
-      "draftHint": "Toque em ✨ para redigir uma resposta com IA — você pode editá-la antes de enviar",
       "sessionExpiredHint": "A sessão de 24 horas expirou. Use um modelo para retomar o contato.",
       "templates": "Modelos",
       "readOnlyPlaceholder": "Somente leitura — visualizadores podem navegar, mas não responder",
       "sessionExpiredPlaceholder": "Sessão expirada - use um modelo",
-      "typeMessagePlaceholder": "Digite uma mensagem... (Shift+Enter para nova linha)",
+      "typeMessagePlaceholder": "Digite uma mensagem",
       "readOnlyTitle": "Somente leitura — sua função não pode enviar mensagens",
       "recording": "Gravando… {current} / {max}",
       "cancel": "Cancelar",
       "stopAndAttach": "Parar e anexar",
-      "attachMedia": "Anexar mídia",
       "photo": "Foto",
       "video": "Vídeo",
       "document": "Documento",
@@ -442,7 +463,7 @@
       "draftWithAI": "Redigir uma resposta com IA",
       "addCaption": "Adicionar uma legenda…",
       "removeAttachment": "Remover anexo",
-      "moreActions": "Mais",
+      "moreActions": "Anexar, modelos e mais",
       "interactiveMessage": "Mensagem interativa",
       "quickReplies": "Respostas rápidas",
       "quickRepliesEmpty": "Nenhuma resposta rápida ainda. Adicione algumas em Configurações → Respostas rápidas.",
@@ -563,13 +584,13 @@
   },
   "Contacts": {
     "page": {
-      "title": "Contatos",
-      "subtitle": "Gerencie sua lista de contatos. {count, plural, =1 {# contato no total.} other {# contatos no total.}}",
-      "subtitleZero": "Gerencie sua lista de contatos.",
+      "title": "Clientes",
+      "subtitle": "{count, plural, one {# cliente} other {# clientes}}",
+      "subtitleZero": "Adicione e organize seus clientes.",
       "customFieldsBtn": "Campos personalizados",
       "selectAllOnPage": "Selecionar todos os contatos desta página",
       "importBtn": "Importar",
-      "addContactBtn": "Adicionar contato",
+      "addContactBtn": "Adicionar cliente",
       "searchPlaceholder": "Buscar por nome, telefone ou e-mail...",
       "filterByTags": "Filtrar por tags",
       "clearAll": "Limpar tudo",
@@ -607,7 +628,10 @@
       "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
-      "selectContact": "Selecionar {name}"
+      "selectContact": "Selecionar {name}",
+      "groupsTitle": "Grupos de clientes",
+      "allCustomers": "Todos os clientes",
+      "groupsHint": "Marque seus clientes com etiquetas e cada uma aparecerá aqui como grupo."
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -1379,10 +1403,9 @@
   },
   "Flows": {
     "list": {
-      "title": "Fluxos",
-      "beta": "Beta",
-      "description": "Crie conversas de WhatsApp com ramificações e botões. Útil para menus, perguntas frequentes e triagem antes de um atendente assumir.",
-      "newFlow": "Novo fluxo",
+      "title": "Estúdio de bots",
+      "description": "Crie bots que dão boas-vindas, respondem dúvidas comuns e passam a conversa para sua equipe.",
+      "newFlow": "Criar bot",
       "statusDraft": "Rascunho",
       "statusActive": "Ativo",
       "statusArchived": "Arquivado",
@@ -1424,7 +1447,11 @@
       "copy": "Copiar",
       "copyName": "{name} (cópia)",
       "copied": "Cópia criada: {name}",
-      "copyError": "Não foi possível copiar o bot."
+      "copyError": "Não foi possível copiar o bot.",
+      "searchPlaceholder": "Buscar bots",
+      "filterAll": "Todos os bots",
+      "noMatch": "Nenhum bot encontrado.",
+      "moreFor": "Mais opções para {name}"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -1726,7 +1753,14 @@
         "saveFromReplyHelp": "Esquerda: onde o valor está na resposta, como data.status. Direita: o nome para usar depois, como {{vars.status}}.",
         "whenItWorks": "Quando funcionar, ir para",
         "whenItFails": "Quando falhar, ir para"
-      }
+      },
+      "paletteLabel": "Blocos do bot",
+      "palette": {
+        "triggers": "Gatilhos",
+        "actions": "Ações"
+      },
+      "paletteSearch": "Buscar gatilhos e ações",
+      "paletteEmpty": "Nada encontrado."
     },
     "validation": {
       "noIssues": "Nenhum problema. Pronto para ativar.",
@@ -2169,9 +2203,26 @@
         "connected": "Número conectado.",
         "connectedWithHistory": "Número conectado. Seus contatos e conversas estão sendo copiados; isso pode levar um tempo.",
         "failed": "Não foi possível conectar o número. Tente novamente.",
-        "sdkFailed": "Não foi possível abrir a janela da Meta. Permita pop-ups para este site e tente novamente."
+        "sdkFailed": "Não foi possível abrir a janela da Meta. Permita pop-ups para este site e tente novamente.",
+        "noNumber": "Você terminou sem escolher um número de telefone. Tente novamente."
       },
-      "numberLimitReached": "Você está usando {limit, plural, one {o único número} other {todos os # números}} de WhatsApp do seu plano. Fale conosco para adicionar outro."
+      "numberLimitReached": "Você está usando {limit, plural, one {o único número} other {todos os # números}} de WhatsApp do seu plano.",
+      "getMoreNumbers": "Obter mais números",
+      "apiNumber": {
+        "title": "Conectar um número de API",
+        "description": "Um número usado apenas no CRM. Seu número principal deve ser deste tipo.",
+        "pointNewNumber": "Use um número que não esteja ativo no WhatsApp. Se estiver, exclua antes essa conta do WhatsApp no celular.",
+        "pointCode": "A Meta envia um código ao número por SMS ou ligação.",
+        "pointCard": "A Meta cobra diretamente de você pelas mensagens pagas.",
+        "pin": "Escolha um PIN de 6 dígitos",
+        "pinHint": "Guarde-o bem. Você vai precisar dele se mudar este número de lugar. Se o número já tiver um PIN, informe esse.",
+        "button": "Conectar número de API",
+        "connecting": "Conectando…",
+        "connected": "Número conectado.",
+        "noNumber": "Você terminou sem escolher um número de telefone. Tente novamente.",
+        "failed": "Não foi possível conectar o número. Tente novamente.",
+        "sdkFailed": "Não foi possível abrir a janela da Meta. Permita pop-ups neste site e tente novamente."
+      }
     },
     "sections": {
       "overview": "Visão geral",
@@ -2187,11 +2238,14 @@
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
       "api": "Chaves de API",
-      "channels": "Gerenciar canais"
+      "channels": "Gerenciar canais",
+      "billing": "Plano e cobrança"
     },
     "groups": {
       "account": "Conta",
-      "workspace": "Espaço de trabalho"
+      "workspace": "Espaço de trabalho",
+      "channels": "Canais",
+      "chat": "Conversas"
     },
     "profile": {
       "title": "Seu perfil",
@@ -2471,7 +2525,8 @@
       "textPlaceholder": "O texto da mensagem a inserir",
       "cancel": "Cancelar",
       "save": "Salvar"
-    }
+    },
+    "searchSettings": "Buscar configurações"
   },
   "SignupPage": {
     "passwordsMismatch": "As senhas não coincidem",
@@ -2823,7 +2878,8 @@
         "admin": "Administrador",
         "agent": "Agente",
         "viewer": "Visualizador"
-      }
+      },
+      "workspaceLocked": "Este espaço está fechado até o pagamento do plano."
     },
     "rateLimitExceeded": "Limite de requisições excedido",
     "send": {
@@ -3175,7 +3231,8 @@
       "wabaCheckFailed": "Falha na verificação da inscrição do WABA: {message}",
       "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente.",
       "numberAlreadyAdded": "Este número já foi adicionado ao seu espaço de trabalho.",
-      "numberLimitReached": "Você está usando {limit, plural, one {o único número} other {todos os # números}} de WhatsApp do seu plano. Fale conosco para adicionar outro."
+      "numberLimitReached": "Você está usando {limit, plural, one {o único número} other {todos os # números}} de WhatsApp do seu plano. Fale conosco para adicionar outro.",
+      "mainMustBeApi": "O número principal deve ser um número de API."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",
@@ -3234,13 +3291,21 @@
     "embeddedSignup": {
       "notConfigured": "Conectar um número existente não está configurado neste servidor.",
       "missingData": "A Meta não enviou todos os dados necessários. Tente novamente.",
-      "exchangeFailed": "A Meta não aceitou o login. Tente novamente."
+      "exchangeFailed": "A Meta não aceitou o login. Tente novamente.",
+      "apiNumberFirst": "Conecte primeiro seu número principal de API. Depois você pode adicionar um do app WhatsApp Business."
     },
     "platform": {
       "loadFailed": "Não foi possível carregar os clientes",
       "saveFailed": "Não foi possível salvar a alteração",
       "invalidNumber": "Digite um número inteiro de 0 a 1000.",
-      "clientNotFound": "Este cliente não existe mais."
+      "clientNotFound": "Este cliente não existe mais.",
+      "invalidSettings": "Confira os preços, a moeda de 3 letras e o número do WhatsApp.",
+      "invalidPayment": "Informe um valor e de 1 a 36 meses.",
+      "invalidPlan": "Escolha um status e uma data válidos.",
+      "ownWorkspace": "Você não pode bloquear seu próprio espaço."
+    },
+    "billing": {
+      "loadFailed": "Não foi possível carregar seu plano"
     }
   },
   "AuthShell": {
@@ -3329,9 +3394,6 @@
     "everyone": "Todos",
     "memberCount": "{count, plural, =1 {1 pessoa} other {# pessoas}}",
     "unknownMember": "Ex-membro",
-    "addHint": "Para adicionar ou remover um canal, vá para",
-    "addWhatsapp": "WhatsApp",
-    "addSocial": "Facebook e Instagram",
     "tabDetails": "Detalhes",
     "tabProfile": "Perfil comercial",
     "tabTeam": "Acesso da equipe",
@@ -3400,16 +3462,21 @@
       "RESTAURANT": "Restaurante",
       "RETAIL": "Compras e varejo",
       "TRAVEL": "Viagens e transporte"
-    }
+    },
+    "newChannel": "Novo canal",
+    "newChannelDesc": "Escolha o que deseja conectar.",
+    "add_whatsapp": "Conecte um número do WhatsApp",
+    "add_messenger": "Conecte sua página do Facebook",
+    "add_instagram": "Conecte sua conta comercial do Instagram",
+    "numbersUsed": "{used} de {limit} números usados"
   },
   "Clients": {
-    "description": "Todos que usam seu CRM e quantos números de WhatsApp cada cliente pode conectar.",
+    "description": "Todos que usam seu CRM, quanto pagam e quantos números do WhatsApp podem conectar.",
     "loading": "Carregando clientes",
     "loadFailed": "Não foi possível carregar os clientes.",
     "retry": "Tentar novamente",
     "totalClients": "Clientes",
     "totalNumbers": "Números conectados",
-    "totalFree": "Números extras grátis",
     "search": "Buscar por nome ou e-mail",
     "client": "Cliente",
     "joined": "Entrada",
@@ -3418,8 +3485,6 @@
     "usedOfLimit": "{used} de {limit}",
     "paidExtra": "Extra pago",
     "freeExtra": "Extra grátis",
-    "change": "Alterar",
-    "changeFor": "Alterar os números de {name}",
     "noMatch": "Nenhum cliente encontrado.",
     "dialogDescription": "Escolha quantos números extras de WhatsApp este cliente pode conectar.",
     "freeHint": "Dados por você, sem pagamento.",
@@ -3431,6 +3496,91 @@
     "cancel": "Cancelar",
     "save": "Salvar",
     "saved": "Salvo para {name}",
-    "saveFailed": "Não foi possível salvar a alteração"
+    "saveFailed": "Não foi possível salvar a alteração",
+    "title": "Assinantes",
+    "prices": "Preços e pagamento",
+    "noPrices": "Você ainda não definiu seus preços. Até lá, os clientes veem “Consulte-nos”.",
+    "totalPending": "Aguardando pagamento",
+    "totalLate": "Pagamento atrasado",
+    "status": "Status",
+    "perMonth": "Por mês",
+    "you": "Você",
+    "state_pending": "Aguardando pagamento",
+    "state_active": "Aberto",
+    "state_late": "Pagamento atrasado",
+    "state_locked": "Bloqueado",
+    "until": "Até {date}",
+    "noEndDate": "Sem data de término",
+    "freeCount": "{count} grátis",
+    "paidCount": "{count} pagos",
+    "asksFor": "{count, plural, one {Pede mais # número} other {Pede mais # números}}",
+    "recordPayment": "Registrar pagamento",
+    "moreFor": "Mais opções para {name}",
+    "changeNumbers": "Mudar números do WhatsApp",
+    "changeAccess": "Abrir, teste ou bloquear",
+    "paymentTitle": "Pagamento de {name}",
+    "paymentDescription": "Para dinheiro que você já recebeu. O cliente é aberto na hora.",
+    "paymentSaved": "Pagamento salvo. {name} está aberto.",
+    "months": "Meses pagos",
+    "amount": "Valor em {currency}",
+    "method": "Como pagou",
+    "method_bank_transfer": "Transferência bancária",
+    "method_cash": "Dinheiro",
+    "method_other": "Outro",
+    "billHint": "{count, plural, =0 {O plano custa {amount} por mês.} one {O plano com # número extra pago custa {amount} por mês.} other {O plano com # números extras pagos custa {amount} por mês.}}",
+    "accessTitle": "Acesso de {name}",
+    "accessDescription": "Use para acesso grátis, um teste ou para fechar um cliente.",
+    "access_until": "Aberto até uma data",
+    "access_until_hint": "Bom para um teste. Depois, o cliente tem mais 7 dias para pagar antes do bloqueio.",
+    "access_open": "Aberto sem data de término",
+    "access_open_hint": "Grátis até você mudar.",
+    "access_locked": "Bloqueado",
+    "access_locked_hint": "Ninguém da equipe pode usar o CRM. Os dados são mantidos e as novas mensagens continuam sendo salvas.",
+    "endDate": "Último dia",
+    "pricesDescription": "Os clientes veem isto na página de cobrança.",
+    "pricesSaved": "Preços salvos",
+    "monthlyPrice": "Plano por mês",
+    "extraPrice": "Cada número extra",
+    "currency": "Moeda",
+    "contactWhatsapp": "Seu WhatsApp para clientes",
+    "paymentInstructions": "Como pagar",
+    "instructionsPlaceholder": "Por exemplo, seu banco e IBAN"
+  },
+  "Billing": {
+    "title": "Plano e cobrança",
+    "description": "Quanto você paga e quantos números do WhatsApp pode conectar.",
+    "unavailable": "Os dados do plano não estão disponíveis agora.",
+    "perMonth": "Pagamento mensal",
+    "priceNotSet": "Consulte-nos",
+    "paidUntil": "Aberto até",
+    "noEndDate": "Sem data de término",
+    "numbers": "Números do WhatsApp",
+    "numbersUsed": "{used} de {limit} em uso",
+    "howToPay": "Como pagar",
+    "askHowToPay": "Fale conosco para combinar o pagamento.",
+    "messageUs": "Fale conosco no WhatsApp",
+    "whatsappMessage": "Olá, quero pagar meu plano do CRM. Espaço: {name}",
+    "moreNumbers": "Mais números do WhatsApp",
+    "moreNumbersDesc": "Peça números extras e entraremos em contato.",
+    "moreNumbersPrice": "Cada número extra custa {price} por mês.",
+    "howMany": "Quantos a mais?",
+    "request": "Solicitar",
+    "requested": "{count, plural, one {Você pediu mais # número.} other {Você pediu mais # números.}} Entraremos em contato.",
+    "cancelRequest": "Cancelar pedido",
+    "requestSent": "Pedido enviado",
+    "requestCancelled": "Pedido cancelado",
+    "requestFailed": "Não foi possível enviar o pedido",
+    "adminsOnly": "Peça a um administrador do seu espaço para solicitar mais números.",
+    "dueSoonTitle": "Seu plano termina em {date}",
+    "lateTitle": "Seu pagamento venceu em {date}",
+    "lockWarning": "Sem pagamento, o CRM fecha após {date}. Seus dados são mantidos.",
+    "seeHowToPay": "Ver como pagar",
+    "pendingTitle": "Sua conta está pronta",
+    "pendingBody": "Ela abre assim que o primeiro pagamento for recebido.",
+    "lockedTitle": "Seu CRM está fechado",
+    "lockedBody": "Suas conversas, contatos e configurações estão seguros. Eles voltam assim que o plano for pago.",
+    "askAdmin": "Peça ao proprietário do seu espaço para pagar o plano.",
+    "checkAgain": "Já paguei, verificar de novo",
+    "signOut": "Sair"
   }
 }

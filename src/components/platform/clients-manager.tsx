@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, Minus, Plus, Search } from "lucide-react";
+import { Ellipsis, Loader2, Minus, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import type { PlatformClient } from "@/app/api/platform/clients/route";
+import { AccessDialog, PaymentDialog, PricesDialog } from "@/components/platform/billing-dialogs";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +16,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -26,6 +33,24 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { MAX_EXTRA_NUMBERS } from "@/lib/platform/number-limit";
+import {
+  formatDay,
+  formatMoney,
+  monthlyAmount,
+  planState,
+  type PlanState,
+  type PlatformSettings,
+} from "@/lib/platform/plan";
+import { cn } from "@/lib/utils";
+
+const STATE_STYLE: Record<PlanState, string> = {
+  pending: "bg-sky-500",
+  active: "bg-emerald-500",
+  late: "bg-amber-500",
+  locked: "bg-red-500",
+};
+
+type OpenDialog = { kind: "numbers" | "payment" | "access"; client: PlatformClient };
 
 export function ClientsManager() {
   const t = useTranslations("Clients");
@@ -33,13 +58,19 @@ export function ClientsManager() {
   const [clients, setClients] = useState<PlatformClient[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<PlatformClient | null>(null);
+  const [settings, setSettings] = useState<PlatformSettings | null>(null);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const [editingPrices, setEditingPrices] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/platform/clients");
-      if (!res.ok) throw new Error(String(res.status));
-      setClients((await res.json()).clients);
+      const [list, prices] = await Promise.all([
+        fetch("/api/platform/clients"),
+        fetch("/api/platform/settings"),
+      ]);
+      if (!list.ok || !prices.ok) throw new Error();
+      setClients((await list.json()).clients);
+      setSettings(await prices.json());
       setFailed(false);
     } catch {
       setFailed(true);
@@ -71,7 +102,7 @@ export function ClientsManager() {
     );
   }
 
-  if (!clients) {
+  if (!clients || !settings) {
     return (
       <div className="flex justify-center p-12">
         <Loader2
@@ -82,25 +113,44 @@ export function ClientsManager() {
     );
   }
 
+  const count = (state: PlanState) =>
+    clients.filter((c) => planState(c) === state).length;
   const totals = [
     { label: t("totalClients"), value: clients.length },
+    { label: t("totalPending"), value: count("pending") },
+    { label: t("totalLate"), value: count("late") },
     {
       label: t("totalNumbers"),
       value: clients.reduce((sum, c) => sum + c.numbers_used, 0),
     },
-    {
-      label: t("totalFree"),
-      value: clients.reduce((sum, c) => sum + c.free_extra_numbers, 0),
-    },
   ];
+
+  const applyChanges = (id: string, changes: Partial<PlatformClient>) => {
+    setClients(
+      (list) => list?.map((c) => (c.id === id ? { ...c, ...changes } : c)) ?? null,
+    );
+    setDialog(null);
+  };
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">{t("description")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        <Button variant="outline" onClick={() => setEditingPrices(true)}>
+          {t("prices")}
+        </Button>
+      </div>
 
-      <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-card">
+      {settings.monthly_price === null && (
+        <p className="text-sm text-muted-foreground">{t("noPrices")}</p>
+      )}
+
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
         {totals.map((item) => (
-          <div key={item.label} className="px-4 py-3">
+          <div key={item.label} className="bg-card px-4 py-3">
             <dt className="text-xs text-muted-foreground">{item.label}</dt>
             <dd className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
               {item.value}
@@ -128,55 +178,118 @@ export function ClientsManager() {
           <TableHeader>
             <TableRow>
               <TableHead>{t("client")}</TableHead>
-              <TableHead>{t("joined")}</TableHead>
+              <TableHead>{t("status")}</TableHead>
+              <TableHead>{t("numbers")}</TableHead>
+              <TableHead className="text-right">{t("perMonth")}</TableHead>
               <TableHead className="text-right">{t("team")}</TableHead>
-              <TableHead className="text-right">{t("numbers")}</TableHead>
-              <TableHead className="text-right">{t("paidExtra")}</TableHead>
-              <TableHead className="text-right">{t("freeExtra")}</TableHead>
+              <TableHead>{t("joined")}</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visible.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell>
-                  <p className="font-medium text-foreground">{c.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.owner_email}
-                  </p>
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {new Date(c.created_at).toLocaleDateString(locale, {
-                    dateStyle: "medium",
-                  })}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {c.members}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-right tabular-nums">
-                  {t("usedOfLimit", {
-                    used: c.numbers_used,
-                    limit: c.number_limit,
-                  })}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {c.paid_extra_numbers}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {c.free_extra_numbers}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditing(c)}
-                    aria-label={t("changeFor", { name: c.name })}
-                  >
-                    {t("change")}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {visible.map((c) => {
+              const state = planState(c);
+              const amount = monthlyAmount(settings, c.paid_extra_numbers);
+              const extras = [
+                c.free_extra_numbers > 0 && t("freeCount", { count: c.free_extra_numbers }),
+                c.paid_extra_numbers > 0 && t("paidCount", { count: c.paid_extra_numbers }),
+              ].filter(Boolean);
+              return (
+                <TableRow key={c.id}>
+                  <TableCell>
+                    <p className="font-medium text-foreground">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {c.is_own ? t("you") : c.owner_email}
+                    </p>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <p className="flex items-center gap-2 text-foreground">
+                      <span
+                        className={cn("size-2 rounded-full", STATE_STYLE[state])}
+                        aria-hidden="true"
+                      />
+                      {t(`state_${state}`)}
+                    </p>
+                    {state !== "pending" && (
+                      <p className="text-xs text-muted-foreground">
+                        {c.paid_until
+                          ? t("until", { date: formatDay(c.paid_until, locale) })
+                          : state === "active" && t("noEndDate")}
+                      </p>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <p className="tabular-nums text-foreground">
+                      {t("usedOfLimit", { used: c.numbers_used, limit: c.number_limit })}
+                    </p>
+                    {extras.length > 0 && (
+                      <p className="text-xs text-muted-foreground">{extras.join(", ")}</p>
+                    )}
+                    {c.requested_extra_numbers > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "numbers", client: c })}
+                        className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        {t("asksFor", { count: c.requested_extra_numbers })}
+                      </button>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right tabular-nums">
+                    {/* Open with no end date means they aren't billed. */}
+                    {c.is_own || amount === null || (state === "active" && !c.paid_until)
+                      ? "\u2013"
+                      : formatMoney(amount, settings.currency, locale)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{c.members}</TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {new Date(c.created_at).toLocaleDateString(locale, {
+                      dateStyle: "medium",
+                    })}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      {!c.is_own && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDialog({ kind: "payment", client: c })}
+                        >
+                          {t("recordPayment")}
+                        </Button>
+                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t("moreFor", { name: c.name })}
+                            />
+                          }
+                        >
+                          <Ellipsis className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-48">
+                          <DropdownMenuItem
+                            onClick={() => setDialog({ kind: "numbers", client: c })}
+                          >
+                            {t("changeNumbers")}
+                          </DropdownMenuItem>
+                          {!c.is_own && (
+                            <DropdownMenuItem
+                              onClick={() => setDialog({ kind: "access", client: c })}
+                            >
+                              {t("changeAccess")}
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
             {visible.length === 0 && (
               <TableRow>
                 <TableCell
@@ -191,19 +304,35 @@ export function ClientsManager() {
         </Table>
       </div>
 
-      {editing && (
+      {dialog?.kind === "numbers" && (
         <EditNumbersDialog
-          key={editing.id}
-          client={editing}
-          onClose={() => setEditing(null)}
-          onSaved={(changes) => {
-            setClients(
-              (list) =>
-                list?.map((c) =>
-                  c.id === editing.id ? { ...c, ...changes } : c,
-                ) ?? null,
-            );
-            setEditing(null);
+          client={dialog.client}
+          onClose={() => setDialog(null)}
+          onSaved={(changes) => applyChanges(dialog.client.id, changes)}
+        />
+      )}
+      {dialog?.kind === "payment" && (
+        <PaymentDialog
+          client={dialog.client}
+          settings={settings}
+          onClose={() => setDialog(null)}
+          onSaved={(changes) => applyChanges(dialog.client.id, changes)}
+        />
+      )}
+      {dialog?.kind === "access" && (
+        <AccessDialog
+          client={dialog.client}
+          onClose={() => setDialog(null)}
+          onSaved={(changes) => applyChanges(dialog.client.id, changes)}
+        />
+      )}
+      {editingPrices && (
+        <PricesDialog
+          settings={settings}
+          onClose={() => setEditingPrices(false)}
+          onSaved={(next) => {
+            setSettings(next);
+            setEditingPrices(false);
           }}
         />
       )}
@@ -255,6 +384,11 @@ function EditNumbersDialog({
           <DialogDescription>{t("dialogDescription")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          {client.requested_extra_numbers > 0 && (
+            <p className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground">
+              {t("asksFor", { count: client.requested_extra_numbers })}
+            </p>
+          )}
           <Stepper
             id="free-extra"
             label={t("freeExtra")}

@@ -10,9 +10,10 @@ import {
   Pencil,
   Loader2,
   MessageSquare,
-  PlayCircle,
-  PauseCircle,
-  Archive,
+  MoreVertical,
+  Repeat,
+  Search,
+  Zap,
   HelpCircle,
   UserPlus,
   FileText,
@@ -22,7 +23,7 @@ import {
   Bot,
 } from "lucide-react";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCan } from "@/hooks/use-can";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -35,6 +36,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -70,7 +78,7 @@ const STATUS_LABELS = (t: ReturnType<typeof useTranslations>): Record<FlowRow["s
 
 const STATUS_COLORS: Record<FlowRow["status"], string> = {
   draft: "border-border bg-muted text-muted-foreground",
-  active: "border-emerald-600/40 bg-emerald-500/10 text-emerald-300",
+  active: "border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   archived: "border-border bg-muted/50 text-muted-foreground",
 };
 
@@ -102,6 +110,14 @@ export default function FlowsPage() {
   const [loading, setLoading] = useState(() => !recallView("flows"));
   const [loadFailed, setLoadFailed] = useState(false);
   useRememberView("flows", loading || loadFailed ? undefined : flows);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft">("all");
+  const q = query.trim().toLowerCase();
+  const visible = flows.filter(
+    (f) =>
+      (statusFilter === "all" || f.status === statusFilter) &&
+      (!q || f.name.toLowerCase().includes(q)),
+  );
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -287,14 +303,11 @@ export default function FlowsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold text-foreground">{t("title")}</h1>
-            <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
-              {t("beta")}
-            </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("description")}
@@ -317,8 +330,44 @@ export default function FlowsPage() {
           t={t}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {flows.map((flow) => (
+        <>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchPlaceholder")}
+              className="h-10 bg-card pl-9"
+            />
+          </div>
+          <div className="flex gap-1">
+            {(["all", "active", "draft"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={statusFilter === s}
+                onClick={() => setStatusFilter(s)}
+                className={cn(
+                  "h-9 rounded-lg px-3 text-sm transition-colors",
+                  statusFilter === s
+                    ? "bg-primary-soft font-medium text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {s === "all" ? t("filterAll") : STATUS_LABELS(t)[s]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+          {visible.length === 0 && (
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+              {t("noMatch")}
+            </p>
+          )}
+          {visible.map((flow) => (
             <FlowCard
               key={flow.id}
               flow={flow}
@@ -332,6 +381,7 @@ export default function FlowsPage() {
             />
           ))}
         </div>
+        </>
       )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -467,81 +517,80 @@ function FlowCard({
   canEdit: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
-  const triggerSummary = describeTrigger(flow, t);
-  const StatusIcon =
-    flow.status === "active"
-      ? PlayCircle
-      : flow.status === "archived"
-        ? Archive
-        : PauseCircle;
+  const locale = useLocale();
   return (
-    <div className="flex flex-col rounded-lg border border-border bg-card p-4 transition-colors hover:border-border">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Workflow className="h-4 w-4 shrink-0 text-primary" />
-          <h3 className="truncate text-sm font-semibold text-foreground">
-            {flow.name}
-          </h3>
-        </div>
-        <Badge
-          variant="outline"
-          className={cn(
-            "shrink-0 gap-1 text-[10px]",
-            STATUS_COLORS[flow.status],
-          )}
-        >
-          <StatusIcon className="h-3 w-3" />
-          {STATUS_LABELS(t)[flow.status]}
-        </Badge>
-      </div>
-
-      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
-        {flow.description || triggerSummary}
-      </p>
-
-      <div className="mt-4 flex items-center gap-3 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <MessageSquare className="h-3 w-3" />
-          {t("runCount", { count: flow.execution_count })}
+    <div className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40">
+      <button
+        type="button"
+        onClick={onEdit}
+        className="min-w-0 flex-1 rounded text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <span className="flex items-center gap-2.5">
+          <span className="truncate text-[15px] font-medium text-foreground">{flow.name}</span>
+          <Badge
+            variant="outline"
+            className={cn("shrink-0 gap-1.5 text-xs", STATUS_COLORS[flow.status])}
+          >
+            <span className="size-1.5 rounded-full bg-current" aria-hidden />
+            {STATUS_LABELS(t)[flow.status]}
+          </Badge>
         </span>
-        {flow.status !== "archived" && (
-          <label className="ml-auto inline-flex items-center gap-2 text-xs text-foreground">
-            {flow.status === "active" ? t("on") : t("off")}
-            <Switch
-              checked={flow.status === "active"}
-              disabled={!canEdit}
-              onCheckedChange={(v) => onToggle(!!v)}
-              aria-label={t("onOffLabel", { name: flow.name })}
-            />
-          </label>
-        )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-1 border-t border-border pt-3">
-        <Button variant="ghost" size="sm" onClick={onLogs}>
-          <History className="h-3.5 w-3.5" />
-          {t("logs")}
-        </Button>
-        {canEdit && (
-          <Button variant="ghost" size="sm" onClick={onCopy}>
-            <Copy className="h-3.5 w-3.5" />
-            {t("copy")}
-          </Button>
-        )}
-        <Button variant="ghost" size="sm" onClick={onEdit}>
-          <Pencil className="h-3.5 w-3.5" />
-          {t("edit")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onDelete}
-          className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Zap className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{describeTrigger(flow, t)}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Repeat className="size-3.5" aria-hidden />
+            {t("runCount", { count: flow.execution_count })}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="size-3.5" aria-hidden />
+            {new Date(flow.updated_at).toLocaleDateString(locale, {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })}
+          </span>
+        </span>
+      </button>
+      {flow.status !== "archived" && (
+        <Switch
+          checked={flow.status === "active"}
+          disabled={!canEdit}
+          onCheckedChange={(v) => onToggle(!!v)}
+          aria-label={t("onOffLabel", { name: flow.name })}
+        />
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={t("moreFor", { name: flow.name })}
+          className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <Trash2 className="h-3.5 w-3.5" />
-          {t("delete")}
-        </Button>
-      </div>
+          <MoreVertical className="size-4.5" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem onClick={onEdit}>
+            <Pencil className="size-4" />
+            {t("edit")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onLogs}>
+            <History className="size-4" />
+            {t("logs")}
+          </DropdownMenuItem>
+          {canEdit && (
+            <DropdownMenuItem onClick={onCopy}>
+              <Copy className="size-4" />
+              {t("copy")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={onDelete}>
+            <Trash2 className="size-4" />
+            {t("delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
