@@ -22,6 +22,7 @@ function makeClient(opts: {
   user: { id: string } | null;
   userErr?: unknown;
   byTable: Record<string, { data: unknown; error: unknown }>;
+  open?: { data: unknown; error: unknown };
 }) {
   const calls: BuilderCall[] = [];
 
@@ -57,6 +58,7 @@ function makeClient(opts: {
           }),
       },
       from,
+      rpc: () => Promise.resolve(opts.open ?? { data: true, error: null }),
     },
   };
 }
@@ -66,7 +68,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: () => createClient(),
 }));
 
-const { getCurrentAccount, UnauthorizedError, ForbiddenError } = await import(
+const { getCurrentAccount, toErrorResponse, UnauthorizedError, ForbiddenError } = await import(
   "./account"
 );
 
@@ -104,6 +106,31 @@ describe("getCurrentAccount", () => {
     expect(calls[0].eqArgs).toEqual([["user_id", "user-1"]]);
     expect(calls[1].columns).not.toMatch(/accounts!/);
     expect(calls[1].eqArgs).toEqual([["id", "acct-1"]]);
+  });
+
+  describe("unpaid workspaces", () => {
+    const byTable = {
+      profiles: { data: { account_id: "acct-1", account_role: "owner" }, error: null },
+      accounts: { data: { id: "acct-1", name: "Acme" }, error: null },
+    };
+    const withOpen = (open: { data: unknown; error: unknown }) =>
+      createClient.mockReturnValue(
+        makeClient({ user: { id: "user-1" }, byTable, open }).client,
+      );
+
+    it("refuses with 402, except where locked is allowed", async () => {
+      withOpen({ data: false, error: null });
+      const err = await getCurrentAccount().catch((e) => e);
+      expect(toErrorResponse(err).status).toBe(402);
+      await expect(getCurrentAccount({ allowLocked: true })).resolves.toMatchObject({
+        accountId: "acct-1",
+      });
+    });
+
+    it("stays open when the check itself fails", async () => {
+      withOpen({ data: null, error: { code: "PGRST202" } });
+      await expect(getCurrentAccount()).resolves.toMatchObject({ accountId: "acct-1" });
+    });
   });
 
   it("throws UnauthorizedError when there is no session", async () => {

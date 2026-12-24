@@ -185,6 +185,28 @@ BEGIN
     RAISE EXCEPTION 'signed-in users can complete their own login — migration 069 grants are wrong';
   END IF;
 
+  -- 065: the number limit must be enforced, and clients must not be able
+  -- to raise their own limit or make themselves platform admins.
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'enforce_whatsapp_number_limit') THEN
+    RAISE EXCEPTION 'enforce_whatsapp_number_limit trigger is missing — migration 065 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.account_plans', 'INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.platform_admins', 'SELECT, INSERT, UPDATE, DELETE') THEN
+    RAISE EXCEPTION 'authenticated can write limits or read platform admins — migration 065 grants are wrong';
+  END IF;
+
+  -- 066: closed workspaces must be hidden by a policy that can only take
+  -- access away, and clients must not touch prices, payments or their status.
+  IF (SELECT count(*) FROM pg_policies
+       WHERE policyname = 'workspace_open' AND permissive = 'RESTRICTIVE') <> 21 THEN
+    RAISE EXCEPTION 'workspace_open policies are missing or permissive — migration 066 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.platform_settings', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.account_payments', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.record_client_payment(uuid,numeric,integer,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can reach prices or payments — migration 066 grants are wrong';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

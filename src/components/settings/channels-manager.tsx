@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/dialog';
 import { ChannelIcon } from '@/components/inbox/channel-icon';
 import { cn } from '@/lib/utils';
+import { useBilling } from '@/hooks/use-billing';
 import { recallView, useRememberView } from '@/lib/view-cache';
 import { BUSINESS_VERTICALS, PROFILE_LIMITS, type BusinessProfile } from '@/lib/channels/meta-channel';
 import type { ChannelRow } from '@/app/api/channels/route';
@@ -86,6 +87,7 @@ export function limitPerDay(tier: string | null): number | 'unlimited' | null {
 
 export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) => void }) {
   const t = useTranslations('Channels');
+  const { info: billing } = useBilling();
   const [channels, setChannels] = useState<ChannelRow[] | null>(
     () => recallView<ChannelsView>('settings:channels')?.channels ?? null,
   );
@@ -355,6 +357,14 @@ export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) 
                     <span className="mt-0.5 block text-[13px] text-muted-foreground">
                       {t(`add_${kind}`)}
                     </span>
+                    {kind === 'whatsapp' && billing && (
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {t('numbersUsed', {
+                          used: billing.numbers_used,
+                          limit: billing.number_limit,
+                        })}
+                      </span>
+                    )}
                   </span>
                 </button>
               ))}

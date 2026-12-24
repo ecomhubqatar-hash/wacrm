@@ -1,0 +1,120 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+/** Days a client keeps working after paid_until. Same value in migration 066. */
+export const GRACE_DAYS = 7
+
+/** Show "payment due soon" this many days before paid_until. */
+export const DUE_SOON_DAYS = 30
+
+export type PlanStatus = 'pending' | 'active' | 'locked'
+
+/**
+ * What the client experiences:
+ *   pending  signed up, waiting for the first payment (closed)
+ *   active   paid, or open with no end date
+ *   late     paid_until has passed, still open for the grace days
+ *   locked   closed, by hand or because the grace days ran out
+ */
+export type PlanState = 'pending' | 'active' | 'late' | 'locked'
+
+export interface PlanAccess {
+  status: PlanStatus
+  /** YYYY-MM-DD, or null for no end date. */
+  paid_until: string | null
+}
+
+const DAY_MS = 86_400_000
+
+/** Whole days from today (UTC, like the database) to a YYYY-MM-DD date. */
+export function daysUntil(date: string, now: Date = new Date()): number {
+  const today = Date.parse(now.toISOString().slice(0, 10))
+  return Math.round((Date.parse(date) - today) / DAY_MS)
+}
+
+/** A YYYY-MM-DD date moved by whole days. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10)
+}
+
+/** A YYYY-MM-DD date for people, the same day in every time zone. */
+export function formatDay(date: string, locale: string): string {
+  return new Date(date).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' })
+}
+
+export function planState(plan: PlanAccess | null | undefined, now: Date = new Date()): PlanState {
+  if (!plan) return 'active'
+  if (plan.status !== 'active') return plan.status
+  if (!plan.paid_until) return 'active'
+  const days = daysUntil(plan.paid_until, now)
+  if (days >= 0) return 'active'
+  return days >= -GRACE_DAYS ? 'late' : 'locked'
+}
+
+export function isOpen(state: PlanState): boolean {
+  return state === 'active' || state === 'late'
+}
+
+/**
+ * Whether bots, automations and API keys may run for a workspace. For
+ * service-role code, which row level security doesn't cover.
+ *
+ * Open when the plan can't be read: a database hiccup must not silence a
+ * paying client's bots, and before migration 066 there is no plan to read.
+ */
+export async function isWorkspaceOpen(db: SupabaseClient, accountId: string): Promise<boolean> {
+  try {
+    const { data, error } = await db
+      .from('account_plans')
+      .select('status, paid_until')
+      .eq('account_id', accountId)
+      .maybeSingle()
+    return !!error || isOpen(planState(data as PlanAccess | null))
+  } catch {
+    return true
+  }
+}
+
+export interface PlatformSettings {
+  currency: string
+  yearly_price: number | null
+  extra_number_price: number | null
+  contact_whatsapp: string | null
+  payment_instructions: string | null
+}
+
+export const SETTINGS_COLUMNS =
+  'currency, yearly_price, extra_number_price, contact_whatsapp, payment_instructions'
+
+/** The yearly bill, or null while the prices it needs aren't set. */
+export function yearlyAmount(
+  settings: Pick<PlatformSettings, 'yearly_price' | 'extra_number_price'>,
+  paidExtraNumbers: number,
+): number | null {
+  if (settings.yearly_price === null) return null
+  if (paidExtraNumbers === 0) return settings.yearly_price
+  if (settings.extra_number_price === null) return null
+  return settings.yearly_price + paidExtraNumbers * settings.extra_number_price
+}
+
+/**
+ * What numbers added mid-year cost until paid_until, so that everything
+ * renews on one date. Counts a started month as a whole one.
+ */
+export function extraNumbersUntilRenewal(
+  count: number,
+  yearlyPrice: number,
+  paidUntil: string,
+  now: Date = new Date(),
+): { months: number; amount: number } {
+  const months = Math.max(0, Math.ceil(daysUntil(paidUntil, now) / (365.25 / 12)))
+  return { months, amount: Math.round(((count * yearlyPrice * months) / 12) * 100) / 100 }
+}
+
+export function formatMoney(amount: number, currency: string, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'code',
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+  }).format(amount)
+}

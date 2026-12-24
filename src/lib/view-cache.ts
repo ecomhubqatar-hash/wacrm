@@ -16,7 +16,7 @@ import { useEffect } from "react";
  * Kept in memory only (customer data must not reach localStorage) and tied
  * to one signed-in user, see `claimViewCache`.
  */
-const MAX_ENTRIES = 100;
+const MAX_ENTRIES = 150;
 
 const views = new Map<string, unknown>();
 let owner: string | null = null;
@@ -41,6 +41,26 @@ export function rememberView(key: string, value: unknown): void {
   if (views.size > MAX_ENTRIES) {
     const oldest = views.keys().next().value;
     if (oldest !== undefined) views.delete(oldest);
+  }
+}
+
+/**
+ * Fills `key` ahead of the first visit. Skipped when a screen has already
+ * remembered something, and dropped if the user changed while it loaded.
+ * A failure is ignored: the screen simply loads for itself.
+ */
+export async function preloadView(
+  key: string,
+  load: () => Promise<unknown>,
+): Promise<void> {
+  const loadingFor = owner;
+  if (loadingFor === null || views.has(key)) return;
+  try {
+    const value = await load();
+    if (value === undefined || owner !== loadingFor || views.has(key)) return;
+    rememberView(key, value);
+  } catch {
+    // Best effort.
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { canSendMessages } from "@/lib/auth/roles";
@@ -35,6 +35,16 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
+import { recallView, useRememberView } from "@/lib/view-cache";
+
+/** One contact's side-panel details, as last shown. */
+interface ContactPanelView {
+  deals: Deal[];
+  notes: ContactNote[];
+  tags: (Tag & { contact_tag_id: string })[];
+}
+
+const panelKey = (contactId: string) => `inbox:contact:${contactId}`;
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -55,6 +65,29 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const [savingTags, setSavingTags] = useState(false);
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+  // Whose details the panel holds. Without this, switching chats showed the
+  // previous customer's notes, deals and tags until the new ones arrived.
+  const contactId = contact?.id ?? "";
+  const [shownFor, setShownFor] = useState("");
+  const [loadedFor, setLoadedFor] = useState("");
+  if (shownFor !== contactId) {
+    const seen = recallView<ContactPanelView>(panelKey(contactId));
+    setShownFor(contactId);
+    setLoadedFor("");
+    setDeals(seen?.deals ?? []);
+    setNotes(seen?.notes ?? []);
+    setTags(seen?.tags ?? []);
+  }
+  const panelView = useMemo<ContactPanelView | undefined>(
+    () =>
+      contactId && loadedFor === contactId ? { deals, notes, tags } : undefined,
+    [contactId, loadedFor, deals, notes, tags],
+  );
+  useRememberView(panelKey(contactId), panelView);
+  const currentContactRef = useRef(contactId);
+  useEffect(() => {
+    currentContactRef.current = contactId;
+  }, [contactId]);
 
   const fetchContactData = useCallback(async () => {
     if (!contact) return;
@@ -80,6 +113,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
       supabase.from("tags").select("*").order("name"),
     ]);
 
+    // The user may have moved to another chat while this was loading.
+    if (currentContactRef.current !== contact.id) return;
     if (dealsRes.data) setDeals(dealsRes.data);
     if (notesRes.data) setNotes(notesRes.data);
     if (allTagsRes.data) setAllTags(allTagsRes.data as Tag[]);
@@ -92,6 +127,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
         }));
       setTags(mapped);
     }
+    if (dealsRes.data && notesRes.data && tagsRes.data) setLoadedFor(contact.id);
   }, [contact]);
 
   // Load on contact change. setContactData/setTags run inside async

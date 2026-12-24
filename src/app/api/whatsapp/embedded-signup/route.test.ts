@@ -8,6 +8,8 @@ const h = vi.hoisted(() => ({
     saveBody: null as Record<string, unknown> | null,
     updates: [] as unknown[],
     syncCalls: [] as string[],
+    apiNumbers: [{ id: 'n1' }] as unknown[],
+    found: null as string | null,
   },
 }))
 
@@ -36,6 +38,8 @@ vi.mock('@/lib/auth/account', () => ({
               h.state.updates.push(p)
               return q
             },
+            select: () => q,
+            limit: async () => ({ data: h.state.apiNumbers, error: null }),
             eq: () => q,
             then: (r: (v: unknown) => void) => r({ error: null }),
           }
@@ -53,6 +57,7 @@ vi.mock('@/lib/whatsapp/embedded-signup', () => ({
     if (h.state.exchangeFails) throw new Error('bad code')
     return 'token-xyz'
   },
+  findSignupPhoneNumber: async () => h.state.found,
   requestSmbAppData: async ({ syncType }: { syncType: string }) => {
     h.state.syncCalls.push(syncType)
     return 'req-' + syncType
@@ -77,7 +82,7 @@ function post(body: unknown) {
 }
 
 beforeEach(() => {
-  h.state = { role: 'admin', exchangeFails: false, saveStatus: 200, saveBody: null, updates: [], syncCalls: [] }
+  h.state = { role: 'admin', exchangeFails: false, saveStatus: 200, saveBody: null, updates: [], syncCalls: [], apiNumbers: [{ id: 'n1' }], found: null }
 })
 
 describe('embedded signup', () => {
@@ -100,9 +105,45 @@ describe('embedded signup', () => {
       new_number: true,
     })
     expect(h.state.saveBody).not.toHaveProperty('pin')
-    expect(h.state.updates[0]).toMatchObject({ status: 'connected' })
+    expect(h.state.updates).toEqual([
+      { connection_type: 'business_app' },
+      expect.objectContaining({ status: 'connected' }),
+    ])
     expect(h.state.syncCalls).toEqual(['smb_app_state_sync', 'history'])
     expect(res.body).toMatchObject({ coexistence: true, sync_requested: { contacts: true, history: true } })
+  })
+
+  it('POST refuses a phone app number while there is no API number', async () => {
+    h.state.apiNumbers = []
+    const res = (await POST(post({ code: 'c', waba_id: '111', phone_number_id: '222' }))) as unknown as { status: number }
+    expect(res.status).toBe(403)
+    expect(h.state.saveBody).toBeNull()
+  })
+
+  it('POST registers an API number with the PIN, even as the first one', async () => {
+    h.state.apiNumbers = []
+    const api = { code: 'c', waba_id: '111', phone_number_id: '222', mode: 'api' }
+    const noPin = (await POST(post({ ...api, pin: '12' }))) as unknown as { status: number }
+    expect(noPin.status).toBe(400)
+    const res = (await POST(post({ ...api, pin: '123456' }))) as unknown as { status: number }
+    expect(res.status).toBe(200)
+    expect(h.state.saveBody).toMatchObject({ pin: '123456', new_number: true })
+    expect(h.state.updates).toEqual([])
+    expect(h.state.syncCalls).toEqual([])
+  })
+
+  it('POST looks the number up when Meta reports only the WABA', async () => {
+    const none = (await POST(post({ code: 'c', waba_id: '111' }))) as unknown as { status: number }
+    expect(none.status).toBe(422)
+    expect(h.state.saveBody).toBeNull()
+    h.state.found = '333'
+    const res = (await POST(post({ code: 'c', waba_id: '111' }))) as unknown as {
+      status: number
+      body: Record<string, unknown>
+    }
+    expect(res.status).toBe(200)
+    expect(res.body.phone_number_id).toBe('333')
+    expect(h.state.saveBody).toMatchObject({ phone_number_id: '333' })
   })
 
   it('POST rejects missing or non-numeric ids', async () => {

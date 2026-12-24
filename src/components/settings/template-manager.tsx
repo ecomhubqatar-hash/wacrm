@@ -25,6 +25,7 @@ import {
 } from '@/lib/whatsapp/media-header-types';
 import { useAuth } from '@/hooks/use-auth';
 import { fetchAccountTemplates } from '@/lib/settings/account-catalog';
+import { recallView, useRememberView } from '@/lib/view-cache';
 import { canEditTemplateCategory } from '@/lib/whatsapp/template-category-edit';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -139,8 +140,12 @@ export function TemplateManager() {
   const supabase = createClient();
   const { user, accountId, loading: authLoading } = useAuth();
 
-  const [loading, setLoading] = useState(true);
-  const [templates, setTemplates] = useState<MessageTemplate[]>([]);
+  const [loading, setLoading] = useState(() => !recallView('templates'));
+  const [templates, setTemplates] = useState<MessageTemplate[]>(
+    () => recallView<MessageTemplate[]>('templates') ?? [],
+  );
+  const [loaded, setLoaded] = useState(false);
+  useRememberView('templates', loaded ? templates : undefined);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -203,8 +208,8 @@ export function TemplateManager() {
 
   async function fetchTemplates(acctId: string) {
     try {
-      setLoading(true);
       setTemplates(await fetchAccountTemplates(supabase, acctId));
+      setLoaded(true);
     } catch (err) {
       console.error('Failed to fetch templates:', err);
       toast.error(t('toastLoadFailed'));

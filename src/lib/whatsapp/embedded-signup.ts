@@ -57,6 +57,31 @@ export async function exchangeSignupCode(code: string): Promise<string> {
   return body.access_token
 }
 
+/**
+ * The phone number to connect, for when Meta's popup reported only the
+ * WABA (it may, for WhatsApp Business app numbers). Null when there is no
+ * single obvious one among the numbers not in `exclude`.
+ */
+export async function findSignupPhoneNumber(args: {
+  wabaId: string
+  accessToken: string
+  businessApp: boolean
+  exclude: string[]
+}): Promise<string | null> {
+  const url = new URL(`${GRAPH}/${args.wabaId}/phone_numbers`)
+  url.searchParams.set('fields', args.businessApp ? 'id,is_on_biz_app' : 'id')
+  url.searchParams.set('limit', '100')
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${args.accessToken}` },
+  })
+  if (!response.ok) throw await metaError(response, `phone_numbers failed: ${response.status}`)
+  const body = (await response.json()) as { data?: { id: string; is_on_biz_app?: boolean }[] }
+  const candidates = (body.data ?? []).filter(
+    (n) => !args.exclude.includes(n.id) && (!args.businessApp || n.is_on_biz_app !== false),
+  )
+  return candidates.length === 1 ? candidates[0].id : null
+}
+
 export type SmbSyncType = 'smb_app_state_sync' | 'history'
 
 /**

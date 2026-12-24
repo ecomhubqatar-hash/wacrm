@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
+import { takeFetch } from "@/lib/warm-fetch"
 import { useTranslations } from "next-intl"
 
 import {
@@ -27,7 +28,7 @@ export default function EditAutomationPage({
   useEffect(() => {
     let cancelled = false
     async function load() {
-      const res = await fetch(`/api/automations/${id}`)
+      const res = await takeFetch(`/api/automations/${id}`)
       if (!res.ok) {
         if (!cancelled) setError(t("loadError", { status: res.status }))
         return

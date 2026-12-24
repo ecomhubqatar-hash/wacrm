@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { takeFetch } from "@/lib/warm-fetch";
 import { toast } from "sonner";
 
 import { useTranslations } from "next-intl";
@@ -37,7 +38,7 @@ export default function FlowEditorPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`/api/flows/${params.id}`);
+        const res = await takeFetch(`/api/flows/${params.id}`);
         if (res.status === 404) {
           if (!cancelled) setNotFound(true);
           return;
