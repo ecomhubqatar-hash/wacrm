@@ -2079,6 +2079,7 @@
       "resetting": "Resetting...",
       "resetConfig": "Reset Configuration",
       "credentialsValid": "Credentials valid",
+      "checkingConnection": "Checking the connection…",
       "notConnected": "Not Connected",
       "connectedDesc": "Your access token authenticates with Meta. See Registration status below for whether webhooks are actually wired.",
       "notConnectedDesc": "Configure your Meta API credentials below to connect your WhatsApp Business account.",

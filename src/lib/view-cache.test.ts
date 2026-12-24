@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { claimViewCache, recallView, rememberView } from "./view-cache";
+import { claimViewCache, preloadView, recallView, rememberView } from "./view-cache";
 
 describe("view cache", () => {
   beforeEach(() => {
@@ -35,11 +35,37 @@ describe("view cache", () => {
   });
 
   it("evicts the least recently written entry when full", () => {
-    for (let i = 0; i < 100; i++) rememberView(`k${i}`, i);
+    for (let i = 0; i < 150; i++) rememberView(`k${i}`, i);
     rememberView("k0", 0);
     rememberView("new", 1);
     expect(recallView("k0")).toBe(0);
     expect(recallView("k1")).toBeUndefined();
     expect(recallView("new")).toBe(1);
+  });
+
+  it("preloads a screen that has not been opened", async () => {
+    await preloadView("contacts", async () => [1]);
+    expect(recallView("contacts")).toEqual([1]);
+  });
+
+  it("does not let a preload replace what a screen remembered meanwhile", async () => {
+    const pending = preloadView("contacts", async () => ["old"]);
+    rememberView("contacts", ["fresh"]);
+    await pending;
+    expect(recallView("contacts")).toEqual(["fresh"]);
+  });
+
+  it("drops a preload that finishes after another user signed in", async () => {
+    const pending = preloadView("contacts", async () => ["user a"]);
+    claimViewCache("user-b");
+    await pending;
+    expect(recallView("contacts")).toBeUndefined();
+  });
+
+  it("ignores a failed preload", async () => {
+    await preloadView("contacts", async () => {
+      throw new Error("offline");
+    });
+    expect(recallView("contacts")).toBeUndefined();
   });
 });

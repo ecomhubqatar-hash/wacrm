@@ -2079,6 +2079,7 @@
       "resetting": "초기화 중...",
       "resetConfig": "설정 초기화",
       "credentialsValid": "자격 증명이 유효합니다",
+      "checkingConnection": "연결 확인 중…",
       "notConnected": "연결되지 않음",
       "connectedDesc": "액세스 토큰으로 Meta 인증이 완료되었습니다. 웹훅이 실제로 연결되었는지는 아래 등록 상태를 확인하세요.",
       "notConnectedDesc": "아래에서 Meta API 자격 증명을 설정해 WhatsApp 비즈니스 계정을 연결하세요.",

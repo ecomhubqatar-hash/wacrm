@@ -40,7 +40,7 @@ const MASKED_TOKEN = '••••••••••••••••';
 // selectedId value while the form is adding another number (migration 061).
 const NEW_NUMBER = '__new__';
 
-type ConnectionStatus = 'connected' | 'disconnected' | 'unknown';
+type ConnectionStatus = 'connected' | 'disconnected' | 'unknown' | 'checking';
 type ResetReason = 'token_corrupted' | 'meta_api_error' | null;
 
 // Meta ids are decimal digit strings — mirrors the server-side check in
@@ -218,8 +218,12 @@ export function WhatsAppConfig() {
       // Clear any stale probe result when reloading the row.
       setRegistrationProbe(null);
 
-      // Then verify health via the API (decrypts token + pings Meta)
+      // Then verify health via the API (decrypts token + pings Meta). That
+      // takes seconds, so show the form now and fill the status in after;
+      // nothing below touches a field the user can edit.
       if (data) {
+        setConnectionStatus('checking');
+        setLoading(false);
         try {
           const res = await fetch(
             `/api/whatsapp/config?id=${encodeURIComponent(data.id)}`,
@@ -825,18 +829,25 @@ export function WhatsAppConfig() {
           <div className="flex items-center gap-2">
             {connectionStatus === 'connected' ? (
               <CheckCircle2 className="size-4 text-primary" />
+            ) : connectionStatus === 'checking' ? (
+              <Loader2 className="size-4 animate-spin text-muted-foreground" />
             ) : (
               <XCircle className="size-4 text-red-500" />
             )}
             <AlertTitle className="text-foreground mb-0">
-              {connectionStatus === 'connected' ? t('credentialsValid') : t('notConnected')}
+              {connectionStatus === 'connected'
+                ? t('credentialsValid')
+                : connectionStatus === 'checking'
+                  ? t('checkingConnection')
+                  : t('notConnected')}
             </AlertTitle>
           </div>
           <AlertDescription className="text-muted-foreground">
             {connectionStatus === 'connected'
               ? t('connectedDesc')
-              : statusMessage ||
-                t('notConnectedDesc')}
+              : connectionStatus === 'checking'
+                ? null
+                : statusMessage || t('notConnectedDesc')}
           </AlertDescription>
           {connectionStatus === 'connected' && wabaSubscription?.checked && (
             <p
