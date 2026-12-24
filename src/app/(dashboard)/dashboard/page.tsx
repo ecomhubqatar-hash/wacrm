@@ -22,6 +22,8 @@ import {
 import { derivePresence } from '@/lib/presence'
 import { recallView, rememberView, useRememberView } from '@/lib/view-cache'
 
+import { ChevronDown } from 'lucide-react'
+
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AttentionRow } from '@/components/dashboard/attention-row'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
@@ -61,6 +63,7 @@ function DashboardPageInner() {
   const [channelStats, setChannelStats] = useState<ChannelStats[] | null | undefined>(
     () => recallView<ChannelStats[]>('dashboard:channels'),
   )
+  const [showMore, setShowMore] = useState(false)
   const [failed, setFailed] = useState(false)
   const [activity, setActivity] = useState<ActivityItem[] | null>(
     () => recallView<ActivityItem[]>('dashboard:activity') ?? null,
@@ -188,6 +191,18 @@ function DashboardPageInner() {
             <ReplyQueueCard data={data} now={now} />
           </div>
 
+          <button
+            type="button"
+            aria-expanded={showMore}
+            onClick={() => setShowMore((v) => !v)}
+            className="mx-auto flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-medium text-primary hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {showMore ? t('showLess') : t('showMore')}
+            <ChevronDown className={showMore ? 'size-4 rotate-180' : 'size-4'} aria-hidden />
+          </button>
+
+          {showMore && (
+          <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <ChannelsCard stats={channelStats} days={range} />
             <PipelineCard data={data} currency={defaultCurrency} />
@@ -196,6 +211,8 @@ function DashboardPageInner() {
           </div>
 
           <ActivityFeed items={activity} loading={activityLoading} />
+          </>
+          )}
         </>
       )}
     </div>

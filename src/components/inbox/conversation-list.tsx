@@ -4,10 +4,18 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   CONVERSATION_SELECT,
-  matchesContactFilters,
   normalizeConversations,
 } from "@/lib/inbox/conversations";
-import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
+import type { InboxFilter } from "@/lib/inbox/inbox-filters";
+import {
+  activeDetailCount,
+  applyInboxView,
+  countByStatus,
+  viewFromFilter,
+  type InboxContext,
+  type InboxView,
+} from "@/lib/inbox/inbox-view";
+import { InboxFilterPanel, type FilterOption } from "@/components/inbox/inbox-filter-panel";
 import { cn } from "@/lib/utils";
 import {
   ChannelIcon,
@@ -15,23 +23,45 @@ import {
   channelOf,
   type ChannelKind,
 } from "@/components/inbox/channel-icon";
-import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X, ListChecks, Trash2 } from "lucide-react";
+import type { Conversation, Tag } from "@/types";
+import {
+  ArrowUpDown,
+  Check,
+  ListChecks,
+  MoreVertical,
+  RadioTower,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/use-can";
-import { formatDistanceToNow } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
-import { getDateLocale } from "@/i18n/date-locale";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+
+/** One of the account's WhatsApp numbers, as the inbox needs it (migration 061). */
+export interface WaNumber {
+  id: string;
+  label: string | null;
+  phone_number_id: string;
+  is_default: boolean;
+  status: string;
+}
+
+// Remembers whether the filter column is shown (device-scoped).
+const FILTER_PANEL_STORAGE_KEY = "wacrm:inbox:filter-panel-open";
+// Below this the column would squeeze the chat, so it opens as a slide-over.
+const FILTER_PANEL_MEDIA_QUERY = "(min-width: 90rem)";
 
 interface ConversationListProps {
   activeConversationId: string | null;
@@ -45,6 +75,8 @@ interface ConversationListProps {
    * or the tab was throttled. Optional so existing callers keep working.
    */
   resyncToken?: number;
+  /** Connected WhatsApp numbers; named on each row when there are several. */
+  numbers?: WaNumber[];
   initialFilter?: InboxFilter;
   initialPlatform?: "all" | ChannelKind;
   /**
@@ -54,19 +86,13 @@ interface ConversationListProps {
   onDeleteConversations?: (ids: string[]) => Promise<boolean>;
 }
 
-const STATUS_COLORS: Record<ConversationStatus, string> = {
-  open: "bg-primary",
-  pending: "bg-amber-500",
-  closed: "bg-muted-foreground",
-};
-
-
 export function ConversationList({
   activeConversationId,
   onSelect,
   conversations,
   onConversationsLoaded,
   resyncToken = 0,
+  numbers = [],
   initialFilter = "all",
   initialPlatform = "all",
   onDeleteConversations,
@@ -77,22 +103,17 @@ export function ConversationList({
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [deleting, setDeleting] = useState(false);
-  
-  const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
-    { label: t("filterAll"), value: "all" },
-    { label: t("filterUnread"), value: "unread" },
-    { label: t("filterWaiting"), value: "waiting" },
-    { label: t("filterUnassigned"), value: "unassigned" },
-    { label: t("filterExpiring"), value: "expiring" },
-    { label: t("filterOpen"), value: "open" },
-    { label: t("filterPending"), value: "pending" },
-    { label: t("filterClosed"), value: "closed" },
-  ], [t]);
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<InboxFilter>(initialFilter);
-  // Platform filter (WhatsApp / Messenger / Instagram), migration 062.
-  const [platform, setPlatform] = useState<"all" | ChannelKind>(initialPlatform);
+  const [view, setView] = useState<InboxView>(() =>
+    viewFromFilter(initialFilter, initialPlatform),
+  );
+  const patchView = useCallback(
+    (patch: Partial<InboxView>) => setView((prev) => ({ ...prev, ...patch })),
+    [],
+  );
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -101,12 +122,38 @@ export function ConversationList({
   }, []);
   // The parent may already hold the list from an earlier visit.
   const [loading, setLoading] = useState(conversations.length === 0);
-  // Contact-based filters (issue #272). Tags use OR logic (a conversation
-  // matches if its contact carries any selected tag), consistent with
-  // Broadcast audience filtering. Company is an exact match on the field.
   const [tags, setTags] = useState<Tag[]>([]);
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
-  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [members, setMembers] = useState<FilterOption[]>([]);
+
+  // The column starts open and is reconciled after mount, so the server
+  // and first client render agree.
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelFits, setPanelFits] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => {
+    const restore = () => {
+      try {
+        setPanelOpen(localStorage.getItem(FILTER_PANEL_STORAGE_KEY) !== "false");
+      } catch {
+        // Storage can be unavailable (private browsing); keep the default.
+      }
+    };
+    restore();
+    const mq = window.matchMedia?.(FILTER_PANEL_MEDIA_QUERY);
+    if (!mq) return;
+    const apply = () => setPanelFits(mq.matches);
+    apply();
+    mq.addEventListener?.("change", apply);
+    return () => mq.removeEventListener?.("change", apply);
+  }, []);
+  const showPanel = (next: boolean) => {
+    setPanelOpen(next);
+    try {
+      localStorage.setItem(FILTER_PANEL_STORAGE_KEY, String(next));
+    } catch {
+      // Best effort.
+    }
+  };
 
   // Keep the latest callback in a ref so the fetch effect below can
   // have a stable, empty-dep identity. Previously the fetch useCallback
@@ -167,13 +214,25 @@ export function ConversationList({
     const supabase = createClient();
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.from("tags").select("*").order("name");
-      if (!cancelled && data) setTags(data as Tag[]);
+      const [tagRows, memberRows] = await Promise.all([
+        supabase.from("tags").select("*").order("name"),
+        supabase.from("profiles").select("user_id, full_name").order("full_name"),
+      ]);
+      if (cancelled) return;
+      if (tagRows.data) setTags(tagRows.data as Tag[]);
+      if (memberRows.data) {
+        setMembers(
+          memberRows.data.map((m) => ({
+            value: m.user_id as string,
+            label: (m.full_name as string | null) || t("unknown"),
+          })),
+        );
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   // Company options are derived from the loaded conversations — there's no
   // separate companies table, and only companies with a live conversation
@@ -187,28 +246,51 @@ export function ConversationList({
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [conversations]);
 
-  const tagsById = useMemo(() => {
-    const m = new Map<string, Tag>();
-    for (const t of tags) m.set(t.id, t);
-    return m;
-  }, [tags]);
+  const ctx: InboxContext = useMemo(
+    () => ({
+      userId: user?.id ?? null,
+      now,
+      defaultNumberId: numbers.find((n) => n.is_default)?.id ?? null,
+    }),
+    [user?.id, now, numbers],
+  );
+
+  const counts = useMemo(
+    () => ({
+      all: countByStatus(conversations, view, "all", ctx),
+      mine: countByStatus(conversations, view, "mine", ctx),
+      unassigned: countByStatus(conversations, view, "unassigned", ctx),
+    }),
+    [conversations, view, ctx],
+  );
+
+  const numberName = useCallback(
+    (n: WaNumber) => n.label || `…${n.phone_number_id.slice(-4)}`,
+    [],
+  );
+  const channelOptions: FilterOption[] = useMemo(
+    () => [
+      { value: "whatsapp", label: CHANNEL_NAMES.whatsapp },
+      ...(numbers.length > 1
+        ? numbers.map((n) => ({ value: `number:${n.id}`, label: numberName(n) }))
+        : []),
+      { value: "messenger", label: CHANNEL_NAMES.messenger },
+      { value: "instagram", label: CHANNEL_NAMES.instagram },
+    ],
+    [numbers, numberName],
+  );
+
+  /** Which of our numbers the chat is on; only useful with several. */
+  const numberLabel = (conv: Conversation): string | null => {
+    if (numbers.length < 2 || channelOf(conv) !== "whatsapp") return null;
+    const row =
+      numbers.find((n) => n.id === conv.whatsapp_config_id) ??
+      numbers.find((n) => n.is_default);
+    return row ? numberName(row) : null;
+  };
 
   const filtered = useMemo(() => {
-    let result = applyInboxFilter(conversations, filter, now);
-
-    if (platform !== "all") {
-      result = result.filter((c) => channelOf(c) === platform);
-    }
-
-    // Contact-based filters (tags via OR logic, exact company match).
-    if (selectedTagIds.length > 0 || selectedCompany !== null) {
-      result = result.filter((c) =>
-        matchesContactFilters(c, {
-          tagIds: selectedTagIds,
-          company: selectedCompany,
-        })
-      );
-    }
+    let result = applyInboxView(conversations, view, ctx);
 
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -226,21 +308,14 @@ export function ConversationList({
       });
     }
 
+    if (oldestFirst) {
+      result = [...result].sort((a, b) =>
+        (a.last_message_at ?? "").localeCompare(b.last_message_at ?? ""),
+      );
+    }
+
     return result;
-  }, [conversations, filter, platform, now, search, selectedTagIds, selectedCompany]);
-
-  const toggleTag = useCallback((id: string) => {
-    setSelectedTagIds((prev) =>
-      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
-    );
-  }, []);
-
-  const clearContactFilters = useCallback(() => {
-    setSelectedTagIds([]);
-    setSelectedCompany(null);
-  }, []);
-
-  const hasContactFilters = selectedTagIds.length > 0 || selectedCompany !== null;
+  }, [conversations, view, ctx, search, oldestFirst]);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -283,200 +358,111 @@ export function ConversationList({
     if (ok) exitSelectMode();
   }, [onDeleteConversations, selectedIds, t, exitSelectMode]);
 
-  const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
-
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((c) => selectedIds.has(c.id));
   const toggleSelectAll = () => {
     setSelectedIds(allVisibleSelected ? new Set() : new Set(filtered.map((c) => c.id)));
   };
 
+  const title =
+    view.status === "all"
+      ? t(`scope.${view.scope}`)
+      : `${t(`scope.${view.scope}`)} · ${t(`status.${view.status}`)}`;
+  const details = activeDetailCount(view);
+  const columnShown = panelFits && panelOpen;
+  const panel = {
+    view,
+    onChange: patchView,
+    counts,
+    members,
+    channels: channelOptions,
+    companies,
+    tags,
+  };
+  const iconButton =
+    "relative flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+
   return (
-    // w-full on mobile so the list occupies the whole viewport when it's
-    // the single pane showing; fixed 320px on desktop where it shares the
-    // row with the thread + contact sidebar.
-    <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-80">
-      {/* Search + Filter */}
+    <div className="flex h-full w-full min-w-0">
+      {columnShown && (
+        <div className="hidden w-60 shrink-0 border-r border-border min-[90rem]:block">
+          <InboxFilterPanel {...panel} onCollapse={() => showPanel(false)} />
+        </div>
+      )}
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent side="left" className="w-72 gap-0 p-0">
+          <SheetTitle className="sr-only">{t("filters")}</SheetTitle>
+          <InboxFilterPanel {...panel} onPicked={() => setSheetOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+    {/* w-full on mobile so the list occupies the whole viewport when it's
+        the single pane showing; fixed on desktop where it shares the row
+        with the thread + contact sidebar. */}
+    <div className="flex h-full w-full min-w-0 flex-col border-r border-border bg-card lg:w-80">
+      <div className="flex h-14 shrink-0 items-center gap-0.5 border-b border-border pr-2 pl-4">
+        <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
+          {title}
+        </h1>
+        {!columnShown && (
+          <button
+            type="button"
+            onClick={() => (panelFits ? showPanel(true) : setSheetOpen(true))}
+            aria-label={t("showFilters")}
+            title={t("filters")}
+            className={iconButton}
+          >
+            <SlidersHorizontal className="size-4.5" />
+            {details > 0 && (
+              <span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                {details}
+              </span>
+            )}
+          </button>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger aria-label={t("sort")} title={t("sort")} className={iconButton}>
+            <ArrowUpDown className="size-4.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            {[false, true].map((oldest) => (
+              <DropdownMenuItem key={String(oldest)} onClick={() => setOldestFirst(oldest)}>
+                <span className="flex-1">{t(oldest ? "sortOldest" : "sortNewest")}</span>
+                {oldestFirst === oldest && <Check className="size-4 text-primary" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {canDelete && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={t("moreOptions")}
+              title={t("moreOptions")}
+              className={iconButton}
+            >
+              <MoreVertical className="size-4.5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => setSelectMode(true)}>
+                <ListChecks className="size-4" />
+                {t("selectChats")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
       <div className="space-y-2 border-b border-border p-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={handleSearchChange}
             placeholder={t("searchPlaceholder")}
-            className="border-border bg-muted pl-9 text-sm text-foreground placeholder-muted-foreground focus:border-primary/50"
+            aria-label={t("searchPlaceholder")}
+            className="h-10 pl-9 text-sm"
           />
         </div>
-
-        <div className="flex flex-wrap items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
-                {activeFilter?.label ?? t("filterAll")}
-                <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className="border-border bg-popover"
-            >
-              {FILTER_OPTIONS.map((opt) => (
-                <DropdownMenuItem
-                  key={opt.value}
-                  onClick={() => setFilter(opt.value)}
-                  className={cn(
-                    "text-sm",
-                    filter === opt.value
-                      ? "text-primary"
-                      : "text-popover-foreground"
-                  )}
-                >
-                  {opt.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className={cn(
-                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                platform !== "all"
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {platform !== "all" && (
-                <ChannelIcon channel={platform} className="size-3" />
-              )}
-              {platform === "all" ? t("platformAll") : CHANNEL_NAMES[platform]}
-              <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="border-border bg-popover">
-              <DropdownMenuItem
-                onClick={() => setPlatform("all")}
-                className={cn(
-                  "text-sm",
-                  platform === "all" ? "text-primary" : "text-popover-foreground"
-                )}
-              >
-                {t("platformAll")}
-              </DropdownMenuItem>
-              {(["whatsapp", "messenger", "instagram"] as const).map((p) => (
-                <DropdownMenuItem
-                  key={p}
-                  onClick={() => setPlatform(p)}
-                  className={cn(
-                    "gap-2 text-sm",
-                    platform === p ? "text-primary" : "text-popover-foreground"
-                  )}
-                >
-                  <ChannelIcon channel={p} />
-                  {CHANNEL_NAMES[p]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {tags.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className={cn(
-                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                  selectedTagIds.length > 0
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {t("tags")}
-                {selectedTagIds.length > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                    {selectedTagIds.length}
-                  </span>
-                )}
-                <ChevronDown className="h-3 w-3" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="max-h-64 w-56 border-border bg-popover"
-              >
-                {tags.map((t) => (
-                  <DropdownMenuCheckboxItem
-                    key={t.id}
-                    checked={selectedTagIds.includes(t.id)}
-                    onCheckedChange={() => toggleTag(t.id)}
-                    className="text-sm text-popover-foreground"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: t.color }}
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </span>
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
-          {companies.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className={cn(
-                  "inline-flex max-w-40 items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                  selectedCompany
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="truncate">{selectedCompany ?? t("company")}</span>
-                <ChevronDown className="h-3 w-3 shrink-0" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="max-h-64 w-56 border-border bg-popover"
-              >
-                <DropdownMenuItem
-                  onClick={() => setSelectedCompany(null)}
-                  className={cn(
-                    "text-sm",
-                    selectedCompany === null
-                      ? "text-primary"
-                      : "text-popover-foreground"
-                  )}
-                >
-                  {t("allCompanies")}
-                </DropdownMenuItem>
-                {companies.map((co) => (
-                  <DropdownMenuItem
-                    key={co}
-                    onClick={() => setSelectedCompany(co)}
-                    className={cn(
-                      "text-sm",
-                      selectedCompany === co
-                        ? "text-primary"
-                        : "text-popover-foreground"
-                    )}
-                  >
-                    <span className="truncate">{co}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-
-        {canDelete && !selectMode && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setSelectMode(true)}
-              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <ListChecks className="h-3.5 w-3.5" />
-              {t("selectChats")}
-            </button>
-          </div>
-        )}
 
         {selectMode && (
           <div className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5">
@@ -509,43 +495,6 @@ export function ConversationList({
             </Button>
           </div>
         )}
-
-        {hasContactFilters && (
-          <div className="flex flex-wrap items-center gap-1">
-            {selectedTagIds.map((id) => {
-              const tag = tagsById.get(id);
-              return (
-                <button
-                  key={id}
-                  onClick={() => toggleTag(id)}
-                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
-                >
-                  <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: tag?.color ?? "var(--muted-foreground)" }}
-                  />
-                  <span className="max-w-24 truncate">{tag?.name ?? t("tags")}</span>
-                  <X className="h-3 w-3" />
-                </button>
-              );
-            })}
-            {selectedCompany && (
-              <button
-                onClick={() => setSelectedCompany(null)}
-                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
-              >
-                <span className="max-w-24 truncate">{selectedCompany}</span>
-                <X className="h-3 w-3" />
-              </button>
-            )}
-            <button
-              onClick={clearContactFilters}
-              className="px-1 text-[11px] text-muted-foreground hover:text-foreground"
-            >
-              {t("clearAll")}
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Conversation Items.
@@ -573,6 +522,7 @@ export function ConversationList({
                 onSelect={handleSelect}
                 selectMode={selectMode}
                 checked={selectedIds.has(conv.id)}
+                numberLabel={numberLabel(conv)}
                 t={t}
               />
             ))}
@@ -580,7 +530,21 @@ export function ConversationList({
         )}
       </ScrollArea>
     </div>
+    </div>
   );
+}
+
+/** "3:42 PM" today, "Mon" this week, "12 Dec" before that. */
+function shortTime(iso: string, locale: string): string {
+  const d = new Date(iso);
+  const startOfToday = new Date().setHours(0, 0, 0, 0);
+  if (d.getTime() >= startOfToday) {
+    return d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  }
+  if (startOfToday - d.getTime() < 6 * 24 * 60 * 60 * 1000) {
+    return d.toLocaleDateString(locale, { weekday: "short" });
+  }
+  return d.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
 interface ConversationItemProps {
@@ -589,6 +553,7 @@ interface ConversationItemProps {
   onSelect: (conversation: Conversation) => void;
   selectMode?: boolean;
   checked?: boolean;
+  numberLabel?: string | null;
   t: ReturnType<typeof useTranslations>;
 }
 
@@ -598,9 +563,10 @@ function ConversationItem({
   onSelect,
   selectMode = false,
   checked = false,
+  numberLabel,
   t,
 }: ConversationItemProps) {
-  const dateLocale = getDateLocale(useLocale());
+  const locale = useLocale();
   const contact = conversation.contact;
   const channel = channelOf(conversation);
   const displayName = contact?.name || contact?.phone || t("unknown");
@@ -610,20 +576,18 @@ function ConversationItem({
     onSelect(conversation);
   }, [onSelect, conversation]);
 
-  const timeAgo = conversation.last_message_at
-    ? formatDistanceToNow(new Date(conversation.last_message_at), {
-        locale: dateLocale,
-        addSuffix: false,
-      })
+  const time = conversation.last_message_at
+    ? shortTime(conversation.last_message_at, locale)
     : "";
+  const unread = conversation.unread_count > 0;
 
   return (
     <button
       onClick={handleClick}
       aria-pressed={selectMode ? checked : undefined}
       className={cn(
-        "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70",
+        "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50",
+        isActive && "bg-primary-soft hover:bg-primary-soft",
         selectMode && checked && "bg-primary/5"
       )}
     >
@@ -663,32 +627,48 @@ function ConversationItem({
         </span>
       </div>
 
-      {/* Content */}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
+        <div className="flex h-5 items-center justify-between gap-2">
+          <span
+            dir="auto"
+            className={cn(
+              "truncate text-sm text-foreground",
+              unread ? "font-semibold" : "font-medium",
+            )}
+          >
             {displayName}
           </span>
-          <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
-        </div>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-muted-foreground">
-            {conversation.last_message_text || t("noMessagesYet")}
-          </p>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {conversation.unread_count > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+          <span className="flex shrink-0 items-center gap-1.5">
+            {/* Open is the norm; only the exceptions are marked. */}
+            {conversation.status !== "open" && (
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                {t(`status.${conversation.status}`)}
+              </span>
+            )}
+            {unread && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
                 {conversation.unread_count}
               </span>
             )}
-            <span
-              className={cn(
-                "h-2 w-2 rounded-full",
-                STATUS_COLORS[conversation.status]
-              )}
-              title={conversation.status}
-            />
-          </div>
+          </span>
+        </div>
+        {numberLabel && (
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <RadioTower className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">{numberLabel}</span>
+          </p>
+        )}
+        <div className="mt-0.5 flex items-center justify-between gap-2">
+          <p
+            dir="auto"
+            className={cn(
+              "min-w-0 flex-1 truncate text-[13px]",
+              unread ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {conversation.last_message_text || t("noMessagesYet")}
+          </p>
+          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{time}</span>
         </div>
       </div>
     </button>

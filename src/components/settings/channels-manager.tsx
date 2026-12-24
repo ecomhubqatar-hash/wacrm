@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import { ExternalLink, ImageUp, Loader2, RefreshCw, Search } from 'lucide-react';
+import { ExternalLink, ImageUp, Loader2, RefreshCw, Plus, Search } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +37,13 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ChannelIcon } from '@/components/inbox/channel-icon';
 import { cn } from '@/lib/utils';
 import { recallView, useRememberView } from '@/lib/view-cache';
@@ -85,6 +92,7 @@ export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) 
   const [canManage, setCanManage] = useState(
     () => recallView<ChannelsView>('settings:channels')?.canManage ?? false,
   );
+  const [adding, setAdding] = useState(false);
   const [needsMigration, setNeedsMigration] = useState(false);
   const [members, setMembers] = useState<Member[]>(
     () => recallView<ChannelsView>('settings:channels')?.members ?? [],
@@ -162,10 +170,23 @@ export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) 
         title={t('title')}
         description={t('description')}
         action={
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            {t('refresh')}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => void load()}
+              disabled={loading}
+              aria-label={t('refresh')}
+              title={t('refresh')}
+            >
+              <RefreshCw className={cn('size-4', loading && 'animate-spin')} />
+            </Button>
+            {onSelect && (
+              <Button onClick={() => setAdding(true)}>
+                <Plus className="size-4" />
+                {t('newChannel')}
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -203,7 +224,14 @@ export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) 
               className="h-9 w-48 pl-8"
             />
           </div>
-          <Select value={status} onValueChange={(v) => setStatus(v as StatusFilter)}>
+          <Select
+            items={(['all', 'active', 'disconnected'] as const).map((v) => ({
+              value: v,
+              label: t(`status_${v}`),
+            }))}
+            value={status}
+            onValueChange={(v) => setStatus(v as StatusFilter)}
+          >
             <SelectTrigger className="h-9 w-40">
               <SelectValue />
             </SelectTrigger>
@@ -297,16 +325,42 @@ export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) 
       </div>
 
       {onSelect && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {t('addHint')}{' '}
-          <button type="button" className="text-primary hover:underline" onClick={() => onSelect('whatsapp')}>
-            {t('addWhatsapp')}
-          </button>
-          {' · '}
-          <button type="button" className="text-primary hover:underline" onClick={() => onSelect('social')}>
-            {t('addSocial')}
-          </button>
-        </p>
+        <Dialog open={adding} onOpenChange={setAdding}>
+          <DialogContent className="sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle>{t('newChannel')}</DialogTitle>
+              <DialogDescription>{t('newChannelDesc')}</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ['whatsapp', 'whatsapp'],
+                  ['messenger', 'social'],
+                  ['instagram', 'social'],
+                ] as const
+              ).map(([kind, target]) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => onSelect(target)}
+                  className="flex items-center gap-3.5 rounded-lg border border-border p-4 text-left transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted">
+                    <ChannelIcon channel={kind} className="size-5" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-foreground">
+                      {t(`type_${kind}`)}
+                    </span>
+                    <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                      {t(`add_${kind}`)}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       <ChannelSheet

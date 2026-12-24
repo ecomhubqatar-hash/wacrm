@@ -19,19 +19,12 @@
   "Sidebar": {
     "title": "EcomHub CRM",
     "primaryNav": "Principal",
-    "dashboard": "Painel",
-    "inbox": "Caixa de entrada",
-    "notifications": "Notificações",
-    "contacts": "Contatos",
     "pipelines": "Pipelines",
     "broadcasts": "Disparos",
     "automations": "Automações",
-    "flows": "Fluxos",
     "aiAgents": "Agentes de IA",
     "settings": "Configurações",
-    "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversa não lida} other {conversas não lidas}}",
-    "unreadNotifications": "{count} {count, plural, =1 {notificação não lida} other {notificações não lidas}}",
     "roleOwner": "Proprietário",
     "roleAdmin": "Administrador",
     "roleAgent": "Agente",
@@ -41,24 +34,28 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "home": "Início",
+    "chats": "Conversas",
+    "campaigns": "Campanhas",
+    "customers": "Clientes",
+    "templates": "Modelos",
+    "automate": "Automatizar",
+    "botStudio": "Estúdio de bots",
+    "accountMenu": "Menu da conta",
+    "deals": "Negócios"
   },
   "Header": {
-    "dashboard": "Painel",
-    "inbox": "Caixa de entrada",
     "notifications": "Notificações",
-    "contacts": "Contatos",
-    "pipelines": "Pipelines",
-    "broadcasts": "Disparos",
-    "automations": "Automações",
-    "settings": "Configurações",
     "openMenu": "Abrir menu",
     "openAccountMenu": "Abrir menu da conta",
     "defaultUser": "Usuário",
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "brand": "EcomHub CRM",
+    "notificationsUnread": "Notificações, {count} não lidas"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -333,7 +330,9 @@
         "unavailable": "Execute a atualização do banco de dados do Facebook e Instagram para ver isto.",
         "received": "{count} recebidas",
         "detail": "{conversations} conversas ativas · {unread} não lidas"
-      }
+      },
+      "showMore": "Ver mais relatórios",
+      "showLess": "Ver menos relatórios"
     }
   },
   "Inbox": {
@@ -344,14 +343,6 @@
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversas...",
-      "filterAll": "Todas",
-      "filterUnread": "Não lidas",
-      "filterWaiting": "Aguardando resposta",
-      "filterUnassigned": "Sem responsável",
-      "filterExpiring": "Janela fechando",
-      "filterOpen": "Abertas",
-      "filterPending": "Pendentes",
-      "filterClosed": "Fechadas",
       "tags": "Tags",
       "company": "Empresa",
       "allCompanies": "Todas as empresas",
@@ -359,13 +350,46 @@
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "unknown": "Desconhecido",
-      "platformAll": "Todas as plataformas",
-      "selectChats": "Selecionar",
+      "selectChats": "Selecionar conversas",
       "selectAllChats": "Selecionar todas as conversas",
       "chatsSelected": "{count, plural, =0 {Nenhuma selecionada} one {# selecionada} other {# selecionadas}}",
       "deleteChats": "Excluir",
       "cancelSelect": "Cancelar",
-      "deleteChatsConfirm": "{count, plural, one {Excluir esta conversa} other {Excluir estas # conversas}} do CRM, com todas as mensagens? Não é possível desfazer. Os contatos continuam em Contatos e o WhatsApp do cliente não é afetado."
+      "deleteChatsConfirm": "{count, plural, one {Excluir esta conversa} other {Excluir estas # conversas}} do CRM, com todas as mensagens? Não é possível desfazer. Os contatos continuam em Contatos e o WhatsApp do cliente não é afetado.",
+      "inboxTitle": "Caixa de entrada",
+      "filters": "Filtros",
+      "showFilters": "Mostrar filtros",
+      "hideFilters": "Ocultar filtros",
+      "sort": "Ordenar",
+      "sortNewest": "Mais recentes primeiro",
+      "sortOldest": "Mais antigos primeiro",
+      "moreOptions": "Mais opções",
+      "teamMember": "Membro da equipe",
+      "anyMember": "Qualquer membro",
+      "anyTag": "Qualquer etiqueta",
+      "channel": "Canal",
+      "anyChannel": "Todos os canais",
+      "dateRange": "Última mensagem",
+      "dates": {
+        "all": "Qualquer data",
+        "today": "Hoje",
+        "7d": "Últimos 7 dias",
+        "30d": "Últimos 30 dias"
+      },
+      "scope": {
+        "all": "Todas as conversas",
+        "mine": "Minhas conversas",
+        "unassigned": "Não atribuídas"
+      },
+      "status": {
+        "all": "Todas",
+        "open": "Abertas",
+        "unread": "Não lidas",
+        "waiting": "Aguardando resposta",
+        "expiring": "Prazo terminando",
+        "pending": "Pendentes",
+        "closed": "Fechadas"
+      }
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -389,8 +413,8 @@
       "me": " (eu)",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "sendTemplateHint": "Envie um modelo para iniciar a conversa",
-      "selectConversation": "Selecione uma conversa",
-      "selectConversationHint": "Escolha uma conversa à esquerda para começar a enviar mensagens",
+      "selectConversation": "Nenhuma conversa aberta",
+      "selectConversationHint": "Escolha uma conversa da lista para ler, responder e ver com quem você está falando.",
       "today": "Hoje",
       "yesterday": "Ontem",
       "customer": "Cliente",
@@ -414,17 +438,15 @@
       "noCustomerMessages": "Nenhuma mensagem do cliente"
     },
     "composer": {
-      "draftHint": "Toque em ✨ para redigir uma resposta com IA — você pode editá-la antes de enviar",
       "sessionExpiredHint": "A sessão de 24 horas expirou. Use um modelo para retomar o contato.",
       "templates": "Modelos",
       "readOnlyPlaceholder": "Somente leitura — visualizadores podem navegar, mas não responder",
       "sessionExpiredPlaceholder": "Sessão expirada - use um modelo",
-      "typeMessagePlaceholder": "Digite uma mensagem... (Shift+Enter para nova linha)",
+      "typeMessagePlaceholder": "Digite uma mensagem",
       "readOnlyTitle": "Somente leitura — sua função não pode enviar mensagens",
       "recording": "Gravando… {current} / {max}",
       "cancel": "Cancelar",
       "stopAndAttach": "Parar e anexar",
-      "attachMedia": "Anexar mídia",
       "photo": "Foto",
       "video": "Vídeo",
       "document": "Documento",
@@ -440,7 +462,7 @@
       "draftWithAI": "Redigir uma resposta com IA",
       "addCaption": "Adicionar uma legenda…",
       "removeAttachment": "Remover anexo",
-      "moreActions": "Mais",
+      "moreActions": "Anexar, modelos e mais",
       "interactiveMessage": "Mensagem interativa",
       "quickReplies": "Respostas rápidas",
       "quickRepliesEmpty": "Nenhuma resposta rápida ainda. Adicione algumas em Configurações → Respostas rápidas.",
@@ -561,13 +583,13 @@
   },
   "Contacts": {
     "page": {
-      "title": "Contatos",
-      "subtitle": "Gerencie sua lista de contatos. {count, plural, =1 {# contato no total.} other {# contatos no total.}}",
-      "subtitleZero": "Gerencie sua lista de contatos.",
+      "title": "Clientes",
+      "subtitle": "{count, plural, one {# cliente} other {# clientes}}",
+      "subtitleZero": "Adicione e organize seus clientes.",
       "customFieldsBtn": "Campos personalizados",
       "selectAllOnPage": "Selecionar todos os contatos desta página",
       "importBtn": "Importar",
-      "addContactBtn": "Adicionar contato",
+      "addContactBtn": "Adicionar cliente",
       "searchPlaceholder": "Buscar por nome, telefone ou e-mail...",
       "filterByTags": "Filtrar por tags",
       "clearAll": "Limpar tudo",
@@ -605,7 +627,10 @@
       "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
-      "selectContact": "Selecionar {name}"
+      "selectContact": "Selecionar {name}",
+      "groupsTitle": "Grupos de clientes",
+      "allCustomers": "Todos os clientes",
+      "groupsHint": "Marque seus clientes com etiquetas e cada uma aparecerá aqui como grupo."
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -1377,10 +1402,9 @@
   },
   "Flows": {
     "list": {
-      "title": "Fluxos",
-      "beta": "Beta",
-      "description": "Crie conversas de WhatsApp com ramificações e botões. Útil para menus, perguntas frequentes e triagem antes de um atendente assumir.",
-      "newFlow": "Novo fluxo",
+      "title": "Estúdio de bots",
+      "description": "Crie bots que dão boas-vindas, respondem dúvidas comuns e passam a conversa para sua equipe.",
+      "newFlow": "Criar bot",
       "statusDraft": "Rascunho",
       "statusActive": "Ativo",
       "statusArchived": "Arquivado",
@@ -1422,7 +1446,11 @@
       "copy": "Copiar",
       "copyName": "{name} (cópia)",
       "copied": "Cópia criada: {name}",
-      "copyError": "Não foi possível copiar o bot."
+      "copyError": "Não foi possível copiar o bot.",
+      "searchPlaceholder": "Buscar bots",
+      "filterAll": "Todos os bots",
+      "noMatch": "Nenhum bot encontrado.",
+      "moreFor": "Mais opções para {name}"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -1724,7 +1752,14 @@
         "saveFromReplyHelp": "Esquerda: onde o valor está na resposta, como data.status. Direita: o nome para usar depois, como {{vars.status}}.",
         "whenItWorks": "Quando funcionar, ir para",
         "whenItFails": "Quando falhar, ir para"
-      }
+      },
+      "paletteLabel": "Blocos do bot",
+      "palette": {
+        "triggers": "Gatilhos",
+        "actions": "Ações"
+      },
+      "paletteSearch": "Buscar gatilhos e ações",
+      "paletteEmpty": "Nada encontrado."
     },
     "validation": {
       "noIssues": "Nenhum problema. Pronto para ativar.",
@@ -2188,7 +2223,9 @@
     },
     "groups": {
       "account": "Conta",
-      "workspace": "Espaço de trabalho"
+      "workspace": "Espaço de trabalho",
+      "channels": "Canais",
+      "chat": "Conversas"
     },
     "profile": {
       "title": "Seu perfil",
@@ -2468,7 +2505,8 @@
       "textPlaceholder": "O texto da mensagem a inserir",
       "cancel": "Cancelar",
       "save": "Salvar"
-    }
+    },
+    "searchSettings": "Buscar configurações"
   },
   "SignupPage": {
     "passwordsMismatch": "As senhas não coincidem",
@@ -3319,9 +3357,6 @@
     "everyone": "Todos",
     "memberCount": "{count, plural, =1 {1 pessoa} other {# pessoas}}",
     "unknownMember": "Ex-membro",
-    "addHint": "Para adicionar ou remover um canal, vá para",
-    "addWhatsapp": "WhatsApp",
-    "addSocial": "Facebook e Instagram",
     "tabDetails": "Detalhes",
     "tabProfile": "Perfil comercial",
     "tabTeam": "Acesso da equipe",
@@ -3390,6 +3425,11 @@
       "RESTAURANT": "Restaurante",
       "RETAIL": "Compras e varejo",
       "TRAVEL": "Viagens e transporte"
-    }
+    },
+    "newChannel": "Novo canal",
+    "newChannelDesc": "Escolha o que deseja conectar.",
+    "add_whatsapp": "Conecte um número do WhatsApp",
+    "add_messenger": "Conecte sua página do Facebook",
+    "add_instagram": "Conecte sua conta comercial do Instagram"
   }
 }
