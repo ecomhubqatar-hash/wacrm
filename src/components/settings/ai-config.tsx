@@ -36,7 +36,7 @@ import { invalidateAiAccountStatus } from '@/lib/ai/account-status-cache';
 // unassigned" choice gets a sentinel that maps to null in the payload.
 const HANDOFF_QUEUE = '__queue__';
 
-export function AiConfig() {
+export function AiConfig({ onSaved }: { onSaved?: () => void }) {
   const { accountId, accountRole, profileLoading } = useAuth();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
   const t = useTranslations('Settings.aiConfig');
@@ -119,6 +119,7 @@ export function AiConfig() {
       if (res.ok) {
         invalidateAiAccountStatus();
         toast.success(t('saveSuccess'));
+        onSaved?.();
         await fetchConfig();
       } else {
         toast.error(data.error ?? t('saveFailed'));
@@ -137,6 +138,7 @@ export function AiConfig() {
       if (res.ok) {
         invalidateAiAccountStatus();
         toast.success(t('removeSuccess'));
+        onSaved?.();
         setConfigured(false);
         setIsActive(false);
         setAutoReplyEnabled(false);

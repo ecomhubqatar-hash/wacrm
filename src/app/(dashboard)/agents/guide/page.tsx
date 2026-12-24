@@ -1,25 +1,19 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { buttonVariants } from '@/components/ui/button';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  AiSupervisionPrices,
+  AiSupervisionUseCases,
+  PriceTable,
+  SHORT_CHAT,
+} from '@/components/billing/ai-supervision-offer';
+import { buttonVariants } from '@/components/ui/button';
 import { useBilling } from '@/hooks/use-billing';
 import { CREDITS_PER_USE, formatMoney } from '@/lib/platform/plan';
-
-/** Customer messages in the example chats. */
-const SHORT_CHAT = 4;
-const LONG_CHAT = 10;
 
 /**
  * How AI credits work, for clients. Open to everyone, also while the AI
@@ -28,13 +22,13 @@ const LONG_CHAT = 10;
  */
 export default function AiGuidePage() {
   const t = useTranslations('AiGuide');
+  const tOffer = useTranslations('AiSupervision');
   const locale = useLocale();
   const { info, loading } = useBilling();
   if (loading) {
     return <Loader2 className="mx-auto my-12 size-6 animate-spin text-muted-foreground" />;
   }
   const settings = info?.settings;
-  const packs = info?.ai_packs ?? [];
   const topups = settings?.agent_topups ?? [];
   const money = (amount: number) => formatMoney(amount, settings!.currency, locale);
   const about = (credits: number, perUse: number) =>
@@ -68,7 +62,7 @@ export default function AiGuidePage() {
         {topups.length > 0 && (
           <>
             <p>{t('agentTopup')}</p>
-            <GuideTable
+            <PriceTable
               head={[t('extraCredits'), t('answers'), t('price')]}
               rows={topups.map((offer) => [
                 offer.credits.toLocaleString(locale),
@@ -83,35 +77,10 @@ export default function AiGuidePage() {
       <Section title={t('packTitle')}>
         <p>{t('packBody')}</p>
         <p>{t('packCost')}</p>
-        {settings && settings.ai_trial_credits > 0 && (
-          <p>{t('packTrial', { credits: settings.ai_trial_credits })}</p>
-        )}
-        {packs.length > 0 && (
-          <>
-            <GuideTable
-              head={[
-                t('pack'),
-                t('credits'),
-                t('chatsOf', { count: SHORT_CHAT }),
-                t('chatsOf', { count: LONG_CHAT }),
-                t('price'),
-              ]}
-              rows={packs.map((pack) => [
-                pack.name,
-                pack.monthly_credits.toLocaleString(locale),
-                about(pack.monthly_credits, SHORT_CHAT),
-                about(pack.monthly_credits, LONG_CHAT),
-                <Fragment key="price">
-                  {t('perMonth', { price: money(pack.yearly_price / 12) })}
-                  <span className="block text-xs text-muted-foreground">
-                    {t('billedYearly', { price: money(pack.yearly_price) })}
-                  </span>
-                </Fragment>,
-              ])}
-            />
-            <p>{t('packsNote')}</p>
-          </>
-        )}
+        <h3 className="pt-2 font-semibold">{tOffer('useCases')}</h3>
+        <AiSupervisionUseCases />
+        <h3 className="pt-2 font-semibold">{tOffer('pricing')}</h3>
+        <AiSupervisionPrices info={info} />
       </Section>
 
       <Section title={t('zeroTitle')}>
@@ -145,39 +114,6 @@ export default function AiGuidePage() {
         </Link>
       )}
     </article>
-  );
-}
-
-/** The first column names the row; the rest are numbers. */
-function GuideTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
-  return (
-    <div className="rounded-lg border border-border bg-card">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {head.map((cell, i) => (
-              <TableHead key={cell} className={i > 0 ? 'text-right' : undefined}>
-                {cell}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row, r) => (
-            <TableRow key={r}>
-              {row.map((cell, i) => (
-                <TableCell
-                  key={i}
-                  className={i > 0 ? 'text-right tabular-nums' : 'font-medium tabular-nums'}
-                >
-                  {cell}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
   );
 }
 

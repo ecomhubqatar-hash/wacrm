@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import type { AiRulesInfo } from "@/app/api/ai-rules/route";
 import { AiGate } from "@/components/billing/ai-gate";
+import { AiSupervisionOffer } from "@/components/billing/ai-supervision-offer";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AlertSettings } from "@/lib/ai-rules/types";
+import { AiStatus } from "@/components/billing/ai-status";
 import { useBilling } from "@/hooks/use-billing";
 import { recallView, useRememberView } from "@/lib/view-cache";
 import { AlertsForm } from "./alerts-form";
@@ -34,8 +36,13 @@ export function RulesPage() {
   const t = useTranslations("AiRules");
   return (
     <div className="max-w-4xl">
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("title")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        <AiSupervisionOffer />
+      </div>
       <AiGate>
         <RulesContent />
       </AiGate>
@@ -114,6 +121,10 @@ function RulesTabs({
 
   return (
     <>
+      <AiStatus
+        current="supervision"
+        refreshKey={`${info.rules.map((r) => r.status).join()} ${info.settings.no_reply_on}`}
+      />
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-card px-4 py-3">
         <div className="min-w-0 flex-1 basis-64">
           <Label htmlFor="rules-manager" className="font-medium text-foreground">

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import {
+  Bot,
   Building2,
   ChevronDown,
   CircleDollarSign,
@@ -17,6 +18,7 @@ import {
   MessagesSquare,
   Send,
   Settings,
+  ScanEye,
   Shield,
   User,
   UserCog,
@@ -78,6 +80,8 @@ import {
 interface NavLink {
   href: string;
   labelKey: string;
+  /** The AI pages: shown with an icon, so they stand out from the rest. */
+  highlight?: typeof Home;
 }
 
 interface NavEntry extends NavLink {
@@ -107,8 +111,8 @@ const NAV: NavEntry[] = [
     children: [
       { href: "/flows", labelKey: "botStudio" },
       { href: "/automations", labelKey: "automations" },
-      { href: "/agents", labelKey: "aiAgents" },
-      { href: "/rules", labelKey: "rules" },
+      { href: "/agents", labelKey: "aiAgents", highlight: Bot },
+      { href: "/rules", labelKey: "rules", highlight: ScanEye },
     ],
   },
   { href: "/pipelines", labelKey: "deals", icon: CircleDollarSign },
@@ -405,6 +409,7 @@ function NavList({
         }
         const expanded = opened === entry.labelKey;
         const inside = activeGroup === entry.labelKey;
+        const highlighted = entry.children.some((c) => c.highlight);
         return (
           <li key={entry.labelKey}>
             <button
@@ -413,7 +418,20 @@ function NavList({
               onClick={() => setOpened(expanded ? null : entry.labelKey)}
               className={cn(row, inside ? "bg-primary-soft text-primary" : idle)}
             >
-              <Icon className="size-5 shrink-0" aria-hidden />
+              <span className="relative shrink-0">
+                <Icon
+                  className={cn("size-5", highlighted && "text-primary")}
+                  aria-hidden
+                />
+                {highlighted && (
+                  <span
+                    aria-hidden
+                    className="absolute -top-2 -right-2.5 rounded bg-primary px-0.5 text-[9px] leading-3 font-semibold text-primary-foreground"
+                  >
+                    {t("aiBadge")}
+                  </span>
+                )}
+              </span>
               <span className={cn("flex-1 truncate", WIDE_ONLY)}>{t(entry.labelKey)}</span>
               <ChevronDown
                 aria-hidden
@@ -426,6 +444,7 @@ function NavList({
               <ul className="mt-1 flex flex-col gap-0.5 lg:hidden lg:group-hover/nav:flex lg:group-has-focus-visible/nav:flex">
                 {entry.children.map((c) => {
                   const active = isActive(c.href);
+                  const Highlight = c.highlight;
                   return (
                     <li key={c.href}>
                       <Link
@@ -433,10 +452,12 @@ function NavList({
                         onClick={onNavigate}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex h-9 items-center rounded-lg pr-2 pl-10.5 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          "flex h-9 items-center gap-2 rounded-lg pr-2 pl-10.5 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                           active ? "font-medium text-primary" : idle,
+                          Highlight && !active && "font-medium text-foreground",
                         )}
                       >
+                        {Highlight && <Highlight className="size-4 text-primary" aria-hidden />}
                         {t(c.labelKey)}
                       </Link>
                     </li>

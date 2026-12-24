@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiConfig } from '@/components/settings/ai-config';
+import { AiStatus } from '@/components/billing/ai-status';
 import { AiCreditsLine } from '@/components/billing/ai-credits-line';
 import { useAuth } from '@/hooks/use-auth';
 import { useBilling } from '@/hooks/use-billing';
@@ -26,6 +27,7 @@ export default function AgentsPage() {
   const [tab, setTab] = useState<Tab>(() =>
     recallView<boolean>('agents:configured') === false ? 'setup' : 'playground',
   );
+  const [saves, setSaves] = useState(0);
   const [decided, setDecided] = useState(
     () => recallView('agents:configured') !== undefined,
   );
@@ -70,6 +72,8 @@ export default function AgentsPage() {
         {t('description')}
       </p>
 
+      <AiStatus current="agent" refreshKey={String(saves)} />
+
       {credits && (
         <div className="mt-6 max-w-lg rounded-lg border border-border bg-card p-4">
           <AiCreditsLine balance="agent" credits={credits} />
@@ -106,7 +110,7 @@ export default function AgentsPage() {
           </TabsContent>
 
           <TabsContent value="setup" className="mt-4">
-            <AiConfig />
+            <AiConfig onSaved={() => setSaves((n) => n + 1)} />
           </TabsContent>
 
           {canViewUsage && (
