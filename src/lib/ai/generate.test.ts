@@ -185,6 +185,44 @@ describe('generateReply — Anthropic', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(body.output_config).toEqual({ effort: 'low' })
     expect(body.temperature).toBeUndefined()
+    // Haiku has no fallback model to retry on.
+    expect(body.fallbacks).toBeUndefined()
+  })
+
+  it('lets Sonnet retry a declined message on another model', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(okResponse({ content: [{ type: 'text', text: 'ok' }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await generateReply({
+      config: config({ provider: 'anthropic', model: 'claude-sonnet-5-6' }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+    })
+
+    const [, opts] = fetchMock.mock.calls[0]
+    expect(opts.headers['anthropic-beta']).toBe('server-side-fallback-2026-07-01')
+    expect(JSON.parse(opts.body)).toMatchObject({
+      fallbacks: 'default',
+      output_config: { effort: 'low' },
+    })
+  })
+
+  it('never returns the start of a declined answer', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        okResponse({ stop_reason: 'refusal', content: [{ type: 'text', text: 'Sure, first' }] }),
+      ),
+    )
+    await expect(
+      generateReply({
+        config: config({ provider: 'anthropic', model: 'claude-sonnet-5-6' }),
+        systemPrompt: 'sys',
+        messages: [{ role: 'user', content: 'Hi' }],
+      }),
+    ).rejects.toMatchObject({ code: 'empty_response' })
   })
 
   it('detects handoff in the model output', async () => {
