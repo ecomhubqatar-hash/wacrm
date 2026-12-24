@@ -13,6 +13,7 @@ import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
 import { getT } from '@/lib/i18n/translate'
+import { loadAiAccess } from '@/lib/platform/plan'
 
 const t = getT('Api')
 
@@ -83,11 +84,15 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') return bad(t('common.invalidRequestBody'))
 
-    const provider = body.provider as AiProvider
+    // On an AI pack the platform owner's provider and key are used, so
+    // only the behaviour is the client's to set.
+    const { managed } = await loadAiAccess(supabase, accountId)
+
+    const provider = (managed ? 'anthropic' : body.provider) as AiProvider
     if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible') {
       return bad(t('ai.providerInvalid'))
     }
-    const model = typeof body.model === 'string' ? body.model.trim() : ''
+    const model = managed ? 'pack' : typeof body.model === 'string' ? body.model.trim() : ''
     if (!model) return bad(t('ai.modelRequired'))
 
     const baseUrlProvided = 'base_url' in body
@@ -141,7 +146,7 @@ export async function POST(request: Request) {
       .eq('account_id', accountId)
       .maybeSingle()
 
-    let apiKeyPlain: string
+    let apiKeyPlain = ''
     let baseUrl: string | null = null
     if (provider === 'openai_compatible') {
       const candidate = baseUrlProvided
@@ -157,7 +162,9 @@ export async function POST(request: Request) {
       }
       baseUrl = candidate
     }
-    if (rawKey) {
+    if (managed) {
+      // Nothing to check: they have no key of their own.
+    } else if (rawKey) {
       apiKeyPlain = rawKey
     } else if (existing?.api_key && canReuseStoredAiKey(existing, provider, baseUrl)) {
       try {
@@ -174,11 +181,12 @@ export async function POST(request: Request) {
     // edits the system prompt on an existing, already-validated config
     // skips the call — no wasted token/latency on the account's key.
     const credentialsChanged =
-      !existing ||
-      rawKey !== '' ||
-      provider !== existing.provider ||
-      model !== existing.model ||
-      baseUrl !== (existing.base_url ?? null)
+      !managed &&
+      (!existing ||
+        rawKey !== '' ||
+        provider !== existing.provider ||
+        model !== existing.model ||
+        baseUrl !== (existing.base_url ?? null))
 
     if (credentialsChanged) {
       try {
@@ -223,11 +231,10 @@ export async function POST(request: Request) {
       }
     }
 
-    const encryptedKey = rawKey ? encrypt(rawKey) : null
+    const encryptedKey = rawKey && !managed ? encrypt(rawKey) : null
     const shared: Record<string, unknown> = {
-      provider,
-      model,
-      base_url: baseUrl,
+      // Kept as they are on a pack, in case the client has their own.
+      ...(managed && existing ? {} : { provider, model, base_url: baseUrl }),
       system_prompt: systemPrompt,
       is_active: isActive,
       auto_reply_enabled: autoReplyEnabled,
@@ -258,7 +265,7 @@ export async function POST(request: Request) {
       const { error: insErr } = await supabase.from('ai_configs').insert({
         account_id: accountId,
         created_by: userId,
-        api_key: encryptedKey, // guaranteed non-null: rawKey required when no existing row
+        api_key: encryptedKey, // null only on an AI pack; otherwise rawKey was required
         ...shared,
       })
       if (insErr) {

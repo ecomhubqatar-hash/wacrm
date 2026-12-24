@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import type { BillingInfo } from '@/app/api/billing/route';
+import { AiCreditsLine } from '@/components/billing/ai-credits-line';
 import { HowToPay } from '@/components/billing/how-to-pay';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -163,19 +165,26 @@ function AiAddonCard({ info }: { info: BillingInfo }) {
   const locale = useLocale();
   const { refresh } = useBilling();
   const [sending, setSending] = useState(false);
-  const price = info.settings.ai_addon_price;
+  const { ai_topup_credits: topupCredits, ai_topup_price: topupPrice, currency } = info.settings;
+  const money = (amount: number) => formatMoney(amount, currency, locale);
+  const locked = info.ai_addon === 'off';
+  const current = locked ? undefined : info.ai_packs.find((p) => p.id === info.ai_pack_id);
+  const asked = info.ai_packs.find((p) => p.id === info.ai_requested_pack_id);
+  // Unlocked without a pack means their own AI key: nothing to buy.
+  const offers = locked || current ? info.ai_packs : [];
 
-  async function send(ai: boolean) {
+  async function send(wish: { ai: boolean; pack_id?: string } | { ai_topup: boolean }) {
     setSending(true);
     try {
       const res = await fetch('/api/billing/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ai }),
+        body: JSON.stringify(wish),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error);
-      toast.success(t(ai ? 'requestSent' : 'requestCancelled'));
+      const asking = 'ai' in wish ? wish.ai : wish.ai_topup;
+      toast.success(t(asking ? 'requestSent' : 'requestCancelled'));
       await refresh();
     } catch (err) {
       toast.error((err instanceof Error && err.message) || t('requestFailed'));
@@ -190,30 +199,142 @@ function AiAddonCard({ info }: { info: BillingInfo }) {
         <CardTitle>{t('ai')}</CardTitle>
         <CardDescription>
           {t('aiDesc')}{' '}
-          {price !== null &&
-            info.ai_addon !== 'free' &&
-            t('aiPrice', { price: formatMoney(price, info.settings.currency, locale) })}
+          <Link
+            href="/agents/guide"
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            {t('aiGuideLink')}
+          </Link>
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        {info.ai_addon !== 'off' ? (
+      <CardContent className="space-y-4">
+        {info.ai_credits && <AiCreditsLine credits={info.ai_credits} />}
+        {!locked && !current && (
           <p className="text-sm font-medium text-foreground">{t('aiUnlocked')}</p>
-        ) : !info.can_manage ? (
-          <p className="text-sm text-muted-foreground">{t('aiAdminsOnly')}</p>
-        ) : info.ai_requested ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-foreground">{t('aiRequested')}</p>
-            <Button variant="outline" size="sm" onClick={() => send(false)} disabled={sending}>
-              {t('cancelRequest')}
-            </Button>
-          </div>
+        )}
+        {offers.length > 0 && (
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {offers.map((pack) => (
+              <OfferRow
+                key={pack.id}
+                title={pack.name}
+                detail={t('creditsPerMonth', { count: pack.monthly_credits })}
+                price={t('pricePerMonth', { price: money(pack.yearly_price / 12) })}
+                billing={t('billedYearly', { price: money(pack.yearly_price) })}
+              >
+                {pack.id === current?.id ? (
+                  <span className="text-sm text-muted-foreground">{t('yourPack')}</span>
+                ) : (
+                  info.can_manage &&
+                  !info.ai_requested &&
+                  (!current || pack.monthly_credits > current.monthly_credits) && (
+                    <Button
+                      size="sm"
+                      disabled={sending}
+                      aria-label={`${t(current ? 'upgrade' : 'choose')}: ${pack.name}`}
+                      onClick={() => send({ ai: true, pack_id: pack.id })}
+                    >
+                      {t(current ? 'upgrade' : 'choose')}
+                    </Button>
+                  )
+                )}
+              </OfferRow>
+            ))}
+            {current && topupCredits !== null && topupPrice !== null && (
+              <OfferRow
+                title={t('extraCredits', { count: topupCredits })}
+                detail={t('extraCreditsDesc')}
+                price={t('paidOnce', { price: money(topupPrice) })}
+              >
+                {info.can_manage && !info.ai_topup_requested && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={sending}
+                    onClick={() => send({ ai_topup: true })}
+                  >
+                    {t('addCredits')}
+                  </Button>
+                )}
+              </OfferRow>
+            )}
+          </ul>
+        )}
+        {info.can_manage ? (
+          <>
+            {info.ai_requested && (
+              <PendingRequest
+                text={asked ? t('packRequested', { name: asked.name }) : t('aiRequested')}
+                disabled={sending}
+                onCancel={() => send({ ai: false })}
+              />
+            )}
+            {info.ai_topup_requested && (
+              <PendingRequest
+                text={t('topupRequested')}
+                disabled={sending}
+                onCancel={() => send({ ai_topup: false })}
+              />
+            )}
+            {locked && offers.length === 0 && !info.ai_requested && (
+              <Button onClick={() => send({ ai: true })} disabled={sending}>
+                {sending && <Loader2 className="size-4 animate-spin" />}
+                {t('aiRequest')}
+              </Button>
+            )}
+          </>
         ) : (
-          <Button onClick={() => send(true)} disabled={sending}>
-            {sending && <Loader2 className="size-4 animate-spin" />}
-            {t('aiRequest')}
-          </Button>
+          locked && <p className="text-sm text-muted-foreground">{t('aiAdminsOnly')}</p>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function OfferRow({
+  title,
+  detail,
+  price,
+  billing,
+  children,
+}: {
+  title: string;
+  detail: string;
+  price: string;
+  billing?: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
+      <div className="min-w-40 flex-1">
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-xs text-muted-foreground">{detail}</p>
+      </div>
+      <p className="text-right text-sm tabular-nums text-foreground">
+        {price}
+        {billing && <span className="block text-xs text-muted-foreground">{billing}</span>}
+      </p>
+      <div className="flex min-w-24 justify-end">{children}</div>
+    </li>
+  );
+}
+
+function PendingRequest({
+  text,
+  disabled,
+  onCancel,
+}: {
+  text: string;
+  disabled: boolean;
+  onCancel: () => void;
+}) {
+  const t = useTranslations('Billing');
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-foreground">{text}</p>
+      <Button variant="outline" size="sm" onClick={onCancel} disabled={disabled}>
+        {t('cancelRequest')}
+      </Button>
+    </div>
   );
 }

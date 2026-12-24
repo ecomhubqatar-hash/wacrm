@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { logAiUsage } from '@/lib/ai/usage'
 import { draftRule } from '@/lib/ai-rules/ask'
-import { aiErrorResponse, aiForSetup, bad, loadTargets } from '@/lib/ai-rules/server'
+import { aiErrorResponse, aiForSetup, askForSetup, bad, loadTargets } from '@/lib/ai-rules/server'
 import { requireAi, toErrorResponse } from '@/lib/auth/account'
 
 export const maxDuration = 60
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     const targets = await loadTargets(db, accountId)
     const config = await aiForSetup(accountId)
     if (config instanceof NextResponse) return config
-    const { draft, usage } = await draftRule(config, text, targets)
+    const { draft, usage } = await askForSetup(config, draftRule(config, text, targets))
     await logAiUsage(db, {
       accountId,
       conversationId: null,

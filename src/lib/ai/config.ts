@@ -1,13 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import { hasAiAddon } from '@/lib/platform/plan'
+import { loadAiAccess } from '@/lib/platform/plan'
+import { loadPlatformAi } from './platform-key'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
   provider: 'openai' | 'anthropic' | 'openai_compatible'
   model: string
   base_url: string | null
-  api_key: string
+  api_key: string | null
   system_prompt: string | null
   is_active: boolean
   auto_reply_enabled: boolean
@@ -52,11 +53,25 @@ export async function loadAiConfig(
   // The Playground passes requireActive:false so an admin can test the
   // agent before flipping the master switch on.
   if (requireActive && !row.is_active) return null
-  // Defensive: the column is NOT NULL, but a partial write / manual DB
-  // edit could leave it empty. Treat a missing key as "not configured"
-  // rather than letting decrypt() throw on null.
-  if (!row.api_key) return null
-  if (!(await hasAiAddon(db, accountId))) return null
+  const access = await loadAiAccess(db, accountId)
+  if (!access.unlocked) return null
+
+  // On an AI pack the platform owner's provider and key are used, and the
+  // client's own prompt and switches. Otherwise the client's own key; no
+  // key means "not configured".
+  let ai: Pick<AiConfig, 'provider' | 'model' | 'baseUrl' | 'apiKey'> | null = null
+  if (access.managed) {
+    ai = await loadPlatformAi()
+    if (!ai) console.error('[ai config] a client has an AI pack, but the platform owner has no AI key')
+  } else if (row.api_key) {
+    ai = {
+      provider: row.provider,
+      model: row.model,
+      baseUrl: row.base_url,
+      apiKey: decrypt(row.api_key),
+    }
+  }
+  if (!ai) return null
 
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not
@@ -76,10 +91,8 @@ export async function loadAiConfig(
   }
 
   return {
-    provider: row.provider,
-    model: row.model,
-    baseUrl: row.base_url,
-    apiKey: decrypt(row.api_key),
+    ...ai,
+    managed: access.managed,
     systemPrompt: row.system_prompt,
     isActive: row.is_active,
     autoReplyEnabled: row.auto_reply_enabled,

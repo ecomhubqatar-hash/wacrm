@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays,
   addonUntilRenewal,
+  creditMonth,
   daysUntil,
   formatDay,
   hasAiAddon,
@@ -12,6 +13,7 @@ import {
   planState,
   type AiAddon,
   type PlanAccess,
+  creditLevel,
 } from './plan'
 
 const NOW = new Date('2027-01-10T22:30:00Z')
@@ -41,24 +43,30 @@ describe('planState', () => {
 
 it('moves and shows dates without shifting the day', () => {
   expect(addDays('2027-01-28', 7)).toBe('2027-02-04')
+  expect(creditMonth(NOW)).toBe('2027-01-01')
   expect(daysUntil('2027-01-13', NOW)).toBe(3)
   expect(formatDay('2027-01-13', 'en')).toBe('Jan 13, 2027')
 })
 
 describe('yearlyAmount', () => {
-  const prices = { yearly_price: 200, extra_number_price: 50, ai_addon_price: 100 }
-  const plan = (paid_extra_numbers: number, ai_addon: AiAddon = 'off') => ({ paid_extra_numbers, ai_addon })
+  const prices = { yearly_price: 200, extra_number_price: 50 }
+  const packs = [{ id: 'p1', name: 'Small', monthly_credits: 2000, yearly_price: 100 }]
+  const plan = (paid_extra_numbers: number, ai_addon: AiAddon = 'off') => ({
+    paid_extra_numbers,
+    ai_addon,
+    ai_pack_id: ai_addon === 'off' ? null : 'p1',
+  })
   it('adds the paid extra numbers and paid AI, but not free AI', () => {
-    expect(yearlyAmount(prices, plan(0))).toBe(200)
-    expect(yearlyAmount(prices, plan(2))).toBe(300)
-    expect(yearlyAmount(prices, plan(2, 'paid'))).toBe(400)
-    expect(yearlyAmount(prices, plan(2, 'free'))).toBe(300)
+    expect(yearlyAmount(prices, packs, plan(0))).toBe(200)
+    expect(yearlyAmount(prices, packs, plan(2))).toBe(300)
+    expect(yearlyAmount(prices, packs, plan(2, 'paid'))).toBe(400)
+    expect(yearlyAmount(prices, packs, plan(2, 'free'))).toBe(300)
   })
   it('is unknown while a needed price is missing', () => {
-    expect(yearlyAmount({ ...prices, yearly_price: null }, plan(0))).toBeNull()
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, plan(0))).toBe(200)
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, plan(1))).toBeNull()
-    expect(yearlyAmount({ ...prices, ai_addon_price: null }, plan(0, 'paid'))).toBeNull()
+    expect(yearlyAmount({ ...prices, yearly_price: null }, packs, plan(0))).toBeNull()
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, packs, plan(0))).toBe(200)
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, packs, plan(1))).toBeNull()
+    expect(yearlyAmount(prices, [], plan(0, 'paid'))).toBeNull()
   })
 })
 
@@ -90,4 +98,13 @@ describe('isWorkspaceOpen', () => {
     expect(await ai(null)).toBe(false)
     expect(await hasAiAddon(db({ data: null, error: { code: '42703' } }), 'a')).toBe(true)
   })
+})
+
+it('warns at 80% of the monthly credits, and stops when an answer no longer fits', () => {
+  const level = (used: number, extra = 0) => creditLevel({ monthly: 100, used, extra })
+  expect(level(79)).toBe('ok')
+  expect(level(80)).toBe('low')
+  expect(level(80, 50)).toBe('ok')
+  expect(level(99)).toBe('out')
+  expect(level(100, 2)).toBe('ok')
 })

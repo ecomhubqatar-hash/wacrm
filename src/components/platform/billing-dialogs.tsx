@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import type { PlatformClient } from "@/app/api/platform/clients/route";
@@ -34,6 +34,7 @@ import {
   formatMoney,
   yearlyAmount,
   type AiAddon,
+  type AiPack,
   type PlanAccess,
   type PlatformSettings,
 } from "@/lib/platform/plan";
@@ -117,18 +118,20 @@ const METHODS = ["bank_transfer", "cash", "other"] as const;
 export function PaymentDialog({
   client,
   settings,
+  packs,
   onClose,
   onSaved,
 }: {
   client: PlatformClient;
   settings: PlatformSettings;
+  packs: AiPack[];
   onClose: () => void;
   onSaved: (changes: Partial<PlanAccess>) => void;
 }) {
   const t = useTranslations("Clients");
   const locale = useLocale();
   const { saving, save } = useSave(onSaved);
-  const yearly = yearlyAmount(settings, client);
+  const yearly = yearlyAmount(settings, packs, client);
   const [years, setYears] = useState<(typeof YEARS)[number]>("1");
   // Follows the price until the owner types their own amount.
   const [typedAmount, setTypedAmount] = useState<string | null>(null);
@@ -248,23 +251,58 @@ export function ChargeHint({
   );
 }
 
-/** Lock the AI features, or unlock them paid or free. */
+/** Stands for "no pack": the client uses their own AI key. */
+const OWN_KEY = "own";
+
+/** Lock the AI features, or unlock them with a pack, and add credits. */
 export function AiDialog({
   client,
   settings,
+  packs,
   onClose,
   onSaved,
 }: {
   client: PlatformClient;
   settings: PlatformSettings;
+  packs: AiPack[];
   onClose: () => void;
   onSaved: (changes: Partial<PlatformClient>) => void;
 }) {
   const t = useTranslations("Clients");
+  const locale = useLocale();
   const { saving, save } = useSave(onSaved);
-  const [ai, setAi] = useState(
-    client.ai_requested && client.ai_addon === "off" ? "paid" : client.ai_addon,
+  const [ai, setAi] = useState<AiAddon>(
+    client.ai_requested && client.ai_addon === "off" && packs.length > 0
+      ? "paid"
+      : client.ai_addon,
   );
+  const [choice, setChoice] = useState(
+    client.ai_requested_pack_id ??
+      client.ai_pack_id ??
+      (client.ai_addon === "free" ? OWN_KEY : (packs[0]?.id ?? OWN_KEY)),
+  );
+  const [extra, setExtra] = useState(
+    client.ai_topup_requested ? (settings.ai_topup_credits?.toString() ?? "") : "",
+  );
+  // A paid add-on always has a pack: that is where its price comes from.
+  const packId =
+    choice === OWN_KEY ? (ai === "paid" ? (packs[0]?.id ?? null) : null) : choice;
+  const pack = packs.find((p) => p.id === packId);
+  const asked = packs.find((p) => p.id === client.ai_requested_pack_id);
+  const oldPrice =
+    client.ai_addon === "paid"
+      ? (packs.find((p) => p.id === client.ai_pack_id)?.yearly_price ?? 0)
+      : 0;
+  const describe = (p: AiPack) =>
+    t("packOption", {
+      name: p.name,
+      credits: p.monthly_credits,
+      price: formatMoney(p.yearly_price, settings.currency, locale),
+    });
+  const options = [
+    ...packs.map((p) => ({ value: p.id, label: describe(p) })),
+    ...(ai === "free" ? [{ value: OWN_KEY, label: t("ownKey") }] : []),
+  ];
 
   return (
     <FormDialog
@@ -277,13 +315,25 @@ export function AiDialog({
         save(
           "PATCH",
           `/api/platform/clients/${client.id}`,
-          { ai_addon: ai },
+          {
+            ai_addon: ai,
+            ai_pack_id: packId,
+            add_ai_credits: ai !== "off" && packId ? Number(extra) : 0,
+          },
           t("saved", { name: client.name }),
         )
       }
     >
-      {client.ai_requested && (
-        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground">{t("asksForAi")}</p>
+      {(client.ai_requested || client.ai_topup_requested) && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground">
+          {[
+            client.ai_requested &&
+              (asked ? t("asksForPack", { name: asked.name }) : t("asksForAi")),
+            client.ai_topup_requested && t("asksForCredits"),
+          ]
+            .filter(Boolean)
+            .join(". ")}
+        </p>
       )}
       <RadioGroup
         value={ai}
@@ -293,25 +343,234 @@ export function AiDialog({
       >
         {AI_ADDON.map((option) => (
           <Label key={option} className="flex items-start gap-3 font-normal">
-            <RadioGroupItem value={option} className="mt-0.5" />
+            <RadioGroupItem
+              value={option}
+              disabled={option === "paid" && packs.length === 0}
+              className="mt-0.5"
+            />
             <span>
               <span className="block text-sm font-medium text-foreground">
                 {t(`aiOption_${option}`)}
               </span>
               <span className="mt-1 block text-xs leading-normal text-muted-foreground">
-                {t(`aiOption_${option}_hint`)}
+                {option === "paid" && packs.length === 0
+                  ? t("noPacks")
+                  : t(`aiOption_${option}_hint`)}
               </span>
             </span>
           </Label>
         ))}
       </RadioGroup>
-      {ai === "paid" && client.ai_addon !== "paid" && settings.ai_addon_price !== null && (
+      {ai !== "off" && (
+        <div className="min-w-0 space-y-2">
+          <Label htmlFor="ai-pack">{t("pack")}</Label>
+          <Select
+            items={options}
+            value={packId ?? OWN_KEY}
+            onValueChange={(v) => setChoice(v as string)}
+          >
+            <SelectTrigger id="ai-pack" className="w-full min-w-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {ai !== "off" && pack && (
+        <div className="space-y-2">
+          <Label htmlFor="ai-extra">{t("addCredits")}</Label>
+          <Input
+            id="ai-extra"
+            type="number"
+            min={0}
+            max={1000000}
+            step={1}
+            placeholder="0"
+            value={extra}
+            onChange={(e) => setExtra(e.target.value)}
+            className="w-32"
+          />
+          <p className="text-xs text-muted-foreground">
+            {t("creditsNow", {
+              used: client.ai_used,
+              monthly: pack.monthly_credits,
+              extra: client.ai_extra_credits,
+            })}{" "}
+            {settings.ai_topup_credits !== null &&
+              settings.ai_topup_price !== null &&
+              t("topupOffer", {
+                credits: settings.ai_topup_credits,
+                price: formatMoney(settings.ai_topup_price, settings.currency, locale),
+              })}
+          </p>
+        </div>
+      )}
+      {ai === "paid" && pack && (
         <ChargeHint
-          yearlyPrice={settings.ai_addon_price}
+          yearlyPrice={pack.yearly_price - oldPrice}
           paidUntil={client.paid_until}
           currency={settings.currency}
         />
       )}
+    </FormDialog>
+  );
+}
+
+interface PackForm {
+  id?: string;
+  name: string;
+  credits: string;
+  price: string;
+}
+
+/** The AI packs on sale and the one-time extra credits. */
+export function AiPacksDialog({
+  settings,
+  packs,
+  onClose,
+  onSaved,
+}: {
+  settings: PlatformSettings;
+  packs: AiPack[];
+  onClose: () => void;
+  onSaved: (data: {
+    packs: AiPack[];
+    ai_topup_credits: number | null;
+    ai_topup_price: number | null;
+  }) => void;
+}) {
+  const t = useTranslations("Clients");
+  const { saving, save } = useSave(onSaved);
+  const [rows, setRows] = useState<PackForm[]>(
+    packs.length > 0
+      ? packs.map((p) => ({
+          id: p.id,
+          name: p.name,
+          credits: String(p.monthly_credits),
+          price: String(p.yearly_price),
+        }))
+      : [{ name: "", credits: "", price: "" }],
+  );
+  const [topupCredits, setTopupCredits] = useState(settings.ai_topup_credits?.toString() ?? "");
+  const [topupPrice, setTopupPrice] = useState(settings.ai_topup_price?.toString() ?? "");
+  const edit = (index: number, change: Partial<PackForm>) =>
+    setRows((list) => list.map((r, i) => (i === index ? { ...r, ...change } : r)));
+  const number = (value: string) => (value.trim() === "" ? null : Number(value));
+
+  return (
+    <FormDialog
+      title={t("aiPacks")}
+      description={t("aiPacksDescription")}
+      submitLabel={t("save")}
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() =>
+        save(
+          "PUT",
+          "/api/platform/ai-packs",
+          {
+            packs: rows.map((r) => ({
+              id: r.id,
+              name: r.name,
+              monthly_credits: Number(r.credits),
+              yearly_price: Number(r.price),
+            })),
+            topup_credits: number(topupCredits),
+            topup_price: number(topupPrice),
+          },
+          t("packsSaved"),
+        )
+      }
+    >
+      <div className="space-y-2">
+        <div className="grid grid-cols-[1fr_6.5rem_6.5rem_2rem] gap-2 text-xs font-medium text-muted-foreground">
+          <span>{t("packName")}</span>
+          <span>{t("packCredits")}</span>
+          <span>{t("packPrice", { currency: settings.currency })}</span>
+        </div>
+        {rows.map((row, i) => (
+          <div key={row.id ?? `new-${i}`} className="grid grid-cols-[1fr_6.5rem_6.5rem_2rem] gap-2">
+            <Input
+              required
+              maxLength={60}
+              aria-label={t("packName")}
+              value={row.name}
+              onChange={(e) => edit(i, { name: e.target.value })}
+            />
+            <Input
+              required
+              type="number"
+              min={1}
+              step={1}
+              aria-label={t("packCredits")}
+              value={row.credits}
+              onChange={(e) => edit(i, { credits: e.target.value })}
+            />
+            <Input
+              required
+              type="number"
+              min={0}
+              step="0.01"
+              aria-label={t("packPrice", { currency: settings.currency })}
+              value={row.price}
+              onChange={(e) => edit(i, { price: e.target.value })}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("removePack", { name: row.name })}
+              onClick={() => setRows((list) => list.filter((_, n) => n !== i))}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={rows.length >= 20}
+          onClick={() => setRows((list) => [...list, { name: "", credits: "", price: "" }])}
+        >
+          {t("addPack")}
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
+        <div className="space-y-2">
+          <Label htmlFor="topup-credits">{t("topupCredits")}</Label>
+          <Input
+            id="topup-credits"
+            type="number"
+            min={1}
+            step={1}
+            required={topupPrice !== ""}
+            value={topupCredits}
+            onChange={(e) => setTopupCredits(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="topup-price">
+            {t("topupPrice", { currency: settings.currency })}
+          </Label>
+          <Input
+            id="topup-price"
+            type="number"
+            min={0}
+            step="0.01"
+            required={topupCredits !== ""}
+            value={topupPrice}
+            onChange={(e) => setTopupPrice(e.target.value)}
+          />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">{t("creditMeaning")}</p>
     </FormDialog>
   );
 }
@@ -411,7 +670,6 @@ export function PricesDialog({
     currency: settings.currency,
     yearly: settings.yearly_price?.toString() ?? "",
     extra: settings.extra_number_price?.toString() ?? "",
-    ai: settings.ai_addon_price?.toString() ?? "",
     phone: settings.contact_whatsapp ? `+${settings.contact_whatsapp}` : "",
     instructions: settings.payment_instructions ?? "",
   });
@@ -434,7 +692,6 @@ export function PricesDialog({
             currency: form.currency,
             yearly_price: price(form.yearly),
             extra_number_price: price(form.extra),
-            ai_addon_price: price(form.ai),
             contact_whatsapp: form.phone,
             payment_instructions: form.instructions,
           },
@@ -442,7 +699,7 @@ export function PricesDialog({
         )
       }
     >
-      <div className="grid grid-cols-2 items-end gap-4">
+      <div className="grid grid-cols-3 items-end gap-4">
         <div className="space-y-2">
           <Label htmlFor="price-yearly">{t("yearlyPrice")}</Label>
           <Input
@@ -463,17 +720,6 @@ export function PricesDialog({
             step="0.01"
             value={form.extra}
             onChange={set("extra")}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="price-ai">{t("aiPrice")}</Label>
-          <Input
-            id="price-ai"
-            type="number"
-            min={0}
-            step="0.01"
-            value={form.ai}
-            onChange={set("ai")}
           />
         </div>
         <div className="space-y-2">

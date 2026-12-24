@@ -8,8 +8,9 @@ import { parseExtraNumbers } from '@/lib/platform/number-limit'
 const t = getT('Api')
 
 /**
- * POST { numbers } or { ai } — ask the platform owner for more WhatsApp
- * numbers, or for the AI features. Only records the wish; the plan changes
+ * POST { numbers }, { ai, pack_id? } or { ai_topup } — ask the platform
+ * owner for more WhatsApp numbers, for the AI features or another AI pack,
+ * or for extra AI credits. Only records the wish; the plan changes
  * when the owner grants it. 0 or false withdraws the request.
  */
 export async function POST(request: Request) {
@@ -18,8 +19,16 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as {
       numbers?: unknown
       ai?: unknown
+      pack_id?: unknown
+      ai_topup?: unknown
     } | null
-    if (typeof body?.ai === 'boolean') return await save(accountId, { ai_requested: body.ai })
+    if (typeof body?.ai === 'boolean') {
+      const packId = body.ai && typeof body.pack_id === 'string' ? body.pack_id : null
+      return await save(accountId, { ai_requested: body.ai, ai_requested_pack_id: packId })
+    }
+    if (typeof body?.ai_topup === 'boolean') {
+      return await save(accountId, { ai_topup_requested: body.ai_topup })
+    }
     const numbers = parseExtraNumbers(body?.numbers)
     if (numbers === null) {
       return NextResponse.json({ error: t('platform.invalidNumber') }, { status: 400 })
@@ -32,7 +41,10 @@ export async function POST(request: Request) {
 
 async function save(
   accountId: string,
-  wish: { requested_extra_numbers: number } | { ai_requested: boolean },
+  wish:
+    | { requested_extra_numbers: number }
+    | { ai_requested: boolean; ai_requested_pack_id: string | null }
+    | { ai_topup_requested: boolean },
 ) {
   const { error } = await supabaseAdmin()
     .from('account_plans')

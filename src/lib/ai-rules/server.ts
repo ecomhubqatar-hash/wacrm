@@ -47,6 +47,20 @@ export async function aiForSetup(accountId: string): Promise<AiConfig | NextResp
   return data === true ? config : bad('setupLimit', 429)
 }
 
+/**
+ * Runs an AI call for writing or trying a rule. On the platform owner's
+ * key, its errors are only logged: they can describe that key.
+ */
+export async function askForSetup<T>(config: AiConfig, call: Promise<T>): Promise<T> {
+  try {
+    return await call
+  } catch (err) {
+    if (!config.managed || (err instanceof AiError && err.code === 'bad_answer')) throw err
+    console.error('[ai rules] shared key call failed:', err)
+    throw new AiError(getT('Api')('ai.temporarilyUnavailable'), { code: 'unavailable', status: 503 })
+  }
+}
+
 export function aiErrorResponse(err: unknown): NextResponse | null {
   return err instanceof AiError
     ? NextResponse.json({ error: err.message, code: err.code }, { status: err.status })

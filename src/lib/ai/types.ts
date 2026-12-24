@@ -19,6 +19,8 @@ export interface AiConfig {
   /** Base URL for OpenAI-compatible providers; null for native providers. */
   baseUrl: string | null
   apiKey: string
+  /** Runs on the platform owner's key and uses the client's AI credits. */
+  managed?: boolean
   systemPrompt: string | null
   isActive: boolean
   autoReplyEnabled: boolean

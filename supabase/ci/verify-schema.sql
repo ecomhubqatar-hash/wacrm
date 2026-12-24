@@ -207,6 +207,19 @@ BEGIN
     RAISE EXCEPTION 'authenticated can reach prices or payments — migration 066 grants are wrong';
   END IF;
 
+  -- 070: locked AI must stay hidden, on top of the workspace_open policies.
+  IF (SELECT count(*) FROM pg_policies
+       WHERE policyname = 'ai_addon' AND permissive = 'RESTRICTIVE') < 3 THEN
+    RAISE EXCEPTION 'ai_addon policies are missing or permissive — migration 070 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.ai_packs', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.ai_credit_usage', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.use_ai_credits(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.give_back_ai_credits(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.add_ai_credits(uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can reach AI packs or credits — migration 070 grants are wrong';
+  END IF;
+
   -- 068: the bot queue and the timer's token are for the server only, and
   -- a customer who opted out must have somewhere to be marked.
   IF has_table_privilege('authenticated', 'public.flow_events', 'SELECT, INSERT, UPDATE, DELETE')
@@ -215,12 +228,6 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'flow_events_%') <> 7 THEN
     RAISE EXCEPTION 'the triggers that queue bot events are missing — migration 068 did not apply';
-  END IF;
-
-  -- 070: locked AI must stay hidden, on top of the workspace_open policies.
-  IF (SELECT count(*) FROM pg_policies
-       WHERE policyname = 'ai_addon' AND permissive = 'RESTRICTIVE') < 3 THEN
-    RAISE EXCEPTION 'ai_addon policies are missing or permissive — migration 070 did not apply';
   END IF;
 
   -- 071: rules and alerts are read-only for members, locked with the AI

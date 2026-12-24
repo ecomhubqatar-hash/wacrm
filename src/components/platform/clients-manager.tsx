@@ -9,6 +9,7 @@ import type { PlatformClient } from "@/app/api/platform/clients/route";
 import {
   AccessDialog,
   AiDialog,
+  AiPacksDialog,
   ChargeHint,
   PaymentDialog,
   PricesDialog,
@@ -45,6 +46,7 @@ import {
   yearlyAmount,
   planState,
   type PlanState,
+  type AiPack,
   type PlatformSettings,
 } from "@/lib/platform/plan";
 import { cn } from "@/lib/utils";
@@ -67,15 +69,19 @@ export function ClientsManager() {
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [editingPrices, setEditingPrices] = useState(false);
+  const [packs, setPacks] = useState<AiPack[]>([]);
+  const [editingPacks, setEditingPacks] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [list, prices] = await Promise.all([
+      const [list, prices, aiPacks] = await Promise.all([
         fetch("/api/platform/clients"),
         fetch("/api/platform/settings"),
+        fetch("/api/platform/ai-packs"),
       ]);
-      if (!list.ok || !prices.ok) throw new Error();
+      if (!list.ok || !prices.ok || !aiPacks.ok) throw new Error();
       setClients((await list.json()).clients);
+      setPacks((await aiPacks.json()).packs);
       setSettings(await prices.json());
       setFailed(false);
     } catch {
@@ -145,9 +151,14 @@ export function ClientsManager() {
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
         </div>
-        <Button variant="outline" onClick={() => setEditingPrices(true)}>
-          {t("prices")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setEditingPacks(true)}>
+            {t("aiPacks")}
+          </Button>
+          <Button variant="outline" onClick={() => setEditingPrices(true)}>
+            {t("prices")}
+          </Button>
+        </div>
       </div>
 
       {settings.yearly_price === null && (
@@ -196,7 +207,9 @@ export function ClientsManager() {
           <TableBody>
             {visible.map((c) => {
               const state = planState(c);
-              const amount = yearlyAmount(settings, c);
+              const amount = yearlyAmount(settings, packs, c);
+              const pack = packs.find((p) => p.id === c.ai_pack_id);
+              const asked = packs.find((p) => p.id === c.ai_requested_pack_id);
               const extras = [
                 c.free_extra_numbers > 0 && t("freeCount", { count: c.free_extra_numbers }),
                 c.paid_extra_numbers > 0 && t("paidCount", { count: c.paid_extra_numbers }),
@@ -244,13 +257,24 @@ export function ClientsManager() {
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <p className="text-foreground">{t(`ai_${c.ai_addon}`)}</p>
-                    {c.ai_requested && (
+                    {c.ai_addon !== "off" && pack && (
+                      <p className="text-xs tabular-nums text-muted-foreground">
+                        {t("creditsUsed", { used: c.ai_used, monthly: pack.monthly_credits })}
+                        {c.ai_extra_credits > 0 &&
+                          `, ${t("extraCredits", { count: c.ai_extra_credits })}`}
+                      </p>
+                    )}
+                    {(c.ai_requested || c.ai_topup_requested) && (
                       <button
                         type="button"
                         onClick={() => setDialog({ kind: "ai", client: c })}
                         className="text-xs font-medium text-primary underline-offset-2 hover:underline"
                       >
-                        {t("asksForAi")}
+                        {!c.ai_requested
+                          ? t("asksForCredits")
+                          : asked
+                            ? t("asksForPack", { name: asked.name })
+                            : t("asksForAi")}
                       </button>
                     )}
                   </TableCell>
@@ -342,6 +366,7 @@ export function ClientsManager() {
         <PaymentDialog
           client={dialog.client}
           settings={settings}
+          packs={packs}
           onClose={() => setDialog(null)}
           onSaved={(changes) => applyChanges(dialog.client.id, changes)}
         />
@@ -350,6 +375,7 @@ export function ClientsManager() {
         <AiDialog
           client={dialog.client}
           settings={settings}
+          packs={packs}
           onClose={() => setDialog(null)}
           onSaved={(changes) => applyChanges(dialog.client.id, changes)}
         />
@@ -361,12 +387,24 @@ export function ClientsManager() {
           onSaved={(changes) => applyChanges(dialog.client.id, changes)}
         />
       )}
+      {editingPacks && (
+        <AiPacksDialog
+          settings={settings}
+          packs={packs}
+          onClose={() => setEditingPacks(false)}
+          onSaved={({ packs: saved, ...topup }) => {
+            setPacks(saved);
+            setSettings({ ...settings, ...topup });
+            setEditingPacks(false);
+          }}
+        />
+      )}
       {editingPrices && (
         <PricesDialog
           settings={settings}
           onClose={() => setEditingPrices(false)}
           onSaved={(next) => {
-            setSettings(next);
+            setSettings({ ...settings, ...next });
             setEditingPrices(false);
           }}
         />

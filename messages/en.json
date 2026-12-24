@@ -2687,7 +2687,8 @@
       "providerOpenAiCompatible": "OpenAI-compatible API",
       "baseUrl": "Base URL",
       "baseUrlHint": "Base URL for the OpenAI-compatible API, for example https://api.groq.com/openai/v1. /chat/completions is added automatically unless you include that path yourself.",
-      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API."
+      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API.",
+      "descriptionPack": "Tell the AI about your business and choose when it replies."
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -2883,7 +2884,9 @@
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
       "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here.",
       "rules": "Rules"
-    }
+    },
+    "descriptionPack": "Set up your AI agent, then test it before it replies to customers.",
+    "guideLink": "How AI credits work"
   },
   "Interactive": {
     "replyButtons": "Reply buttons",
@@ -3404,7 +3407,9 @@
         "savedIndexFailed": "Saved, but semantic indexing failed ({message}). Lexical search still works; use Reindex to retry.",
         "savedNotIndexed": "Saved, but indexing failed ({message}). The document is not searchable yet; use Reindex to retry.",
         "savedKeywordOnly": "Saved with keyword search only — your embeddings key could not be decrypted (check ENCRYPTION_KEY, then re-enter the key)."
-      }
+      },
+      "noCredits": "Your AI credits for this month are used up.",
+      "temporarilyUnavailable": "The AI isn't available right now. Try again soon."
     },
     "automations": {
       "copyName": "{name} (Copy)",
@@ -3531,7 +3536,12 @@
       "invalidSettings": "Check the prices, the 3-letter currency and the WhatsApp number.",
       "invalidPayment": "Enter an amount and between 0 and 3 years.",
       "invalidPlan": "Choose a valid status and date.",
-      "ownWorkspace": "You can't lock your own workspace."
+      "ownWorkspace": "You can't lock your own workspace.",
+      "choosePack": "Choose an AI pack.",
+      "invalidCredits": "Enter a whole number of credits, up to 1,000,000.",
+      "creditsNotAdded": "The plan was saved, but the extra credits were not added. Try again.",
+      "invalidPacks": "Give each pack a name, credits and a price. Extra credits need both a number and a price.",
+      "packInUse": "A client still has this pack. Move them to another one first."
     },
     "billing": {
       "loadFailed": "Could not load your plan"
@@ -3788,11 +3798,34 @@
     "aiOption_off": "Locked",
     "aiOption_off_hint": "They see how to ask for it. What they already set up is kept.",
     "aiOption_paid": "Unlocked, paid",
-    "aiOption_paid_hint": "Added to their yearly price.",
+    "aiOption_paid_hint": "The pack is added to their yearly price.",
     "aiOption_free": "Unlocked, free",
     "aiOption_free_hint": "Given by you, no payment needed.",
-    "aiPrice": "AI features per year",
-    "addonOnlyHint": "For numbers or AI added before the renewal date. The client's end date stays the same."
+    "addonOnlyHint": "For numbers or AI added before the renewal date. The client's end date stays the same.",
+    "extraOnlyHint": "For numbers added before the renewal date. The client's end date stays the same.",
+    "extraPaymentSaved": "Payment from {name} saved.",
+    "aiPacks": "AI packs",
+    "aiPacksDescription": "What clients can buy. Changing a pack changes it for every client who has it.",
+    "packsSaved": "AI packs saved",
+    "packName": "Name",
+    "packCredits": "Credits a month",
+    "packPrice": "{currency} a year",
+    "addPack": "Add a pack",
+    "removePack": "Remove {name}",
+    "topupCredits": "Extra credits, one time",
+    "topupPrice": "Price in {currency}",
+    "creditMeaning": "1 credit is one message the AI reads or one reply it writes. Clients on a pack use your AI key, and never see it.",
+    "pack": "AI pack",
+    "packOption": "{name}: {credits, number} credits a month, {price}",
+    "ownKey": "No pack, they use their own AI key",
+    "noPacks": "Add an AI pack first.",
+    "addCredits": "Add extra credits",
+    "creditsNow": "{used, number} of {monthly, number} used this month, {extra, number} extra left.",
+    "topupOffer": "Your price: {credits, number} for {price}.",
+    "creditsUsed": "{used, number} of {monthly, number} credits",
+    "extraCredits": "{count, number} extra",
+    "asksForPack": "Asks for the {name} AI pack",
+    "asksForCredits": "Asks for extra AI credits"
   },
   "Billing": {
     "title": "Plan & billing",
@@ -3832,13 +3865,34 @@
     "perYear": "Yearly payment",
     "ai": "AI features",
     "aiDesc": "An AI agent that answers your customers and suggests replies for your team, plus rules and no-reply alerts.",
-    "aiPrice": "It costs {price} a year. If you add it before your renewal date, you pay only for the months left.",
     "aiUnlocked": "Unlocked",
     "aiAdminsOnly": "Ask an admin of your workspace to unlock this.",
     "aiRequested": "You asked to unlock AI. We will contact you.",
     "aiRequest": "Ask to unlock",
     "aiLockedTitle": "AI features are locked",
-    "aiSee": "See how to unlock"
+    "aiSee": "See how to unlock",
+    "creditsUsed": "{used, number} of {monthly, number} AI credits used this month",
+    "extraLeft": "plus {count, number} extra left",
+    "creditMeaning": "1 credit is one message the AI reads or one reply it writes. Credits start again on the 1st of each month.",
+    "noCreditsLeft": "The AI has stopped until the 1st, or until you upgrade or add credits. Your team can still answer.",
+    "creditsPerMonth": "{count, number} AI credits a month",
+    "aiGuideLink": "How AI credits work",
+    "yourPack": "Your pack",
+    "choose": "Choose",
+    "upgrade": "Upgrade",
+    "extraCredits": "{count, number} extra credits",
+    "extraCreditsDesc": "Used after your monthly credits. They don't end with the month.",
+    "paidOnce": "{price} once",
+    "addCredits": "Add credits",
+    "packRequested": "You asked for the {name} pack. We will contact you.",
+    "topupRequested": "You asked for extra credits. We will contact you.",
+    "creditsLowTitle": "Your AI credits are running low",
+    "creditsLowBody": "You have used more than 80% of this month's credits. When they run out, the AI stops answering.",
+    "creditsOutTitle": "Your AI credits are used up",
+    "creditsOutBody": "The AI has stopped answering until the 1st. New messages still arrive, and your team can answer them.",
+    "moreCredits": "Upgrade or add credits",
+    "pricePerMonth": "{price} a month",
+    "billedYearly": "{price} billed yearly"
   },
   "AiRules": {
     "title": "Rules & alerts",
@@ -4129,5 +4183,41 @@
       "failed": "Couldn't import: {error}"
     },
     "optedOut": "Opted out"
+  },
+  "AiGuide": {
+    "title": "How AI credits work",
+    "intro": "What the AI does for you, what it uses, and how to get more.",
+    "creditTitle": "What is a credit?",
+    "creditBody": "1 credit is one message the AI reads, or one reply it writes. When the AI answers a customer, it reads their message and writes a reply, so that takes 2 credits.",
+    "creditExample": "Example: a customer sends {messages} messages and the AI answers each one. That chat takes {credits} credits.",
+    "packsTitle": "What each pack covers",
+    "pack": "Pack",
+    "credits": "Credits a month",
+    "chatsOf": "Chats of {count} messages",
+    "price": "Price",
+    "about": "about {count, number}",
+    "packsNote": "The chat numbers count customer messages, each answered by the AI. They are examples to help you choose. You pay for the year, and get the credits every month.",
+    "usesTitle": "What uses credits",
+    "uses1": "The AI answering a customer by itself, or inside a bot.",
+    "uses2": "A reply the AI suggests to your team, even if you change it or do not send it.",
+    "uses3": "Test messages you send to your AI agent.",
+    "uses4": "The AI checking new messages against your rules. Messages sent quickly one after another are checked together, for 1 credit.",
+    "freeTitle": "What does not use credits",
+    "free1": "Messages your team writes.",
+    "free2": "Bots, automations and quick replies that use text you wrote.",
+    "free3": "Broadcasts.",
+    "free4": "Messages that arrive while the AI is off, or after a person takes over the chat.",
+    "free5": "Writing or trying a rule with the AI's help. There is a daily limit.",
+    "free6": "No-reply alerts.",
+    "zeroTitle": "When credits run out",
+    "zeroBody": "We show a notice when you have used 80%. At zero the AI stops, but nothing is lost: messages still arrive and your team can answer them. To keep the AI working, you can:",
+    "zeroUpgrade": "Move to a bigger pack. You get more credits every month, and pay only the difference for the months left in your year.",
+    "zeroTopup": "Add {credits, number} extra credits for {price}, paid once. They are used after your monthly credits and do not end with the month.",
+    "resetBody": "Monthly credits start again on the 1st. Unused monthly credits do not carry over.",
+    "metaTitle": "WhatsApp charges are separate",
+    "metaBody": "AI credits do not include WhatsApp message fees. Meta sets those and charges you directly.",
+    "seePlan": "See my plan",
+    "perMonth": "{price} a month",
+    "billedYearly": "{price} billed yearly"
   }
 }

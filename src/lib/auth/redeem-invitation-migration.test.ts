@@ -16,6 +16,8 @@ const tablesWithoutDomainData = new Set([
   "pending_message_statuses",
   // Limits set by the platform owner, not something the user created.
   "account_plans",
+  // Counts against those limits.
+  "ai_credit_usage",
   // The platform owner's records; they outlive the workspace (SET NULL).
   "account_payments",
   // A short-lived queue; every row needs a contact, which is checked.
