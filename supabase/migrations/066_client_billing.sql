@@ -18,7 +18,7 @@
 --   no end date. Workspaces created afterwards start as pending. People
 --   who join by invitation use their team's workspace and never wait.
 --
---   platform_settings         prices and how clients pay (one row).
+--   platform_settings         yearly prices and how clients pay (one row).
 --   account_payments          every payment recorded.
 --
 --   whatsapp_config.connection_type  'api' (API only) or 'business_app'
@@ -70,7 +70,7 @@ CREATE TRIGGER create_account_plan
 CREATE TABLE IF NOT EXISTS platform_settings (
   id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
   currency TEXT NOT NULL DEFAULT 'QAR' CHECK (currency ~ '^[A-Z]{3}$'),
-  monthly_price NUMERIC(12, 2) CHECK (monthly_price >= 0),
+  yearly_price NUMERIC(12, 2) CHECK (yearly_price >= 0),
   extra_number_price NUMERIC(12, 2) CHECK (extra_number_price >= 0),
   contact_whatsapp TEXT CHECK (contact_whatsapp ~ '^[0-9]{6,15}$'),
   payment_instructions TEXT CHECK (length(payment_instructions) <= 1000),
@@ -84,11 +84,12 @@ CREATE TABLE IF NOT EXISTS account_payments (
   account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
   amount NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
   currency TEXT NOT NULL,
-  months INTEGER NOT NULL CHECK (months BETWEEN 1 AND 36),
+  -- 12 per year. 0 = extra numbers added mid-year, end date unchanged.
+  months INTEGER NOT NULL CHECK (months BETWEEN 0 AND 36),
   method TEXT NOT NULL CHECK (method IN ('cash', 'bank_transfer', 'other', 'online')),
   -- The gateway's own payment id, so a repeated callback can't count twice.
   reference TEXT UNIQUE,
-  paid_until DATE NOT NULL,
+  paid_until DATE,
   recorded_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -102,7 +103,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON platform_settings, account_payments TO s
 
 -- Records a payment and opens the client, in one step. A client who pays
 -- within the grace days continues from the old date; one who comes back
--- later starts from today.
+-- later starts from today. A payment for 0 months is only written down.
 CREATE OR REPLACE FUNCTION public.record_client_payment(
   p_account_id UUID,
   p_amount NUMERIC,
@@ -125,11 +126,13 @@ BEGIN
   SELECT paid_until INTO v_paid_until
     FROM account_plans WHERE account_id = p_account_id FOR UPDATE;
 
-  v_from := CASE
-    WHEN v_paid_until + 7 >= CURRENT_DATE THEN v_paid_until
-    ELSE CURRENT_DATE
-  END;
-  v_paid_until := (v_from + make_interval(months => p_months))::DATE;
+  IF p_months > 0 THEN
+    v_from := CASE
+      WHEN v_paid_until + 7 >= CURRENT_DATE THEN v_paid_until
+      ELSE CURRENT_DATE
+    END;
+    v_paid_until := (v_from + make_interval(months => p_months))::DATE;
+  END IF;
 
   INSERT INTO account_payments
     (account_id, amount, currency, months, method, reference, paid_until, recorded_by)
@@ -137,9 +140,11 @@ BEGIN
          v_paid_until, p_recorded_by
     FROM platform_settings s;
 
-  UPDATE account_plans
-     SET status = 'active', paid_until = v_paid_until, updated_by = p_recorded_by
-   WHERE account_id = p_account_id;
+  IF p_months > 0 THEN
+    UPDATE account_plans
+       SET status = 'active', paid_until = v_paid_until, updated_by = p_recorded_by
+     WHERE account_id = p_account_id;
+  END IF;
   RETURN v_paid_until;
 END;
 $$;

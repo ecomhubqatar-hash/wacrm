@@ -88,11 +88,11 @@ function ClosedScreen({ info }: { info: BillingInfo }) {
 
         {info.can_manage ? (
           <div className="mt-5 border-t border-border pt-5">
-            {info.monthly_amount !== null && (
+            {info.yearly_amount !== null && (
               <p className="mb-3 text-sm text-muted-foreground">
-                {t("perMonth")}{" "}
+                {t("perYear")}{" "}
                 <span className="font-semibold text-foreground">
-                  {formatMoney(info.monthly_amount, info.settings.currency, locale)}
+                  {formatMoney(info.yearly_amount, info.settings.currency, locale)}
                 </span>
               </p>
             )}

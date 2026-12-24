@@ -40,7 +40,7 @@ export async function PUT(request: Request) {
     await requirePlatformAdmin()
     const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
 
-    const monthly = parsePrice(body.monthly_price)
+    const yearly = parsePrice(body.yearly_price)
     const extra = parsePrice(body.extra_number_price)
     const currency = typeof body.currency === 'string' ? body.currency.trim().toUpperCase() : ''
     // Accept "+974 5555 5555" and store the digits wa.me links need.
@@ -52,7 +52,7 @@ export async function PUT(request: Request) {
       typeof body.payment_instructions === 'string' ? body.payment_instructions.trim() : ''
 
     if (
-      monthly === undefined ||
+      yearly === undefined ||
       extra === undefined ||
       !/^[A-Z]{3}$/.test(currency) ||
       (phone && !/^\d{6,15}$/.test(phone)) ||
@@ -63,7 +63,7 @@ export async function PUT(request: Request) {
 
     const settings: PlatformSettings = {
       currency,
-      monthly_price: monthly,
+      yearly_price: yearly,
       extra_number_price: extra,
       contact_whatsapp: phone || null,
       payment_instructions: instructions || null,
