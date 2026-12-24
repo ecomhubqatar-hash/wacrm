@@ -2,6 +2,7 @@ import { loadWhatsAppConfig } from '@/lib/whatsapp/account-config'
 import {
   sendInteractiveButtons,
   sendInteractiveList,
+  sendLocationMessage,
   sendMediaMessage,
   sendTextMessage,
   type InteractiveButton,
@@ -295,6 +296,107 @@ export async function engineSendMedia(
     .from('conversations')
     .update({
       last_message_text: preview,
+      last_message_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', args.conversationId)
+    .eq('account_id', args.accountId)
+
+  return { whatsapp_message_id: waMessageId }
+}
+
+interface SendLocationEngineArgs {
+  accountId: string
+  userId: string
+  conversationId: string
+  contactId: string
+  latitude: number
+  longitude: number
+  name?: string
+  address?: string
+}
+
+/** Send a map pin. Same number retry + DB persistence as the others. */
+export async function engineSendLocation(
+  args: SendLocationEngineArgs,
+): Promise<{ whatsapp_message_id: string }> {
+  const db = supabaseAdmin()
+
+  const { data: contact, error: contactErr } = await db
+    .from('contacts')
+    .select('id, phone, wa_user_id')
+    .eq('id', args.contactId)
+    .eq('account_id', args.accountId)
+    .maybeSingle()
+  if (contactErr || !contact) {
+    throw new Error(t('send.contactNotFound'))
+  }
+  await assertConversationInAccount(db, args.conversationId, args.accountId)
+
+  const sendTarget = resolveContactSendTarget(contact)
+  if (!sendTarget) {
+    throw new Error(
+      t('send.noWhatsAppAddress', { phone: contact.phone || t('send.none') })
+    )
+  }
+  const { phoneNumberId, accessToken } = await loadAccountMetaCredentials(
+    db,
+    args.accountId,
+    args.conversationId,
+  )
+
+  const variants = sendTarget.isPhone
+    ? phoneVariants(sendTarget.target)
+    : [sendTarget.target]
+  let workingPhone = sendTarget.target
+  let waMessageId = ''
+  let lastError: unknown = null
+  for (const to of variants) {
+    try {
+      const sent = await sendLocationMessage({
+        phoneNumberId,
+        accessToken,
+        to,
+        latitude: args.latitude,
+        longitude: args.longitude,
+        name: args.name,
+        address: args.address,
+      })
+      waMessageId = sent.messageId
+      workingPhone = to
+      lastError = null
+      break
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (!isRecipientNotAllowedError(msg)) throw err
+      lastError = err
+    }
+  }
+  if (lastError) throw lastError
+
+  if (sendTarget.isPhone && workingPhone !== sendTarget.target) {
+    await db.from('contacts').update({ phone: workingPhone }).eq('id', contact.id)
+  }
+
+  // Same text shape the webhook stores for a pin a customer sends.
+  const text = [args.name, args.address, `${args.latitude},${args.longitude}`]
+    .filter(Boolean)
+    .join(' - ')
+  const { error: msgErr } = await db.from('messages').insert({
+    conversation_id: args.conversationId,
+    sender_type: 'bot',
+    content_type: 'location',
+    content_text: text,
+    message_id: waMessageId,
+    status: 'sent',
+  })
+  if (msgErr) {
+    throw new Error(t('send.dbInsertFailed', { message: msgErr.message }))
+  }
+  await db
+    .from('conversations')
+    .update({
+      last_message_text: text,
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })

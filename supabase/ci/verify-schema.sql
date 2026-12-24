@@ -198,13 +198,23 @@ BEGIN
   -- 066: closed workspaces must be hidden by a policy that can only take
   -- access away, and clients must not touch prices, payments or their status.
   IF (SELECT count(*) FROM pg_policies
-       WHERE policyname = 'workspace_open' AND permissive = 'RESTRICTIVE') <> 21 THEN
-    RAISE EXCEPTION 'workspace_open policies are missing or permissive — migration 066 did not apply';
+       WHERE policyname = 'workspace_open' AND permissive = 'RESTRICTIVE') <> 22 THEN
+    RAISE EXCEPTION 'workspace_open policies are missing or permissive — migration 066 or 067 did not apply';
   END IF;
   IF has_table_privilege('authenticated', 'public.platform_settings', 'SELECT, INSERT, UPDATE, DELETE')
      OR has_table_privilege('authenticated', 'public.account_payments', 'SELECT, INSERT, UPDATE, DELETE')
      OR has_function_privilege('authenticated', 'public.record_client_payment(uuid,numeric,integer,text,text,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated can reach prices or payments — migration 066 grants are wrong';
+  END IF;
+
+  -- 068: the bot queue and the timer's token are for the server only, and
+  -- a customer who opted out must have somewhere to be marked.
+  IF has_table_privilege('authenticated', 'public.flow_events', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.bot_timer_token', 'SELECT, INSERT, UPDATE, DELETE') THEN
+    RAISE EXCEPTION 'authenticated can reach the bot queue or timer token — migration 068 grants are wrong';
+  END IF;
+  IF (SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'flow_events_%') <> 7 THEN
+    RAISE EXCEPTION 'the triggers that queue bot events are missing — migration 068 did not apply';
   END IF;
 
   RAISE NOTICE 'schema verification passed';

@@ -266,6 +266,58 @@ export interface AiReplyNodeConfig {
   handoff_next?: string;
 }
 
+/** Sends a map pin. */
+export interface SendLocationNodeConfig {
+  latitude: string;
+  longitude: string;
+  /** Shown above / below the pin. */
+  name?: string;
+  address?: string;
+  next_node_key: string;
+}
+
+/** Holds the run until the next time the clock shows `time`. */
+export interface WaitUntilNodeConfig {
+  /** "HH:MM", 24-hour. */
+  time: string;
+  /** mon … sun. Empty = any day. */
+  days?: string[];
+  timezone: string;
+  next_node_key: string;
+}
+
+/** Adds the customer to (or removes them from) a broadcast list. */
+export interface AddToListNodeConfig {
+  mode: "add" | "remove";
+  list_id: string;
+  next_node_key: string;
+}
+
+/** Stops (or restarts) broadcasts to the customer. */
+export interface OptOutNodeConfig {
+  mode: "stop" | "resume";
+  next_node_key: string;
+}
+
+export interface FormatDateNodeConfig {
+  /** Text with a date in it; empty = right now. */
+  value: string;
+  format: string;
+  timezone: string;
+  /** Saved as {{vars.<save_as>}}. */
+  save_as: string;
+  next_node_key: string;
+}
+
+export interface FormatPhoneNodeConfig {
+  value: string;
+  /** Used when the number has no country code. */
+  dial_code: string;
+  style: "plus" | "digits";
+  save_as: string;
+  next_node_key: string;
+}
+
 /**
  * Total union — every concrete node_type the v1 engine understands.
  * Add new node types here and the engine's switch will flag missing
@@ -292,6 +344,12 @@ export type FlowNodeConfig =
   | { node_type: "set_field"; config: SetFieldNodeConfig }
   | { node_type: "http_request"; config: HttpRequestNodeConfig }
   | { node_type: "ai_reply"; config: AiReplyNodeConfig }
+  | { node_type: "send_location"; config: SendLocationNodeConfig }
+  | { node_type: "wait_until"; config: WaitUntilNodeConfig }
+  | { node_type: "add_to_list"; config: AddToListNodeConfig }
+  | { node_type: "opt_out"; config: OptOutNodeConfig }
+  | { node_type: "format_date"; config: FormatDateNodeConfig }
+  | { node_type: "format_phone"; config: FormatPhoneNodeConfig }
   | { node_type: "handoff"; config: HandoffNodeConfig }
   | { node_type: "end"; config: EndNodeConfig };
 
@@ -319,15 +377,58 @@ export type FlowTriggerConfig =
   | { trigger_type: "manual"; config: Record<string, never> }
   | { trigger_type: "no_keyword_match"; config: Record<string, never> }
   | { trigger_type: "first_daily_message"; config: Record<string, never> }
-  | { trigger_type: "conversation_reopened"; config: Record<string, never> };
+  | { trigger_type: "conversation_reopened"; config: Record<string, never> }
+  | { trigger_type: "any_message"; config: Record<string, never> }
+  | { trigger_type: "message_from_ad"; config: Record<string, never> }
+  | { trigger_type: "lead_from_ad"; config: Record<string, never> }
+  | { trigger_type: FlowEventType; config: EventTriggerConfig }
+  | { trigger_type: "webhook"; config: WebhookTriggerConfig };
 
-/** Every value `flows.trigger_type` may hold (migration 063). */
+/**
+ * Things that happen in the CRM without a customer message. The database
+ * queues them in `flow_events` (migration 068); `events.ts` starts the
+ * matching bot.
+ */
+export const FLOW_EVENT_TYPES = [
+  "conversation_opened",
+  "conversation_closed",
+  "agent_assigned",
+  "new_contact",
+  "contact_field_changed",
+  "template_delivered",
+] as const;
+export type FlowEventType = (typeof FLOW_EVENT_TYPES)[number];
+
+export interface EventTriggerConfig {
+  /** contact_field_changed: only this field ("name", "custom:<id>"). */
+  field?: string;
+  /** template_delivered: only this template. */
+  template_name?: string;
+}
+
+/** Another system starts the bot by calling /api/flows/hook/<token>. */
+export interface WebhookTriggerConfig {
+  webhook_token: string;
+  /** Where the phone number is in the sent data. Default "phone". */
+  phone_path?: string;
+  /** Where the customer's name is. Default "name". */
+  name_path?: string;
+  /** Used for numbers sent without a country code. Default "974". */
+  dial_code?: string;
+}
+
+/** Every value `flows.trigger_type` may hold (migrations 063 and 068). */
 export const FLOW_TRIGGER_TYPES = [
   "keyword",
   "first_inbound_message",
   "first_daily_message",
   "conversation_reopened",
+  "any_message",
   "no_keyword_match",
+  "message_from_ad",
+  "lead_from_ad",
+  ...FLOW_EVENT_TYPES,
+  "webhook",
   "manual",
 ] as const;
 export type FlowTriggerType = (typeof FLOW_TRIGGER_TYPES)[number];
@@ -466,6 +567,11 @@ export interface DispatchInboundInput {
   previousInboundAt?: string | null;
   /** The customer just reopened a closed chat. */
   wasReopened?: boolean;
+  /** This message created the chat / the contact. */
+  isNewConversation?: boolean;
+  isNewContact?: boolean;
+  /** The customer came from a click-to-WhatsApp ad. */
+  fromAd?: boolean;
   /** Account tenancy key. Drives the lookup of active flows and the
    *  idempotency check for previously-seen inbound message_ids. */
   accountId: string;
@@ -520,7 +626,17 @@ export const AUTO_ADVANCING_NODE_TYPES: ReadonlySet<string> = new Set([
   "set_field",
   "http_request",
   "ai_reply",
+  "send_location",
+  "add_to_list",
+  "opt_out",
+  "format_date",
+  "format_phone",
 ]);
+
+/** Blocks that park the run until a time; the flows cron wakes it. */
+export function isWaitNode(nodeType: string): boolean {
+  return nodeType === "delay" || nodeType === "wait_until";
+}
 
 export const MAX_NODES_PER_ADVANCE = 25;
 

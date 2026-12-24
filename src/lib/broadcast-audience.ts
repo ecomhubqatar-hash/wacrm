@@ -112,14 +112,32 @@ export function fetchAllContacts(db: SupabaseClient): Promise<Contact[]> {
   );
 }
 
+/** Customers who asked not to get broadcasts. Left out of every audience. */
+export function fetchOptedOutContactIds(db: SupabaseClient): Promise<Set<string>> {
+  return withContext('opted-out contacts', async () => {
+    const rows = await fetchAllPages<{ id: string }>((from, to) =>
+      db
+        .from('contacts')
+        .select('id')
+        .not('opted_out_at', 'is', null)
+        .order('id')
+        .range(from, to),
+    );
+    return new Set(rows.map((row) => row.id));
+  });
+}
+
 async function fetchExcludedIds(
   db: SupabaseClient,
   audience: AudienceConfig,
 ): Promise<Set<string>> {
-  if (!audience.excludeTagIds || audience.excludeTagIds.length === 0) {
-    return new Set();
-  }
-  return fetchTaggedContactIds(db, audience.excludeTagIds);
+  const [optedOut, tagged] = await Promise.all([
+    fetchOptedOutContactIds(db),
+    audience.excludeTagIds && audience.excludeTagIds.length > 0
+      ? fetchTaggedContactIds(db, audience.excludeTagIds)
+      : new Set<string>(),
+  ]);
+  return new Set([...optedOut, ...tagged]);
 }
 
 function hasCustomFieldFilter(
@@ -149,19 +167,19 @@ export async function resolveAudienceContacts(
   audience: AudienceConfig,
   resolveCsv: (rows: CsvAudienceRow[]) => Promise<Contact[]>,
 ): Promise<Contact[]> {
-  const excluded = await fetchExcludedIds(db, audience);
-  const keep = (contact: Contact) => !excluded.has(contact.id);
-
-  if (audience.type === 'all') {
-    return (await fetchAllContacts(db)).filter(keep);
-  }
-  if (audience.type === 'csv') {
-    if (!audience.csvContacts) return [];
-    return (await resolveCsv(audience.csvContacts)).filter(keep);
+  if (audience.type === 'all' || audience.type === 'csv') {
+    if (audience.type === 'csv' && !audience.csvContacts) return [];
+    const contacts =
+      audience.type === 'all'
+        ? await fetchAllContacts(db)
+        : await resolveCsv(audience.csvContacts!);
+    const excluded = await fetchExcludedIds(db, audience);
+    return contacts.filter((contact) => !excluded.has(contact.id));
   }
 
   const ids = await fetchAudienceContactIds(db, audience);
-  if (!ids) return [];
+  if (!ids || ids.size === 0) return [];
+  const excluded = await fetchExcludedIds(db, audience);
   const wanted = [...ids].filter((id) => !excluded.has(id));
   if (wanted.length === 0) return [];
   return fetchContactsByIds(db, wanted);

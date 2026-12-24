@@ -654,7 +654,10 @@ function MembersPanel({
               <span dir="auto" className="text-foreground block truncate text-sm font-medium">
                 {m.name || m.phone}
               </span>
-              <span className="text-muted-foreground block text-xs tabular-nums">{m.phone}</span>
+              <span className="text-muted-foreground block text-xs tabular-nums">
+                {m.phone}
+                {m.opted_out_at && <span className="text-destructive"> · {t('optedOut')}</span>}
+              </span>
             </span>
             {canEdit && (
               <button

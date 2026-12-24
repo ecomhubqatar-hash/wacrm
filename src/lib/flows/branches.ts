@@ -1,5 +1,5 @@
 /**
- * Outgoing branches for the bot-studio blocks added in migration 063.
+ * Outgoing branches for the bot-studio blocks (migrations 063 and 068).
  *
  * The original node types keep their hand-written cases in edges.ts and
  * validate.ts; every newer type is described once here so the canvas,
@@ -17,6 +17,12 @@ export const STUDIO_NODE_TYPES = [
   "set_field",
   "http_request",
   "ai_reply",
+  "send_location",
+  "wait_until",
+  "add_to_list",
+  "opt_out",
+  "format_date",
+  "format_phone",
 ] as const;
 
 export type StudioNodeType = (typeof STUDIO_NODE_TYPES)[number];
@@ -59,6 +65,12 @@ export function studioSlots(node: NodeLike): StudioSlot[] {
     case "assign_agent":
     case "close_conversation":
     case "set_field":
+    case "send_location":
+    case "wait_until":
+    case "add_to_list":
+    case "opt_out":
+    case "format_date":
+    case "format_phone":
       return [{ id: "next", label: "Next", labelKey: "next", target: str(cfg.next_node_key) }];
     case "business_hours":
       return [
@@ -104,6 +116,12 @@ export function studioConnect(
     case "assign_agent":
     case "close_conversation":
     case "set_field":
+    case "send_location":
+    case "wait_until":
+    case "add_to_list":
+    case "opt_out":
+    case "format_date":
+    case "format_phone":
       return handle === "next" ? { next_node_key: targetKey } : null;
     case "business_hours":
       if (handle === "open") return { open_next: targetKey };

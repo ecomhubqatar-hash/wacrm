@@ -45,6 +45,7 @@ import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
 import { isStudioNodeType } from "./branches";
 import { delayMs, runStudioNode } from "./studio-exec";
+import { nextWaitUntil } from "./format";
 import { isValidTimeZone, localParts } from "@/lib/inbox/working-hours";
 import { isWorkspaceOpen } from "@/lib/platform/plan";
 import {
@@ -65,7 +66,9 @@ import {
   type KeywordTriggerConfig,
   type DelayNodeConfig,
   type TriggerChannelFilter,
+  type WaitUntilNodeConfig,
   AUTO_ADVANCING_NODE_TYPES,
+  isWaitNode,
   MAX_NODES_PER_ADVANCE,
 } from "./types";
 
@@ -385,6 +388,9 @@ export interface EntryContext {
   /** When the customer last wrote before this message (null = never). */
   previousInboundAt?: string | null;
   wasReopened?: boolean;
+  isNewConversation?: boolean;
+  isNewContact?: boolean;
+  fromAd?: boolean;
   now?: Date;
   whatsappConfigId?: string | null;
 }
@@ -392,9 +398,15 @@ export interface EntryContext {
 /**
  * Pick the flow a new inbound message should start. Pure so the
  * priority order is unit-testable:
- *   keyword > first message ever > first message today >
- *   reopened chat > "no keyword matched" catch-all.
+ *   came from an ad > keyword > first message ever > new customer >
+ *   first message today > reopened chat > chat opened >
+ *   any message / "no keyword matched".
  * Within one trigger type the oldest flow wins.
+ *
+ * "New customer" and "chat opened" also exist as queued events
+ * (events.ts) for when they happen without a message. Picking them here
+ * lets the bot answer the message itself; the queued event then sees the
+ * run and stands down.
  */
 export function pickEntryFlow(
   flows: FlowRow[],
@@ -411,12 +423,20 @@ export function pickEntryFlow(
   const byType = (type: FlowRow["trigger_type"]) =>
     eligible.filter((f) => f.trigger_type === type);
 
+  if (ctx.fromAd) {
+    const f = (ctx.isFirstInbound && byType("lead_from_ad")[0]) || byType("message_from_ad")[0];
+    if (f) return f;
+  }
   for (const flow of byType("keyword")) {
     const cfg = flow.trigger_config as KeywordTriggerConfig;
     if (candidates.some((text) => matchesKeywordTrigger(text, cfg))) return flow;
   }
   if (ctx.isFirstInbound) {
     const f = byType("first_inbound_message")[0];
+    if (f) return f;
+  }
+  if (ctx.isNewContact) {
+    const f = byType("new_contact")[0];
     if (f) return f;
   }
   const now = ctx.now ?? new Date();
@@ -428,8 +448,16 @@ export function pickEntryFlow(
     const f = byType("conversation_reopened")[0];
     if (f) return f;
   }
-  // 'manual' triggers never auto-start from inbound messages.
-  return byType("no_keyword_match")[0] ?? null;
+  if (ctx.wasReopened || ctx.isNewConversation) {
+    const f = byType("conversation_opened")[0];
+    if (f) return f;
+  }
+  // 'manual', 'webhook' and the other events never start from a message.
+  return (
+    eligible.find(
+      (f) => f.trigger_type === "any_message" || f.trigger_type === "no_keyword_match",
+    ) ?? null
+  );
 }
 
 async function findEntryFlow(
@@ -931,12 +959,14 @@ async function advanceFromNodeKey(
       await endRun(db, run.id, "completed", "end_node");
       return { outcome: "completed" };
     }
-    if (node.node_type === "delay") {
+    if (isWaitNode(node.node_type)) {
       // Park the run on this block until the flows cron wakes it up.
       // last_advanced_at moves to the wake-up time so the idle-timeout
       // sweep doesn't count the wait against the customer.
-      const resumeAt = new Date(
-        Date.now() + delayMs(node.config as unknown as DelayNodeConfig),
+      const resumeAt = (
+        node.node_type === "wait_until"
+          ? nextWaitUntil(node.config as unknown as WaitUntilNodeConfig, new Date())
+          : new Date(Date.now() + delayMs(node.config as unknown as DelayNodeConfig))
       ).toISOString();
       let q = db
         .from("flow_runs")
@@ -983,7 +1013,8 @@ async function advanceFromNodeKey(
         await endRun(db, run.id, "failed", step.reason);
         return { outcome: "completed" };
       }
-      if (node.node_type === "send_template" || node.node_type === "ai_reply") {
+      const sends = node.node_type === "send_template" || node.node_type === "send_location";
+      if (sends || node.node_type === "ai_reply") {
         if (step.detail?.whatsapp_message_id || step.detail?.replied) {
           await logEvent(db, run.id, "message_sent", node.node_key, {
             node_type: node.node_type,
@@ -991,7 +1022,7 @@ async function advanceFromNodeKey(
           });
         }
       }
-      if (step.detail && node.node_type !== "send_template") {
+      if (step.detail && !sends) {
         await logEvent(db, run.id, "node_entered", node.node_key, {
           ...step.detail,
           advancing_to: step.next,
@@ -1167,13 +1198,25 @@ export async function dispatchInboundToFlows(
       isFirstInbound: input.isFirstInboundMessage,
       previousInboundAt: input.previousInboundAt,
       wasReopened: input.wasReopened,
+      isNewConversation: input.isNewConversation,
+      isNewContact: input.isNewContact,
+      fromAd: input.fromAd,
       whatsappConfigId: input.whatsappConfigId,
     });
     if (!flow || !flow.entry_node_id) {
       return { consumed: false, outcome: "no_match" };
     }
     const nodes = await loadAllNodes(db, flow.id);
-    return startNewRun(db, flow, input, nodes);
+    return startNewRun(
+      db,
+      flow,
+      {
+        contactId: input.contactId,
+        conversationId: input.conversationId,
+        source: { meta_message_id: input.message.meta_message_id },
+      },
+      nodes,
+    );
   } catch (err) {
     console.error(
       "[flows] dispatchInboundToFlows threw:",
@@ -1212,7 +1255,7 @@ async function handleReplyForActiveRun(
   // The run is waiting on a delay block: the customer's message isn't
   // an answer to anything, so leave it for automations / the AI and let
   // the timer carry on. No fallback is counted.
-  if (currentNode.node_type === "delay") {
+  if (isWaitNode(currentNode.node_type)) {
     return { consumed: false, flow_run_id: run.id, outcome: "no_match" };
   }
 
@@ -1383,7 +1426,14 @@ async function lostReplyRace(
 async function startNewRun(
   db: AdminClient,
   flow: FlowRow,
-  input: DispatchInboundInput,
+  input: {
+    contactId: string;
+    conversationId: string;
+    /** Saved values the bot starts with ({{vars.x}}). */
+    vars?: Record<string, unknown>;
+    /** What started it, for the run log. */
+    source: Record<string, unknown>;
+  },
   nodes: Map<string, FlowNodeRow>,
 ): Promise<DispatchInboundResult> {
   // INSERT — partial unique index `idx_one_active_run_per_contact`
@@ -1405,6 +1455,7 @@ async function startNewRun(
       conversation_id: input.conversationId,
       status: "active",
       current_node_key: flow.entry_node_id,
+      ...(input.vars ? { vars: input.vars } : {}),
     })
     .select("*")
     .maybeSingle();
@@ -1421,7 +1472,7 @@ async function startNewRun(
   await logEvent(db, run.id, "started", flow.entry_node_id, {
     flow_id: flow.id,
     trigger_type: flow.trigger_type,
-    meta_message_id: input.message.meta_message_id,
+    ...input.source,
   });
   // Bump the flow's execution counter — used by the builder UI to
   // surface "X runs since activation" on the flow card.
@@ -1446,6 +1497,26 @@ async function startNewRun(
     flow_run_id: run.id,
     outcome: outcome.outcome === "advanced" ? "started" : outcome.outcome,
   };
+}
+
+/**
+ * Start `flow` for a customer without an incoming message: something
+ * happened in the CRM, or another system asked for it. Does nothing when
+ * the customer is already in a bot.
+ */
+export async function startFlowForContact(
+  flow: FlowRow,
+  input: {
+    contactId: string;
+    conversationId: string;
+    vars?: Record<string, unknown>;
+    source: Record<string, unknown>;
+  },
+): Promise<DispatchInboundResult> {
+  const db = supabaseAdmin();
+  if (!flow.entry_node_id) return { consumed: false, outcome: "no_match" };
+  const nodes = await loadAllNodes(db, flow.id);
+  return startNewRun(db, flow, input, nodes);
 }
 
 // ============================================================
@@ -1501,7 +1572,7 @@ async function resumeOneDelay(
   // run times out.
   if (!(await isWorkspaceOpen(db, run.account_id))) return false;
   const delayNode = run.current_node_key ? nodes.get(run.current_node_key) : undefined;
-  if (!flow || flow.status !== "active" || !delayNode || delayNode.node_type !== "delay") {
+  if (!flow || flow.status !== "active" || !delayNode || !isWaitNode(delayNode.node_type)) {
     await db
       .from("flow_runs")
       .update({

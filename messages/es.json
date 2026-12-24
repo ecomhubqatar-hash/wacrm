@@ -819,7 +819,10 @@
       "toastCustomFieldsFailed": "Error al guardar los campos personalizados",
       "toastTemplateSent": "Plantilla \"{name}\" enviada",
       "toastTemplateFailed": "Error al enviar la plantilla: {reason}",
-      "networkError": "error de red"
+      "networkError": "error de red",
+      "broadcasts": "Difusiones",
+      "broadcastsOn": "Recibe tus difusiones.",
+      "broadcastsOff": "Dado de baja. Queda fuera de todas las difusiones."
     },
     "importModal": {
       "title": "Importar contactos",
@@ -1535,12 +1538,7 @@
       "delete": "Eliminar",
       "triggerKeywordNone": "Se activa por palabra clave (ninguna definida)",
       "triggerKeyword": "Se activa con: {keywords}",
-      "triggerFirstInbound": "Se activa con el primer mensaje entrante de un contacto",
-      "triggerManual": "Activación manual",
       "cloneFailedStatus": "Error al clonar: {status}",
-      "triggerFirstDaily": "Empieza con el primer mensaje del cliente en el día",
-      "triggerReopened": "Empieza cuando se reabre una conversación cerrada",
-      "triggerNoKeyword": "Empieza con cualquier mensaje que ningún otro bot atienda",
       "on": "Activado",
       "off": "Desactivado",
       "onOffLabel": "Activar o desactivar {name}",
@@ -1555,7 +1553,8 @@
       "searchPlaceholder": "Buscar bots",
       "filterAll": "Todos los bots",
       "noMatch": "Ningún bot coincide.",
-      "moreFor": "Más opciones para {name}"
+      "moreFor": "Más opciones para {name}",
+      "triggerOther": "Disparador: {trigger}"
     },
     "edit": {
       "notFound": "Flujo no encontrado.",
@@ -1585,9 +1584,6 @@
     "builder": {
       "triggerTitle": "Disparador",
       "whenLabel": "Cuando…",
-      "triggerKeywordTitle": "Un mensaje contiene una palabra clave",
-      "triggerFirstInboundTitle": "Primer mensaje entrante del cliente",
-      "triggerManualTitle": "Solo manual (sin activación automática)",
       "keywordsLabel": "Palabras clave (separadas por comas)",
       "keywordsPlaceholder": "soporte, ayuda, hola",
       "entryNodeTitle": "Nodo de entrada:",
@@ -1675,10 +1671,11 @@
         "optionN": "Opción {n}"
       },
       "categories": {
-        "messaging": "Mensajería",
-        "logic": "Lógica y datos",
-        "flow": "Control de flujo",
-        "actions": "Acciones"
+        "messaging": "Mensajes",
+        "logic": "Lógica y flujo",
+        "ai": "IA",
+        "customers": "Clientes y conversaciones",
+        "data": "Datos y otros sistemas"
       },
       "nodes": {
         "start": {
@@ -1690,11 +1687,11 @@
           "blurb": "Envía un mensaje de texto de WhatsApp"
         },
         "send_buttons": {
-          "label": "Enviar botones",
-          "blurb": "Envía botones de respuesta rápida"
+          "label": "Enviar mensaje interactivo",
+          "blurb": "Envía un mensaje con botones de respuesta"
         },
         "send_list": {
-          "label": "Enviar lista",
+          "label": "Enviar lista interactiva",
           "blurb": "Envía una lista de opciones para tocar"
         },
         "send_media": {
@@ -1702,15 +1699,15 @@
           "blurb": "Envía una imagen, video o documento"
         },
         "collect_input": {
-          "label": "Capturar respuesta",
-          "blurb": "Hace una pregunta y guarda la respuesta"
+          "label": "Hacer una pregunta",
+          "blurb": "Pregunta algo y guarda la respuesta"
         },
         "condition": {
           "label": "Si / si no",
           "blurb": "Ramifica según una regla"
         },
         "set_tag": {
-          "label": "Etiquetar contacto",
+          "label": "Añadir o quitar etiquetas",
           "blurb": "Agrega o quita una etiqueta del contacto"
         },
         "handoff": {
@@ -1726,27 +1723,27 @@
           "blurb": "Envía una plantilla aprobada, incluso pasadas 24 horas"
         },
         "ai_reply": {
-          "label": "Respuesta con IA",
+          "label": "Generar respuesta con IA",
           "blurb": "Deja que el asistente de IA responda al cliente"
         },
         "switch": {
-          "label": "Comparar respuesta",
+          "label": "Según la respuesta",
           "blurb": "Sigue un camino distinto para cada respuesta"
         },
         "business_hours": {
-          "label": "Horario de atención",
+          "label": "Condición de horario de atención",
           "blurb": "Divide según si estás abierto ahora"
         },
         "delay": {
-          "label": "Esperar",
+          "label": "Espera",
           "blurb": "Pausa durante minutos, horas o días"
         },
         "set_field": {
-          "label": "Actualizar contacto",
-          "blurb": "Guarda un valor en el contacto"
+          "label": "Cambiar datos del cliente",
+          "blurb": "Guarda o borra un dato del cliente"
         },
         "assign_agent": {
-          "label": "Asignar conversación",
+          "label": "Asignar agente",
           "blurb": "Asigna la conversación a un miembro del equipo y sigue"
         },
         "close_conversation": {
@@ -1754,8 +1751,32 @@
           "blurb": "Marca la conversación como cerrada"
         },
         "http_request": {
-          "label": "Llamar a una dirección web",
+          "label": "Llamar a una API",
           "blurb": "Envía o trae datos de otro sistema"
+        },
+        "send_location": {
+          "label": "Enviar ubicación",
+          "blurb": "Envía un punto en el mapa, como tu tienda"
+        },
+        "wait_until": {
+          "label": "Esperar hasta",
+          "blurb": "Pausa hasta una hora del día"
+        },
+        "add_to_list": {
+          "label": "Añadir a listas de difusión",
+          "blurb": "Añade el cliente a una lista o lo quita"
+        },
+        "opt_out": {
+          "label": "Darse de baja",
+          "blurb": "Deja de enviar difusiones a este cliente"
+        },
+        "format_date": {
+          "label": "Dar formato a una fecha",
+          "blurb": "Escribe una fecha como quieras"
+        },
+        "format_phone": {
+          "label": "Dar formato a un móvil",
+          "blurb": "Añade el prefijo del país y ordena el número"
         }
       },
       "branches": {
@@ -1768,9 +1789,6 @@
         "cantAnswer": "No sabe responder",
         "anythingElse": "Cualquier otra"
       },
-      "triggerFirstDailyTitle": "Primer mensaje del cliente en el día",
-      "triggerReopenedTitle": "El cliente escribe en una conversación cerrada",
-      "triggerNoKeywordTitle": "Cualquier mensaje que ningún otro bot atienda",
       "channelFilterLabel": "Solo en estos números de WhatsApp",
       "channelFilterAll": "Todos los números",
       "channelDefault": "predeterminado",
@@ -1780,7 +1798,17 @@
         "first_daily_message": "Empieza con el primer mensaje del cliente cada día (hora de Catar).",
         "conversation_reopened": "Empieza cuando el cliente vuelve a escribir en una conversación que tu equipo cerró.",
         "no_keyword_match": "Un bot general: empieza con cualquier mensaje que ninguna palabra clave ni otro bot atendió.",
-        "manual": "Nunca empieza solo. Úsalo desde automatizaciones o inícialo a mano."
+        "manual": "Nunca empieza solo. Úsalo desde automatizaciones o inícialo a mano.",
+        "any_message": "Empieza con cualquier mensaje, salvo que antes empiece un bot más específico, por ejemplo con una palabra clave.",
+        "message_from_ad": "Empieza cuando un cliente toca uno de tus anuncios de Facebook o Instagram y te escribe.",
+        "lead_from_ad": "Igual que un mensaje desde un anuncio, pero solo para quienes nunca te habían escrito.",
+        "conversation_opened": "Empieza cuando se abre una conversación: escribe un cliente nuevo, llega un mensaje a una conversación cerrada o tu equipo la reabre.",
+        "conversation_closed": "Empieza cuando tu equipo cierra una conversación. Ideal para dar las gracias o pedir una valoración.",
+        "agent_assigned": "Empieza cuando una conversación se asigna a alguien de tu equipo.",
+        "new_contact": "Empieza cuando se añade un cliente, a mano o porque te escribe. Las importaciones de Excel con muchos clientes no lo inician; usa una difusión para eso.",
+        "contact_field_changed": "Empieza cuando cambia un dato del cliente. El valor nuevo se guarda como {variable}.",
+        "template_delivered": "Empieza cuando una plantilla que enviaste llega al teléfono del cliente.",
+        "webhook": "Empieza cuando otro sistema, como tu tienda online o una hoja de Google, envía un número de teléfono a la dirección de abajo."
       },
       "studio": {
         "template": "Plantilla",
@@ -1856,7 +1884,38 @@
         "addSavedValue": "Añadir valor a guardar",
         "saveFromReplyHelp": "Izquierda: dónde está el valor en la respuesta, como data.status. Derecha: el nombre para usarlo después, como {{vars.status}}.",
         "whenItWorks": "Cuando funcione, ir a",
-        "whenItFails": "Cuando falle, ir a"
+        "whenItFails": "Cuando falle, ir a",
+        "emptyClearsField": "Déjalo vacío para borrar el dato.",
+        "mapPaste": "Pega un enlace de Google Maps o una posición",
+        "mapHelp": "En Google Maps en el ordenador, haz clic derecho en tu tienda y haz clic en los números de arriba para copiarlos.",
+        "mapUnread": "Ahí no hay ninguna posición. Los enlaces cortos no la llevan: abre el enlace en el navegador y copia la dirección larga, o escribe los números abajo.",
+        "latitude": "Latitud",
+        "longitude": "Longitud",
+        "placeName": "Nombre del lugar (opcional)",
+        "placeAddress": "Dirección (opcional)",
+        "waitUntilTime": "Esperar hasta",
+        "onDays": "Estos días",
+        "onDaysHelp": "No elijas ninguno para cualquier día.",
+        "waitUntilHelp": "Si la hora ya pasó hoy, el bot espera al siguiente día que corresponda. Tras 24 horas sin mensajes del cliente, solo se pueden enviar plantillas.",
+        "listAction": "Qué hacer",
+        "listAdd": "Añadir el cliente a una lista",
+        "listRemove": "Quitar el cliente de una lista",
+        "broadcastList": "Lista de difusión",
+        "pickList": "Elige una lista",
+        "noLists": "Aún no hay listas. Crea una en Campañas → Listas de difusión.",
+        "optOutAction": "Difusiones a este cliente",
+        "optOutStop": "Dejar de enviarlas",
+        "optOutResume": "Volver a enviarlas",
+        "optOutHelp": "Los clientes dados de baja quedan fuera de todas las difusiones. Puedes seguir hablando con ellos y cambiarlo en su ficha.",
+        "saveResultAs": "Guardar el resultado como",
+        "saveResultHelp": "Úsalo en pasos posteriores como {variable}.",
+        "dateValue": "Fecha a la que dar formato",
+        "dateValueHelp": "Déjalo vacío para la fecha y hora actuales, o usa una respuesta guardada como {{vars.answer}}.",
+        "dateFormat": "Escribirla así",
+        "phoneValue": "Número al que dar formato",
+        "phoneDialCode": "País, para números sin prefijo",
+        "phoneStyle": "Escribirlo así",
+        "deletedList": "Lista eliminada. Elige otra."
       },
       "paletteLabel": "Bloques del bot",
       "palette": {
@@ -1864,7 +1923,47 @@
         "actions": "Acciones"
       },
       "paletteSearch": "Buscar inicios y acciones",
-      "paletteEmpty": "Sin resultados."
+      "paletteEmpty": "Sin resultados.",
+      "triggerGroups": {
+        "messages": "Mensajes",
+        "chats": "Conversaciones",
+        "customers": "Clientes",
+        "templates": "Plantillas",
+        "connections": "Otros sistemas"
+      },
+      "triggers": {
+        "keyword": "Con una palabra clave",
+        "any_message": "Con cualquier mensaje",
+        "no_keyword_match": "Sin palabra clave coincidente",
+        "first_inbound_message": "Con el primer mensaje del cliente",
+        "first_daily_message": "Con el primer mensaje del día",
+        "message_from_ad": "Mensaje desde un anuncio",
+        "conversation_opened": "Al abrirse una conversación",
+        "conversation_closed": "Al cerrarse una conversación",
+        "conversation_reopened": "Cuando el cliente vuelve",
+        "agent_assigned": "Al asignar un agente",
+        "new_contact": "Con un cliente nuevo",
+        "lead_from_ad": "Cliente nuevo desde un anuncio",
+        "contact_field_changed": "Al cambiar un dato del cliente",
+        "template_delivered": "Al entregarse una plantilla",
+        "webhook": "Con un webhook",
+        "manual": "Solo a mano"
+      },
+      "triggerSettings": {
+        "whichField": "Qué dato",
+        "anyField": "Cualquier dato",
+        "whichTemplate": "Qué plantilla",
+        "anyTemplate": "Cualquier plantilla",
+        "address": "Tu dirección de webhook",
+        "copy": "Copiar dirección",
+        "copied": "Dirección copiada",
+        "copyFailed": "No se pudo copiar. Selecciona la dirección y cópiala tú.",
+        "addressHelp": "Funciona cuando el bot está guardado y activo. No la compartas: quien la tenga puede iniciar este bot.",
+        "sampleHelp": "Ejemplo de lo que hay que enviar (POST, JSON). Luego puedes usar cualquier dato, por ejemplo {{vars.order}}.",
+        "phonePath": "El teléfono está en",
+        "namePath": "El nombre está en",
+        "dialCode": "País, para números sin prefijo"
+      }
     },
     "validation": {
       "noIssues": "Sin problemas. Listo para activar.",
@@ -1909,7 +2008,12 @@
       "wait_days": "Esperar {count, plural, =1 {1 día} other {# días}}",
       "customField": "campo personalizado",
       "assignRoundRobin": "Miembro del equipo menos ocupado",
-      "assignNobody": "Quitar asignación"
+      "assignNobody": "Quitar asignación",
+      "waitUntil": "Hasta las {time}",
+      "listAdd": "Añadir a una lista",
+      "listRemove": "Quitar de una lista",
+      "broadcastsStop": "No más difusiones",
+      "broadcastsResume": "Difusiones de nuevo"
     },
     "header": {
       "backToFlows": "Volver a flujos",
@@ -3096,7 +3200,14 @@
       "httpNeedsUrl": "Introduce la dirección web a llamar.",
       "httpNeedsHttps": "La dirección web debe empezar por https://",
       "branchNotConnected": "Conecta la ruta \"{branch}\" a un bloque.",
-      "branchMissingTarget": "La ruta \"{branch}\" apunta a un bloque que ya no existe ({key})."
+      "branchMissingTarget": "La ruta \"{branch}\" apunta a un bloque que ya no existe ({key}).",
+      "startWithTemplate": "Envía una plantilla antes de este paso. Si el cliente no ha escrito en las últimas 24 horas, WhatsApp solo entrega plantillas.",
+      "webhookNeedsAddress": "Vuelve a elegir el disparador de webhook para obtener una dirección nueva.",
+      "locationNeedsPosition": "Añade la posición en el mapa (latitud y longitud).",
+      "waitUntilNeedsTime": "Elige la hora hasta la que esperar.",
+      "listNeedsList": "Elige una lista de difusión.",
+      "formatNeedsName": "Da al resultado un nombre que empiece por una letra.",
+      "formatPhoneNeedsValue": "Escribe el número al que dar formato."
     },
     "automations": {
       "needsStep": "las automatizaciones activas necesitan al menos un paso",
@@ -3824,6 +3935,7 @@
       "detailsFailed": "Se agregaron los clientes, pero algunas etiquetas o campos no se guardaron.",
       "tagsSkipped": "Solo un administrador puede crear etiquetas. Omitidas: {tags}",
       "failed": "No se pudo importar: {error}"
-    }
+    },
+    "optedOut": "Dado de baja"
   }
 }

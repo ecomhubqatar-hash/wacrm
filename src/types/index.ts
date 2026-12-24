@@ -121,6 +121,8 @@ export interface Contact {
   ig_user_id?: string | null;
   /** Instagram username without @. Display only. */
   ig_username?: string | null;
+  /** Set when the customer asked not to get broadcasts (migration 068). */
+  opted_out_at?: string | null;
   name?: string;
   email?: string;
   company?: string;

@@ -47,6 +47,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { FlowTriggerType } from "@/lib/flows/types";
+import { triggerConfigForCopy } from "@/lib/flows/webhook-token";
 import { recallView, useRememberView } from "@/lib/view-cache";
 import { warmFetch } from "@/lib/warm-fetch";
 
@@ -253,7 +254,7 @@ export default function FlowsPage() {
           name: t("copyName", { name: full.name }),
           description: full.description,
           trigger_type: full.trigger_type,
-          trigger_config: full.trigger_config,
+          trigger_config: triggerConfigForCopy(full.trigger_type, full.trigger_config),
         }),
       });
       if (!created.ok) throw new Error();
@@ -525,6 +526,7 @@ function FlowCard({
   canEdit: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const tTrigger = useTranslations("Flows.builder.triggers");
   const locale = useLocale();
   return (
     <div className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40">
@@ -548,7 +550,7 @@ function FlowCard({
         <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <Zap className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{describeTrigger(flow, t)}</span>
+            <span className="truncate">{describeTrigger(flow, t, tTrigger)}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Repeat className="size-3.5" aria-hidden />
@@ -605,7 +607,11 @@ function FlowCard({
   );
 }
 
-function describeTrigger(flow: FlowRow, t: ReturnType<typeof useTranslations>): string {
+function describeTrigger(
+  flow: FlowRow,
+  t: ReturnType<typeof useTranslations>,
+  tTrigger: ReturnType<typeof useTranslations>,
+): string {
   if (flow.trigger_type === "keyword") {
     const keywords = Array.isArray(flow.trigger_config.keywords)
       ? (flow.trigger_config.keywords as string[])
@@ -613,11 +619,5 @@ function describeTrigger(flow: FlowRow, t: ReturnType<typeof useTranslations>): 
     if (keywords.length === 0) return t("triggerKeywordNone");
     return t("triggerKeyword", { keywords: keywords.join(", ") });
   }
-  if (flow.trigger_type === "first_inbound_message") {
-    return t("triggerFirstInbound");
-  }
-  if (flow.trigger_type === "first_daily_message") return t("triggerFirstDaily");
-  if (flow.trigger_type === "conversation_reopened") return t("triggerReopened");
-  if (flow.trigger_type === "no_keyword_match") return t("triggerNoKeyword");
-  return t("triggerManual");
+  return t("triggerOther", { trigger: tTrigger(flow.trigger_type) });
 }

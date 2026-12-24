@@ -1,14 +1,13 @@
 "use client";
 
 /**
- * Settings forms for the bot-studio blocks (migration 063): template,
- * AI reply, wait, working hours, match answer, update contact, assign
- * chat, close chat and call a web address.
+ * Settings forms for the bot-studio blocks (migrations 063 and 068):
+ * everything the original flow builder didn't have.
  *
  * Mounted by NodeConfigForm for any node type it doesn't handle itself.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -22,10 +21,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createClient } from "@/lib/supabase/client";
+import { DATE_FORMATS, formatDateAs } from "@/lib/flows/format";
+import { readCoordinates } from "@/lib/flows/location";
 import { WEEKDAYS, type Weekday } from "@/lib/inbox/working-hours";
+import { cn } from "@/lib/utils";
+import { DialCodePicker } from "../dial-code-picker";
 import { newCaseId } from "../flow-editor-state";
 import type { BuilderNode } from "../shared";
+import { useApprovedTemplates, useBroadcastLists, useCustomFields, useMembers } from "./account-data";
 import { NextNodeRow, TextRow } from "./fields";
 
 type Patch = (patch: Record<string, unknown>) => void;
@@ -47,6 +50,11 @@ function Help({ children }: { children: React.ReactNode }) {
   return <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{children}</p>;
 }
 
+/** Names a saved choice that isn't among the options: still loading, or deleted. */
+function withMissing(options: Array<{ value: string; label: string }>, value: string, label: string) {
+  return !value || options.some((o) => o.value === value) ? options : [...options, { value, label }];
+}
+
 function PlainSelect({
   value,
   onChange,
@@ -58,10 +66,13 @@ function PlainSelect({
   options: Array<{ value: string; label: string }>;
   placeholder?: string;
 }) {
+  // Without this the closed picker shows the stored value (an id or a
+  // code) instead of its name.
+  const label = value ? (options.find((o) => o.value === value)?.label ?? value) : undefined;
   return (
-    <Select value={value || undefined} onValueChange={(v) => onChange(String(v))}>
+    <Select value={value || null} onValueChange={(v) => onChange(String(v))}>
       <SelectTrigger className="bg-muted">
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder}>{label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
@@ -72,79 +83,6 @@ function PlainSelect({
       </SelectContent>
     </Select>
   );
-}
-
-// ------------------------------------------------------------
-// Data loaders (RLS-scoped to the signed-in account)
-// ------------------------------------------------------------
-
-interface TemplateOption {
-  name: string;
-  language: string | null;
-  body_text: string | null;
-}
-
-function useApprovedTemplates(): TemplateOption[] | null {
-  const [rows, setRows] = useState<TemplateOption[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    createClient()
-      .from("message_templates")
-      .select("name, language, body_text")
-      .eq("status", "APPROVED")
-      .order("name")
-      .then(({ data }) => {
-        if (!cancelled) setRows((data as TemplateOption[] | null) ?? []);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return rows;
-}
-
-interface MemberOption {
-  user_id: string;
-  full_name: string | null;
-  email: string | null;
-  account_role: string;
-}
-
-function useMembers(): MemberOption[] {
-  const [rows, setRows] = useState<MemberOption[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/account/members", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json: { members?: MemberOption[] } | null) => {
-        if (!cancelled && json?.members) {
-          setRows(json.members.filter((m) => m.account_role !== "viewer"));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return rows;
-}
-
-function useCustomFields(): Array<{ id: string; field_name: string }> {
-  const [rows, setRows] = useState<Array<{ id: string; field_name: string }>>([]);
-  useEffect(() => {
-    let cancelled = false;
-    createClient()
-      .from("custom_fields")
-      .select("id, field_name")
-      .order("field_name")
-      .then(({ data }) => {
-        if (!cancelled) setRows((data as Array<{ id: string; field_name: string }> | null) ?? []);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return rows;
 }
 
 /** Number of {{n}} placeholders in a template body. */
@@ -182,10 +120,14 @@ function SendTemplateForm({ node, allNodes, onUpdateConfig, t }: StudioFormProps
                 params: Array.from({ length: countPlaceholders(tpl?.body_text ?? null) }, () => ""),
               });
             }}
-            options={templates.map((tpl) => ({
-              value: `${tpl.name}|${tpl.language ?? ""}`,
-              label: tpl.language ? `${tpl.name} (${tpl.language})` : tpl.name,
-            }))}
+            options={withMissing(
+              templates.map((tpl) => ({
+                value: `${tpl.name}|${tpl.language ?? ""}`,
+                label: tpl.language ? `${tpl.name} (${tpl.language})` : tpl.name,
+              })),
+              name ? `${name}|${str(cfg.language)}` : "",
+              name,
+            )}
             placeholder={t("pickTemplate")}
           />
         ) : (
@@ -309,26 +251,32 @@ const COMMON_TIMEZONES = [
   "UTC",
 ];
 
+function TimezonePicker({ value, onChange, t }: { value: string; onChange: (tz: string) => void; t: T }) {
+  const tz = value || COMMON_TIMEZONES[0];
+  return (
+    <div>
+      <Label>{t("timezone")}</Label>
+      <PlainSelect
+        value={tz}
+        onChange={onChange}
+        options={(COMMON_TIMEZONES.includes(tz) ? COMMON_TIMEZONES : [tz, ...COMMON_TIMEZONES]).map((z) => ({
+          value: z,
+          label: z,
+        }))}
+      />
+    </div>
+  );
+}
+
 function BusinessHoursForm({ node, allNodes, onUpdateConfig, t }: StudioFormProps & { t: T }) {
   const cfg = node.config;
   const days = (cfg.days ?? {}) as Partial<Record<Weekday, { open: string; close: string } | null>>;
-  const tz = str(cfg.timezone) || "Asia/Qatar";
   const setDay = (d: Weekday, v: { open: string; close: string } | null) =>
     onUpdateConfig({ days: { ...days, [d]: v } });
 
   return (
     <>
-      <div>
-        <Label>{t("timezone")}</Label>
-        <PlainSelect
-          value={tz}
-          onChange={(v) => onUpdateConfig({ timezone: v })}
-          options={(COMMON_TIMEZONES.includes(tz) ? COMMON_TIMEZONES : [tz, ...COMMON_TIMEZONES]).map((z) => ({
-            value: z,
-            label: z,
-          }))}
-        />
-      </div>
+      <TimezonePicker value={str(cfg.timezone)} onChange={(v) => onUpdateConfig({ timezone: v })} t={t} />
       <div className="flex flex-col gap-1.5">
         <Label>{t("openingHours")}</Label>
         {WEEKDAYS.map((d) => {
@@ -522,17 +470,25 @@ function SetFieldForm({ node, allNodes, onUpdateConfig, t }: StudioFormProps & {
         <PlainSelect
           value={str(cfg.field)}
           onChange={(v) => onUpdateConfig({ field: v })}
-          options={[
-            { value: "name", label: t("field_name") },
-            { value: "email", label: t("field_email") },
-            { value: "company", label: t("field_company") },
-            ...fields.map((f) => ({ value: `custom:${f.id}`, label: f.field_name })),
-          ]}
+          options={withMissing(
+            [
+              { value: "name", label: t("field_name") },
+              { value: "email", label: t("field_email") },
+              { value: "company", label: t("field_company") },
+              ...fields.map((f) => ({ value: `custom:${f.id}`, label: f.field_name })),
+            ],
+            str(cfg.field),
+            "…",
+          )}
           placeholder={t("pickField")}
         />
       </div>
-      <TextRow label={t("newValue")} value={str(cfg.value)} onChange={(v) => onUpdateConfig({ value: v })} />
-      <Help>{t.raw("variablesHelp")}</Help>
+      <div>
+        <TextRow label={t("newValue")} value={str(cfg.value)} onChange={(v) => onUpdateConfig({ value: v })} />
+        <Help>
+          {t.raw("variablesHelp")} {t("emptyClearsField")}
+        </Help>
+      </div>
       <NextNodeRow
         value={str(cfg.next_node_key)}
         allNodes={allNodes}
@@ -569,7 +525,11 @@ function AssignAgentForm({ node, allNodes, onUpdateConfig, t }: StudioFormProps 
           <PlainSelect
             value={str(cfg.agent_id)}
             onChange={(v) => onUpdateConfig({ agent_id: v })}
-            options={members.map((m) => ({ value: m.user_id, label: m.full_name || m.email || m.user_id }))}
+            options={withMissing(
+              members.map((m) => ({ value: m.user_id, label: m.full_name || m.email || m.user_id })),
+              str(cfg.agent_id),
+              "…",
+            )}
             placeholder={t("pickTeamMember")}
           />
         </div>
@@ -737,6 +697,236 @@ function HttpRequestForm({ node, allNodes, onUpdateConfig, t }: StudioFormProps 
   );
 }
 
+function ThenGoTo({ node, allNodes, onUpdateConfig, t, label }: StudioFormProps & { t: T; label?: string }) {
+  return (
+    <NextNodeRow
+      value={str(node.config.next_node_key)}
+      allNodes={allNodes}
+      currentKey={node.node_key}
+      onChange={(v) => onUpdateConfig({ next_node_key: v })}
+      label={label ?? t("thenGoTo")}
+    />
+  );
+}
+
+function SendLocationForm(props: StudioFormProps & { t: T }) {
+  const { node, onUpdateConfig, t } = props;
+  const cfg = node.config;
+  const [paste, setPaste] = useState("");
+  const [unread, setUnread] = useState(false);
+  return (
+    <>
+      <div>
+        <Label>{t("mapPaste")}</Label>
+        <Input
+          value={paste}
+          onChange={(e) => {
+            const text = e.target.value;
+            const found = readCoordinates(text);
+            setPaste(found ? "" : text);
+            setUnread(!found && text.trim() !== "");
+            if (found) onUpdateConfig(found);
+          }}
+          placeholder="25.2854, 51.5310"
+          aria-label={t("mapPaste")}
+          className="bg-muted"
+        />
+        <Help>{unread ? t("mapUnread") : t("mapHelp")}</Help>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <TextRow
+          label={t("latitude")}
+          value={str(cfg.latitude)}
+          onChange={(v) => onUpdateConfig({ latitude: v.trim() })}
+        />
+        <TextRow
+          label={t("longitude")}
+          value={str(cfg.longitude)}
+          onChange={(v) => onUpdateConfig({ longitude: v.trim() })}
+        />
+      </div>
+      <TextRow label={t("placeName")} value={str(cfg.name)} onChange={(v) => onUpdateConfig({ name: v })} />
+      <TextRow label={t("placeAddress")} value={str(cfg.address)} onChange={(v) => onUpdateConfig({ address: v })} />
+      <ThenGoTo {...props} />
+    </>
+  );
+}
+
+function WaitUntilForm(props: StudioFormProps & { t: T }) {
+  const { node, onUpdateConfig, t } = props;
+  const cfg = node.config;
+  const days = Array.isArray(cfg.days) ? (cfg.days as string[]) : [];
+  return (
+    <>
+      <label>
+        <Label>{t("waitUntilTime")}</Label>
+        <Input
+          type="time"
+          value={str(cfg.time)}
+          onChange={(e) => onUpdateConfig({ time: e.target.value })}
+          className="w-36 bg-muted"
+        />
+      </label>
+      <div role="group" aria-label={t("onDays")}>
+        <Label>{t("onDays")}</Label>
+        <div className="flex flex-wrap gap-1.5">
+          {WEEKDAYS.map((d) => {
+            const on = days.includes(d);
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onUpdateConfig({ days: on ? days.filter((x) => x !== d) : [...days, d] })}
+                className={cn(
+                  "h-8 rounded-md border px-2.5 text-xs transition-colors",
+                  on
+                    ? "border-primary bg-primary-soft font-medium text-foreground"
+                    : "border-border text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {t(`day_${d}`)}
+              </button>
+            );
+          })}
+        </div>
+        <Help>{t("onDaysHelp")}</Help>
+      </div>
+      <TimezonePicker value={str(cfg.timezone)} onChange={(v) => onUpdateConfig({ timezone: v })} t={t} />
+      <Help>{t("waitUntilHelp")}</Help>
+      <ThenGoTo {...props} label={t("afterWaiting")} />
+    </>
+  );
+}
+
+function AddToListForm(props: StudioFormProps & { t: T }) {
+  const { node, onUpdateConfig, t } = props;
+  const cfg = node.config;
+  const lists = useBroadcastLists();
+  return (
+    <>
+      <div>
+        <Label>{t("listAction")}</Label>
+        <PlainSelect
+          value={str(cfg.mode) || "add"}
+          onChange={(v) => onUpdateConfig({ mode: v })}
+          options={[
+            { value: "add", label: t("listAdd") },
+            { value: "remove", label: t("listRemove") },
+          ]}
+        />
+      </div>
+      <div>
+        <Label>{t("broadcastList")}</Label>
+        <PlainSelect
+          value={str(cfg.list_id)}
+          onChange={(v) => onUpdateConfig({ list_id: v })}
+          options={withMissing(
+            (lists ?? []).map((l) => ({ value: l.id, label: l.name })),
+            str(cfg.list_id),
+            lists ? t("deletedList") : "…",
+          )}
+          placeholder={t("pickList")}
+        />
+        {lists?.length === 0 && <Help>{t("noLists")}</Help>}
+      </div>
+      <ThenGoTo {...props} />
+    </>
+  );
+}
+
+function OptOutForm(props: StudioFormProps & { t: T }) {
+  const { node, onUpdateConfig, t } = props;
+  return (
+    <>
+      <div>
+        <Label>{t("optOutAction")}</Label>
+        <PlainSelect
+          value={str(node.config.mode) || "stop"}
+          onChange={(v) => onUpdateConfig({ mode: v })}
+          options={[
+            { value: "stop", label: t("optOutStop") },
+            { value: "resume", label: t("optOutResume") },
+          ]}
+        />
+        <Help>{t("optOutHelp")}</Help>
+      </div>
+      <ThenGoTo {...props} />
+    </>
+  );
+}
+
+function SaveAsRow({ node, onUpdateConfig, t }: StudioFormProps & { t: T }) {
+  const name = str(node.config.save_as);
+  return (
+    <div>
+      <TextRow
+        label={t("saveResultAs")}
+        value={name}
+        onChange={(v) => onUpdateConfig({ save_as: v.replace(/[^a-zA-Z0-9_]/g, "") })}
+      />
+      <Help>{t("saveResultHelp", { variable: `{{vars.${name || "date"}}}` })}</Help>
+    </div>
+  );
+}
+
+function FormatDateForm(props: StudioFormProps & { t: T }) {
+  const { node, onUpdateConfig, t } = props;
+  const cfg = node.config;
+  // One fixed example, so the choices don't change while you look at them.
+  const example = new Date("2026-12-31T15:30:00Z");
+  return (
+    <>
+      <div>
+        <TextRow label={t("dateValue")} value={str(cfg.value)} onChange={(v) => onUpdateConfig({ value: v })} />
+        <Help>{t.raw("dateValueHelp")}</Help>
+      </div>
+      <div>
+        <Label>{t("dateFormat")}</Label>
+        <PlainSelect
+          value={str(cfg.format)}
+          onChange={(v) => onUpdateConfig({ format: v })}
+          options={DATE_FORMATS.map((f) => ({ value: f, label: formatDateAs(example, f, "Asia/Qatar") }))}
+        />
+      </div>
+      <TimezonePicker value={str(cfg.timezone)} onChange={(v) => onUpdateConfig({ timezone: v })} t={t} />
+      <SaveAsRow {...props} />
+      <ThenGoTo {...props} />
+    </>
+  );
+}
+
+function FormatPhoneForm(props: StudioFormProps & { t: T }) {
+  const { node, onUpdateConfig, t } = props;
+  const cfg = node.config;
+  return (
+    <>
+      <div>
+        <TextRow label={t("phoneValue")} value={str(cfg.value)} onChange={(v) => onUpdateConfig({ value: v })} />
+        <Help>{t.raw("variablesHelp")}</Help>
+      </div>
+      <DialCodePicker
+        label={t("phoneDialCode")}
+        value={str(cfg.dial_code)}
+        onChange={(v) => onUpdateConfig({ dial_code: v })}
+      />
+      <div>
+        <Label>{t("phoneStyle")}</Label>
+        <PlainSelect
+          value={str(cfg.style) || "plus"}
+          onChange={(v) => onUpdateConfig({ style: v })}
+          options={[
+            { value: "plus", label: "+97455500101" },
+            { value: "digits", label: "97455500101" },
+          ]}
+        />
+      </div>
+      <SaveAsRow {...props} />
+      <ThenGoTo {...props} />
+    </>
+  );
+}
+
 export function StudioNodeForm(props: StudioFormProps) {
   const t = useTranslations("Flows.builder.studio");
   switch (props.node.node_type) {
@@ -758,6 +948,18 @@ export function StudioNodeForm(props: StudioFormProps) {
       return <CloseConversationForm {...props} t={t} />;
     case "http_request":
       return <HttpRequestForm {...props} t={t} />;
+    case "send_location":
+      return <SendLocationForm {...props} t={t} />;
+    case "wait_until":
+      return <WaitUntilForm {...props} t={t} />;
+    case "add_to_list":
+      return <AddToListForm {...props} t={t} />;
+    case "opt_out":
+      return <OptOutForm {...props} t={t} />;
+    case "format_date":
+      return <FormatDateForm {...props} t={t} />;
+    case "format_phone":
+      return <FormatPhoneForm {...props} t={t} />;
     default:
       return null;
   }

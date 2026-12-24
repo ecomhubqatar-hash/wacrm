@@ -73,7 +73,10 @@ export async function deleteBroadcastList(
   if (error) throw new Error(error.message);
 }
 
-export type ListMember = Pick<Contact, 'id' | 'name' | 'phone'>;
+export type ListMember = Pick<
+  Contact,
+  'id' | 'name' | 'phone' | 'opted_out_at'
+>;
 
 export async function fetchListMembers(
   db: SupabaseClient,
@@ -83,7 +86,7 @@ export async function fetchListMembers(
     (from, to) =>
       db
         .from('broadcast_list_members')
-        .select('contact:contacts(id, name, phone)')
+        .select('contact:contacts(id, name, phone, opted_out_at)')
         .eq('list_id', listId)
         .order('created_at', { ascending: false })
         .order('id')

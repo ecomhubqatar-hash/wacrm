@@ -46,6 +46,11 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           filters.push((row) => row[col] !== value);
           return builder;
         },
+        // Only ever `not(col, 'is', null)`.
+        not(col: string) {
+          filters.push((row) => row[col] != null);
+          return builder;
+        },
         ilike(col: string, pattern: string) {
           const needle = pattern.replace(/%/g, '').toLowerCase();
           filters.push((row) =>
@@ -129,6 +134,21 @@ function tagRows(contactRows: Row[], tagId: string, prefix: string): Row[] {
 const noCsv = async (): Promise<Contact[]> => [];
 
 describe('resolveAudienceContacts', () => {
+  it('always leaves out customers who opted out', async () => {
+    const all = contacts(5);
+    all[1].opted_out_at = '2026-12-01T00:00:00Z';
+    all[3].opted_out_at = null;
+    const { db } = cappedPostgrest({ contacts: all, contact_tags: tagRows(all, 'vip', 't') });
+    const kept = [all[0], all[2], all[3], all[4]].map((c) => c.id);
+
+    const everyone = await resolveAudienceContacts(db, { type: 'all' }, noCsv);
+    const tagged = await resolveAudienceContacts(db, { type: 'tags', tagIds: ['vip'] }, noCsv);
+
+    expect(everyone.map((c) => c.id)).toEqual(kept);
+    expect(tagged.map((c) => c.id)).toEqual(kept);
+    expect(await countAudience(db, { type: 'all' })).toBe(4);
+  });
+
   it('returns every contact for "all" beyond the 1000-row cap', async () => {
     const { db } = cappedPostgrest({ contacts: contacts(2812) });
     const result = await resolveAudienceContacts(db, { type: 'all' }, noCsv);
@@ -305,7 +325,11 @@ describe('countAudience', () => {
   it('counts "all" with a head request', async () => {
     const { db, requests } = cappedPostgrest({ contacts: contacts(2812) });
     expect(await countAudience(db, { type: 'all' })).toBe(2812);
-    expect(requests).toEqual([{ table: 'contacts', inValues: 0, head: true }]);
+    expect(requests).toEqual([
+      { table: 'contacts', inValues: 0, head: true },
+      // Who opted out: never more than one small page here.
+      { table: 'contacts', inValues: 0, head: false },
+    ]);
   });
 
   it('subtracts a large exclude list from "all"', async () => {

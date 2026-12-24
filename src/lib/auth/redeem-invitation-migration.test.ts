@@ -18,6 +18,8 @@ const tablesWithoutDomainData = new Set([
   "account_plans",
   // The platform owner's records; they outlive the workspace (SET NULL).
   "account_payments",
+  // A short-lived queue; every row needs a contact, which is checked.
+  "flow_events",
 ]);
 
 function accountScopedTables(): Set<string> {

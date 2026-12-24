@@ -33,7 +33,9 @@ import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
@@ -47,7 +49,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { createClient } from '@/lib/supabase/client';
+import type { FlowTriggerType } from '@/lib/flows/types';
 import { type ValidationIssue } from '@/lib/flows/validate';
 import {
   NODE_META,
@@ -64,6 +66,7 @@ import { NodeConfigForm } from './forms/node-config-form';
 import { NodeKeySelect } from './forms/fields';
 import { IssueLine } from './validation-panel';
 import { useFlowEditor, type BuilderState } from './flow-editor-state';
+import { TRIGGER_GROUPS, TriggerSettings, withTriggerType } from './trigger-settings';
 
 // ============================================================
 // Local state shape — mirrors the DB but the configs are typed
@@ -209,76 +212,8 @@ export function FlowBuilder() {
 }
 
 // ============================================================
-// Keyword trigger input
-// ============================================================
-
-/**
- * Comma-separated keyword entry. Keeps a local draft string so the
- * comma (and trailing space) the user types survive until they're done
- * — parsing into the keywords array on every keystroke stripped the
- * trailing comma the instant it was typed, making it impossible to
- * start a second keyword (issue #234). We commit on blur / Enter, then
- * re-display the cleaned, rejoined form. Seeded once on mount; the
- * component unmounts/remounts when the trigger type changes, so the
- * seed stays in sync. Mirrors the automations builder's KeywordMatchConfig.
- */
-export function KeywordsInput({
-  keywords,
-  onChange,
-  t,
-}: {
-  keywords: string[];
-  onChange: (keywords: string[]) => void;
-  t: ReturnType<typeof useTranslations>;
-}) {
-  const [draft, setDraft] = useState(keywords.join(', '));
-
-  function commit() {
-    const parsed = draft
-      .split(',')
-      .map((k) => k.trim())
-      .filter(Boolean);
-    setDraft(parsed.join(', '));
-    onChange(parsed);
-  }
-
-  return (
-    <Input
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          commit();
-        }
-      }}
-      placeholder={t('keywordsPlaceholder')}
-      className="bg-muted"
-    />
-  );
-}
-
-// ============================================================
 // Trigger panel
 // ============================================================
-
-/** Switches the start type, keeping only the number filter. */
-export function withTriggerType(
-  s: BuilderState,
-  type: BuilderState['trigger_type'],
-): BuilderState {
-  return {
-    ...s,
-    trigger_type: type,
-    trigger_config: {
-      ...(Array.isArray(s.trigger_config.channel_ids)
-        ? { channel_ids: s.trigger_config.channel_ids }
-        : {}),
-      ...(type === 'keyword' ? { keywords: [] } : {}),
-    },
-  };
-}
 
 function TriggerPanel({
   state,
@@ -294,87 +229,32 @@ function TriggerPanel({
   return (
     <section className="border-border bg-card rounded-lg border p-4">
       <h2 className="text-foreground mb-3 text-sm font-semibold">{t('triggerTitle')}</h2>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div>
-          <label className="text-muted-foreground mb-1 block text-xs">
-            {t('whenLabel')}
-          </label>
-          <Select
-            value={state.trigger_type}
-            onValueChange={(v) =>
-              setState((s) => withTriggerType(s, v as BuilderState['trigger_type']))
-            }
-          >
-            <SelectTrigger className="bg-muted">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="keyword">
-                {t('triggerKeywordTitle')}
-              </SelectItem>
-              <SelectItem value="first_inbound_message">
-                {t('triggerFirstInboundTitle')}
-              </SelectItem>
-              <SelectItem value="first_daily_message">
-                {t('triggerFirstDailyTitle')}
-              </SelectItem>
-              <SelectItem value="conversation_reopened">
-                {t('triggerReopenedTitle')}
-              </SelectItem>
-              <SelectItem value="no_keyword_match">
-                {t('triggerNoKeywordTitle')}
-              </SelectItem>
-              <SelectItem value="manual">
-                {t('triggerManualTitle')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="text-muted-foreground mt-1 text-[11px] leading-relaxed">
-            {t(`triggerHelp.${state.trigger_type}`)}
-          </p>
+      <div className="max-w-xl">
+        <label className="text-muted-foreground mb-1 block text-xs">{t('whenLabel')}</label>
+        <Select
+          value={state.trigger_type}
+          onValueChange={(v) => setState((s) => withTriggerType(s, v as FlowTriggerType))}
+        >
+          <SelectTrigger className="bg-muted">
+            <SelectValue>{t(`triggers.${state.trigger_type}`)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {TRIGGER_GROUPS.map((group) => (
+              <SelectGroup key={group.id}>
+                <SelectLabel>{t(`triggerGroups.${group.id}`)}</SelectLabel>
+                {group.types.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {t(`triggers.${type}`)}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="mt-1">
+          <TriggerSettings />
         </div>
-        {state.trigger_type === 'keyword' && (
-          <div>
-            <label className="text-muted-foreground mb-1 block text-xs">
-              {t('keywordsLabel')}
-            </label>
-            <KeywordsInput
-              keywords={
-                Array.isArray(state.trigger_config.keywords)
-                  ? (state.trigger_config.keywords as string[])
-                  : []
-              }
-              onChange={(keywords) =>
-                setState((s) => ({
-                  ...s,
-                  trigger_config: { ...s.trigger_config, keywords },
-                }))
-              }
-              t={t}
-            />
-          </div>
-        )}
       </div>
-      {state.trigger_type !== 'manual' && (
-        <ChannelFilter
-          value={
-            Array.isArray(state.trigger_config.channel_ids)
-              ? (state.trigger_config.channel_ids as string[])
-              : []
-          }
-          onChange={(ids) =>
-            setState((s) => {
-              const rest = { ...s.trigger_config };
-              delete rest.channel_ids;
-              return {
-                ...s,
-                trigger_config: ids.length ? { ...rest, channel_ids: ids } : rest,
-              };
-            })
-          }
-          t={t}
-        />
-      )}
       {triggerIssues.length > 0 && (
         <div className="mt-3 flex flex-col gap-1">
           {triggerIssues.map((i, ix) => (
@@ -383,77 +263,6 @@ function TriggerPanel({
         </div>
       )}
     </section>
-  );
-}
-
-// ============================================================
-// "Only on these numbers" — shown when the account has 2+ numbers
-// ============================================================
-
-export function ChannelFilter({
-  value,
-  onChange,
-  t,
-}: {
-  value: string[];
-  onChange: (ids: string[]) => void;
-  t: ReturnType<typeof useTranslations>;
-}) {
-  const [numbers, setNumbers] = useState<
-    Array<{ id: string; label: string | null; phone_number_id: string; is_default: boolean }>
-  >([]);
-  useEffect(() => {
-    let cancelled = false;
-    createClient()
-      .from('whatsapp_config')
-      .select('id, label, phone_number_id, is_default')
-      .order('created_at')
-      .then(({ data }) => {
-        if (!cancelled && data) setNumbers(data as typeof numbers);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  if (numbers.length < 2) return null;
-  const all = value.length === 0;
-  return (
-    <div className="mt-3">
-      <label className="text-muted-foreground mb-1 block text-xs">
-        {t('channelFilterLabel')}
-      </label>
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
-        <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
-            checked={all}
-            onChange={() => onChange([])}
-            className="h-3.5 w-3.5 accent-[var(--primary)]"
-          />
-          {t('channelFilterAll')}
-        </label>
-        {numbers.map((n) => (
-          <label key={n.id} className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={value.includes(n.id)}
-              onChange={(e) =>
-                onChange(
-                  e.target.checked
-                    ? [...value, n.id]
-                    : value.filter((id) => id !== n.id),
-                )
-              }
-              className="h-3.5 w-3.5 accent-[var(--primary)]"
-            />
-            {n.label || n.phone_number_id}
-            {n.is_default && (
-              <span className="text-muted-foreground">({t('channelDefault')})</span>
-            )}
-          </label>
-        ))}
-      </div>
-    </div>
   );
 }
 
