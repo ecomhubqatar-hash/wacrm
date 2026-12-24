@@ -133,8 +133,9 @@
     "accountMenu": "Menú de la cuenta",
     "deals": "Negocios",
     "clients": "Suscriptores",
-    "rules": "Reglas y alertas",
-    "broadcastLists": "Listas de difusión"
+    "rules": "Supervisión IA",
+    "broadcastLists": "Listas de difusión",
+    "aiBadge": "IA"
   },
   "Header": {
     "notifications": "Notificaciones",
@@ -2901,7 +2902,7 @@
       "byModel": "Por modelo",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# llamada} other {# llamadas}}",
       "partialWindow": "Se muestra una ventana parcial: el uso es tan alto que aquí solo se resumen los registros más recientes.",
-      "rules": "Reglas"
+      "rules": "Supervisión IA"
     },
     "guideLink": "Cómo funcionan los créditos de IA"
   },
@@ -3120,7 +3121,7 @@
         "viewer": "Observador"
       },
       "workspaceLocked": "Este espacio está cerrado hasta que se pague el plan.",
-      "aiLocked": "Las reglas y alertas de IA necesitan un paquete de IA. Un administrador puede elegirlo en Ajustes, en la página del plan."
+      "aiLocked": "Supervisión IA necesita un paquete. Un administrador puede elegirlo en Ajustes, en la página del plan."
     },
     "rateLimitExceeded": "Se superó el límite de solicitudes",
     "send": {
@@ -3544,7 +3545,7 @@
       "invalidPayment": "Introduce un importe y entre 0 y 3 años.",
       "invalidPlan": "Elige un estado y una fecha válidos.",
       "ownWorkspace": "No puedes bloquear tu propio espacio.",
-      "choosePack": "Elige un paquete de IA.",
+      "choosePack": "Elige un paquete de Supervisión IA.",
       "invalidCredits": "Introduce un número entero de créditos, hasta 1.000.000.",
       "creditsNotAdded": "El plan se guardó, pero no se añadieron los créditos extra. Inténtalo de nuevo.",
       "invalidPacks": "Cada paquete necesita nombre, créditos y precio. Cada tamaño de créditos extra necesita una cantidad distinta y un precio.",
@@ -3788,9 +3789,9 @@
     "ai_off": "Bloqueada",
     "ai_paid": "De pago",
     "ai_free": "Gratis",
-    "asksForAi": "Pide reglas y alertas de IA",
-    "changeAi": "Paquete de IA",
-    "aiTitle": "Paquete de IA de {name}",
+    "asksForAi": "Pide Supervisión IA",
+    "changeAi": "Paquete de Supervisión IA",
+    "aiTitle": "Paquete de Supervisión IA de {name}",
     "aiDescription": "Reglas de IA y alertas para su responsable.",
     "aiOption_off": "Bloqueadas",
     "aiOption_off_hint": "Verán cómo pedirlas. Lo que ya configuraron se conserva.",
@@ -3812,16 +3813,16 @@
     "topupCredits": "Créditos extra, pago único",
     "topupPrice": "Precio en {currency}",
     "creditMeaning": "Una respuesta del agente usa 2 créditos y una revisión de reglas usa 1. Ambas usan tu clave de IA y los clientes nunca la ven.",
-    "pack": "Paquete de IA",
+    "pack": "Paquete de Supervisión IA",
     "packOption": "{name}: {credits, number} créditos al mes, {price}",
-    "noPacks": "Añade primero un paquete de IA.",
+    "noPacks": "Añade primero un paquete de Supervisión IA.",
     "addCredits": "Añadir créditos extra",
     "creditsNow": "{used, number} de {monthly, number} usados este mes, quedan {extra, number} extra.",
     "topupOffer": "Tu precio: {credits, number} por {price}.",
     "creditsUsed": "{used, number} de {monthly, number} créditos",
     "extraCredits": "{count, number} extra",
-    "asksForPack": "Pide el paquete de IA {name}",
-    "asksForCredits": "Pide créditos extra del paquete de IA",
+    "asksForPack": "Pide el paquete de Supervisión IA {name}",
+    "asksForCredits": "Pide créditos extra de Supervisión IA",
     "agent": "Agente de IA",
     "agentTitle": "Agente de IA de {name}",
     "agentDescription": "Responde a clientes y sugiere respuestas. Todos los planes lo tienen.",
@@ -3835,7 +3836,7 @@
     "includedCredits": "Créditos al mes en cada plan",
     "agentTopups": "Créditos extra, pago único",
     "addSize": "Añadir tamaño",
-    "packSection": "Paquetes de IA, para reglas y alertas",
+    "packSection": "Paquetes de Supervisión IA",
     "trialCredits": "Créditos gratis para clientes nuevos, una vez",
     "ownAi": "Tu propio CRM, no se cuenta",
     "aiKey": "Clave de Claude",
@@ -3889,12 +3890,12 @@
     "checkAgain": "Ya pagué, comprobar de nuevo",
     "signOut": "Cerrar sesión",
     "perYear": "Pago anual",
-    "ai": "Paquete de IA: reglas y alertas",
+    "ai": "Supervisión IA",
     "aiDesc": "Reglas de IA que vigilan tus chats y alertas para tu responsable.",
     "aiAdminsOnly": "Pide a un administrador de tu espacio que lo desbloquee.",
-    "aiRequested": "Pediste desbloquear las reglas y alertas de IA. Te contactaremos.",
+    "aiRequested": "Pediste desbloquear Supervisión IA. Te contactaremos.",
     "aiRequest": "Pedir desbloqueo",
-    "aiLockedTitle": "Las reglas y alertas de IA están bloqueadas",
+    "aiLockedTitle": "Supervisión IA está bloqueada",
     "aiSee": "Ver cómo desbloquear",
     "creditsUsed": "{used, number} de {monthly, number} créditos usados este mes",
     "extraLeft": "y quedan {count, number} extra",
@@ -3917,7 +3918,7 @@
     "trialLeft": "{count, plural, one {Queda # crédito gratis} other {Quedan # créditos gratis}} para probarlo",
     "trialMeaning": "1 crédito es una vez que la IA revisa un chat con tus reglas. Cuando se acaben los gratis, elige un paquete para continuar.",
     "trialEndedTitle": "Ya usaste tus créditos gratis",
-    "trialEndedBody": "Las reglas y alertas de IA están en pausa. Tus reglas están guardadas. Elige un paquete de IA para volver a activarlas.",
+    "trialEndedBody": "Supervisión IA está en pausa. Tus reglas están guardadas. Elige un paquete de Supervisión IA para volver a activarlas.",
     "agentCreditMeaning": "Cada respuesta usa 2 créditos: 1 para leer el mensaje y 1 para escribir la respuesta. Recibes créditos nuevos el día 1 de cada mes.",
     "packCreditMeaning": "1 crédito es una vez que la IA revisa un chat con tus reglas. Recibes créditos nuevos el día 1 de cada mes.",
     "agentNoCreditsLeft": "El agente de IA se detuvo hasta el día 1, o hasta que añadas créditos. Tu equipo puede seguir respondiendo.",
@@ -3928,19 +3929,19 @@
     "agentLowBody": "Has usado más del 80 % de los créditos de este mes. Cuando se acaben, el agente de IA dejará de responder.",
     "agentOutTitle": "Se acabaron los créditos del agente de IA",
     "agentOutBody": "El agente de IA dejó de responder hasta el día 1. Los mensajes siguen llegando y tu equipo puede responderlos.",
-    "packLowTitle": "Quedan pocos créditos del paquete de IA",
+    "packLowTitle": "Quedan pocos créditos de Supervisión IA",
     "packLowBody": "Has usado más del 80 % de los créditos de este mes. Cuando se acaben, tus reglas de IA dejarán de revisar chats.",
-    "packOutTitle": "Se acabaron los créditos del paquete de IA",
+    "packOutTitle": "Se acabaron los créditos de Supervisión IA",
     "packOutBody": "Tus reglas de IA dejaron de revisar chats hasta el día 1.",
     "ownerNotCounted": "Este es el espacio del dueño del CRM, así que sus créditos no se cuentan. Los clientes ven aquí los suyos."
   },
   "AiRules": {
-    "title": "Reglas y alertas",
+    "title": "Supervisión IA",
     "description": "Decide qué debe pasar cuando un cliente está molesto, quiere comprar o espera demasiado.",
     "loadFailed": "No se pudieron cargar las reglas.",
     "retry": "Reintentar",
-    "locked": "Las reglas y alertas están bloqueadas en este espacio.",
-    "needsUpdate": "La base de datos necesita una actualización antes de usar reglas y alertas (migración 071).",
+    "locked": "Supervisión IA está bloqueada en este espacio.",
+    "needsUpdate": "La base de datos necesita una actualización antes de usar Supervisión IA (migración 071).",
     "saved": "Guardado",
     "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
     "save": "Guardar",
@@ -3954,7 +3955,7 @@
     "tabEventsCount": "Detectado ({count})",
     "noteAi": "La IA aún no está configurada, así que las reglas no se ejecutarán. Puedes prepararlas igualmente. <link>Conecta tu clave de Claude</link>",
     "noteAiShared": "La IA aún no está disponible, así que las reglas no se ejecutan. Puedes prepararlas igualmente.",
-    "trialLeft": "{count, plural, =1 {Queda 1 revisión gratis} other {Quedan # revisiones gratis}} para probar las reglas. Después necesitas un paquete de IA.",
+    "trialLeft": "{count, plural, =1 {Queda 1 revisión gratis} other {Quedan # revisiones gratis}} para probar las reglas. Después necesitas un paquete de Supervisión IA.",
     "noteEmail": "El correo aún no está configurado en este CRM. Mientras tanto, las alertas aparecen en Notificaciones.",
     "noteTimer": "El temporizador que busca clientes en espera no está funcionando, así que no se envían alertas. Contacta con quien administra este CRM.",
     "when": "Cuando",
@@ -4081,12 +4082,12 @@
     },
     "trialEnded": {
       "title": "Has usado tus revisiones de IA gratis",
-      "body": "Las reglas y las alertas sin respuesta se han detenido. Tus reglas están guardadas. Elige un paquete de IA para volver a activarlas."
+      "body": "Las reglas y las alertas sin respuesta se han detenido. Tus reglas están guardadas. Elige un paquete de Supervisión IA para volver a activarlas."
     },
     "email": {
       "several": "{count} chats necesitan atención",
       "openChat": "Abrir el chat",
-      "why": "Recibes esto por los ajustes de Reglas y alertas del CRM.",
+      "why": "Recibes esto por los ajustes de Supervisión IA del CRM.",
       "seePacks": "Ver los paquetes"
     },
     "errors": {
@@ -4233,7 +4234,7 @@
   },
   "AiGuide": {
     "title": "Cómo funcionan los créditos de IA",
-    "intro": "Qué hace la IA por ti, qué gasta y cómo conseguir más. El agente de IA y el paquete de IA van por separado, y sus créditos también.",
+    "intro": "Qué hace la IA por ti, qué gasta y cómo conseguir más. El agente de IA y Supervisión IA van por separado, y sus créditos también.",
     "pack": "Paquete",
     "credits": "Créditos al mes",
     "chatsOf": "Chats de {count} mensajes",
@@ -4247,8 +4248,8 @@
     "free4": "Escribir o probar una regla de IA, y las alertas por respuestas lentas.",
     "zeroTitle": "Cuando se acaban los créditos",
     "zeroBody": "Mostramos un aviso cuando has usado el 80 % del mes. Al llegar a cero solo se detiene esa parte: el agente de IA deja de responder, o las reglas dejan de revisar. Los mensajes siguen llegando y tu equipo puede responderlos. Para seguir, puedes:",
-    "zeroUpgrade": "Paquete de IA: pasa a uno más grande. Recibes más créditos cada mes y pagas solo la diferencia por los meses que quedan de tu año.",
-    "zeroTopup": "Paquete de IA: añade {credits, number} créditos extra por {price}, en un solo pago.",
+    "zeroUpgrade": "Supervisión IA: pasa a uno más grande. Recibes más créditos cada mes y pagas solo la diferencia por los meses que quedan de tu año.",
+    "zeroTopup": "Supervisión IA: añade {credits, number} créditos extra por {price}, en un solo pago.",
     "resetBody": "Los créditos mensuales se renuevan el día 1 y los que no uses no se acumulan. Los extra se usan después de los mensuales y no terminan con el mes.",
     "metaTitle": "WhatsApp se cobra aparte",
     "metaBody": "Los créditos de IA no incluyen las tarifas de mensajes de WhatsApp. Meta las fija y te las cobra directamente.",
@@ -4266,7 +4267,7 @@
     "extraCredits": "Créditos extra",
     "answers": "Respuestas",
     "once": "{price} una vez",
-    "packTitle": "Paquete de IA: reglas y alertas",
+    "packTitle": "Supervisión IA",
     "packBody": "Escribes reglas con tus palabras, por ejemplo \"el cliente está enfadado\" o \"el cliente quiere comprar al por mayor\". La IA revisa tus chats y puede avisar a tu responsable, pasar el chat a una persona o añadir una etiqueta. El paquete también avisa a tu responsable cuando un cliente espera demasiado una respuesta.",
     "packCost": "1 crédito es una revisión de un chat. La IA revisa cuando un cliente escribe, y los mensajes enviados seguidos cuentan como una sola revisión.",
     "packTrial": "Recibes {credits, number} créditos gratis una sola vez, para probarlo. Cuando se acaban, las reglas y alertas se pausan hasta que elijas un paquete. Tus reglas quedan guardadas.",
@@ -4280,5 +4281,61 @@
       "wasYou": "Si fuiste tú, no tienes que hacer nada.",
       "notYou": "Si no fuiste tú, cambia tu contraseña ahora en Ajustes, Inicio de sesión y seguridad, y cierra sesión en todos los dispositivos."
     }
+  },
+  "AiSupervision": {
+    "button": "Precios y casos de uso",
+    "title": "Supervisión IA: precios y casos de uso",
+    "useCases": "Para qué puedes usarla",
+    "pricing": "Precios",
+    "noPrices": "Consúltanos el precio.",
+    "creditsLink": "Cómo funcionan los créditos de IA",
+    "useCasesNote": "Son ejemplos. Escribe cualquier regla con tus palabras, pruébala en un chat antiguo y deja que solo sugiera hasta que confíes en ella.",
+    "upset": {
+      "title": "Un cliente molesto",
+      "body": "\"Mi pedido llega tarde y nadie me responde.\" El chat pasa a tu responsable y la IA deja de responder en él."
+    },
+    "buy": {
+      "title": "Un cliente listo para comprar",
+      "body": "\"¿Cómo pago?\" El chat pasa a tu vendedor, con un aviso para responder ya."
+    },
+    "refund": {
+      "title": "Un reembolso o una cancelación",
+      "body": "El propietario recibe un aviso y el cliente queda etiquetado para encontrarlo después."
+    },
+    "bulk": {
+      "title": "Un pedido al por mayor",
+      "body": "\"¿Puedo pedir 50 unidades?\" El cliente recibe la etiqueta Mayorista y el chat pasa a la persona adecuada."
+    },
+    "person": {
+      "title": "Alguien pide hablar con una persona",
+      "body": "El agente de IA se detiene en ese chat y lo recibe alguien de tu equipo."
+    },
+    "waiting": {
+      "title": "Nadie ha respondido",
+      "body": "Quien tiene el chat recibe un correo tras los minutos que elijas, y después tu responsable. No usa créditos."
+    }
+  },
+  "AiStatus": {
+    "title": "IA en uso ahora",
+    "on": "Sí",
+    "off": "No",
+    "noCredits": "Detenida: se acabaron los créditos.",
+    "noReplyOn": "Las alertas sin respuesta están activas.",
+    "model": "Modelo de IA: {model}",
+    "agent": {
+      "name": "Agente de IA",
+      "answering": "Responde a tus clientes por sí solo.",
+      "suggesting": "Sugiere respuestas a tu equipo y responde dentro de los bots.",
+      "off": "Apagado. No responde a nadie.",
+      "not_ready": "Encendido, pero la IA aún no está conectada."
+    },
+    "supervision": {
+      "name": "Supervisión IA",
+      "watching": "{count, plural, =1 {Revisa los chats nuevos con 1 regla.} other {Revisa los chats nuevos con # reglas.}}",
+      "no_rules": "No hay reglas activas.",
+      "locked": "Necesita un paquete de Supervisión IA.",
+      "not_ready": "Hay reglas activas, pero la IA aún no está conectada."
+    },
+    "noModel": "Sin modelo de IA conectado"
   }
 }

@@ -133,8 +133,9 @@
     "accountMenu": "Account menu",
     "deals": "Deals",
     "clients": "Clients",
-    "rules": "Rules & alerts",
-    "broadcastLists": "Broadcast lists"
+    "rules": "AI Supervision",
+    "broadcastLists": "Broadcast lists",
+    "aiBadge": "AI"
   },
   "Header": {
     "notifications": "Notifications",
@@ -2901,7 +2902,7 @@
       "byModel": "By model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
       "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here.",
-      "rules": "Rules"
+      "rules": "AI Supervision"
     },
     "guideLink": "How AI credits work"
   },
@@ -3120,7 +3121,7 @@
         "viewer": "viewer"
       },
       "workspaceLocked": "This workspace is closed until the plan is paid.",
-      "aiLocked": "AI rules and alerts need an AI pack. An admin can choose one in Settings, Plan & billing."
+      "aiLocked": "AI Supervision needs a pack. An admin can choose one in Settings, Plan & billing."
     },
     "rateLimitExceeded": "Rate limit exceeded",
     "send": {
@@ -3544,7 +3545,7 @@
       "invalidPayment": "Enter an amount and between 0 and 3 years.",
       "invalidPlan": "Choose a valid status and date.",
       "ownWorkspace": "You can't lock your own workspace.",
-      "choosePack": "Choose an AI pack.",
+      "choosePack": "Choose an AI Supervision pack.",
       "invalidCredits": "Enter a whole number of credits, up to 1,000,000.",
       "creditsNotAdded": "The plan was saved, but the extra credits were not added. Try again.",
       "invalidPacks": "Give each pack a name, credits and a price. Each extra credit size needs a different number and a price.",
@@ -3788,9 +3789,9 @@
     "ai_off": "Locked",
     "ai_paid": "Paid",
     "ai_free": "Free",
-    "asksForAi": "Asks for AI rules and alerts",
-    "changeAi": "AI pack",
-    "aiTitle": "AI pack for {name}",
+    "asksForAi": "Asks for AI Supervision",
+    "changeAi": "AI Supervision pack",
+    "aiTitle": "AI Supervision pack for {name}",
     "aiDescription": "AI rules, and alerts for their manager.",
     "aiOption_off": "Locked",
     "aiOption_off_hint": "They see how to ask for it. What they already set up is kept.",
@@ -3812,16 +3813,16 @@
     "topupCredits": "Extra credits, one time",
     "topupPrice": "Price in {currency}",
     "creditMeaning": "An AI agent answer takes 2 credits, and a rule check takes 1. Both run on your AI key, and clients never see it.",
-    "pack": "AI pack",
+    "pack": "AI Supervision pack",
     "packOption": "{name}: {credits, number} credits a month, {price}",
-    "noPacks": "Add an AI pack first.",
+    "noPacks": "Add an AI Supervision pack first.",
     "addCredits": "Add extra credits",
     "creditsNow": "{used, number} of {monthly, number} used this month, {extra, number} extra left.",
     "topupOffer": "Your price: {credits, number} for {price}.",
     "creditsUsed": "{used, number} of {monthly, number} credits",
     "extraCredits": "{count, number} extra",
-    "asksForPack": "Asks for the {name} AI pack",
-    "asksForCredits": "Asks for extra AI pack credits",
+    "asksForPack": "Asks for the {name} AI Supervision pack",
+    "asksForCredits": "Asks for extra AI Supervision credits",
     "agent": "AI agent",
     "agentTitle": "AI agent for {name}",
     "agentDescription": "Answers customers and suggests replies. Every plan has it.",
@@ -3835,7 +3836,7 @@
     "includedCredits": "Credits a month in every plan",
     "agentTopups": "Extra credits, one time",
     "addSize": "Add a size",
-    "packSection": "AI packs, for rules and alerts",
+    "packSection": "AI Supervision packs",
     "trialCredits": "Free credits for new clients, once",
     "ownAi": "Your own CRM, not counted",
     "aiKey": "Claude key",
@@ -3889,12 +3890,12 @@
     "checkAgain": "I have paid, check again",
     "signOut": "Sign out",
     "perYear": "Yearly payment",
-    "ai": "AI pack: rules and alerts",
+    "ai": "AI Supervision",
     "aiDesc": "AI rules that watch your chats, and alerts for your manager.",
     "aiAdminsOnly": "Ask an admin of your workspace to unlock this.",
-    "aiRequested": "You asked to unlock AI rules and alerts. We will contact you.",
+    "aiRequested": "You asked to unlock AI Supervision. We will contact you.",
     "aiRequest": "Ask to unlock",
-    "aiLockedTitle": "AI rules and alerts are locked",
+    "aiLockedTitle": "AI Supervision is locked",
     "aiSee": "See how to unlock",
     "creditsUsed": "{used, number} of {monthly, number} credits used this month",
     "extraLeft": "plus {count, number} extra left",
@@ -3917,7 +3918,7 @@
     "trialLeft": "{count, plural, one {# free credit left} other {# free credits left}} to try it",
     "trialMeaning": "1 credit is one time the AI checks a chat against your rules. When the free credits are used, choose a pack to continue.",
     "trialEndedTitle": "Your free credits are used",
-    "trialEndedBody": "AI rules and alerts are paused. Your rules are saved. Choose an AI pack to switch them back on.",
+    "trialEndedBody": "AI Supervision is paused. Your rules are saved. Choose an AI Supervision pack to switch them back on.",
     "agentCreditMeaning": "Each answer takes 2 credits: 1 to read the message and 1 to write the reply. You get new credits on the 1st of each month.",
     "packCreditMeaning": "1 credit is one time the AI checks a chat against your rules. You get new credits on the 1st of each month.",
     "agentNoCreditsLeft": "The AI agent has stopped until the 1st, or until you add credits. Your team can still answer.",
@@ -3928,19 +3929,19 @@
     "agentLowBody": "You have used more than 80% of this month's credits. When they run out, the AI agent stops answering.",
     "agentOutTitle": "Your AI agent credits are used up",
     "agentOutBody": "The AI agent has stopped answering until the 1st. New messages still arrive, and your team can answer them.",
-    "packLowTitle": "Your AI pack credits are running low",
+    "packLowTitle": "Your AI Supervision credits are running low",
     "packLowBody": "You have used more than 80% of this month's credits. When they run out, your AI rules stop checking chats.",
-    "packOutTitle": "Your AI pack credits are used up",
+    "packOutTitle": "Your AI Supervision credits are used up",
     "packOutBody": "Your AI rules have stopped checking chats until the 1st.",
     "ownerNotCounted": "This is the CRM owner's workspace, so its credits aren't counted. Clients see their credits here."
   },
   "AiRules": {
-    "title": "Rules & alerts",
+    "title": "AI Supervision",
     "description": "Decide what should happen when a customer is upset, ready to buy, or waiting too long.",
     "loadFailed": "The rules couldn't be loaded.",
     "retry": "Try again",
-    "locked": "Rules and alerts are locked for this workspace.",
-    "needsUpdate": "The database needs an update before rules and alerts can be used (migration 071).",
+    "locked": "AI Supervision is locked for this workspace.",
+    "needsUpdate": "The database needs an update before AI Supervision can be used (migration 071).",
     "saved": "Saved",
     "saveFailed": "That couldn't be saved. Try again.",
     "save": "Save",
@@ -3954,7 +3955,7 @@
     "tabEventsCount": "Noticed ({count})",
     "noteAi": "The AI isn't set up yet, so rules won't run. You can still prepare them. <link>Connect your Claude key</link>",
     "noteAiShared": "The AI isn't available yet, so rules won't run. You can still prepare them.",
-    "trialLeft": "{count, plural, =1 {1 free check} other {# free checks}} left to try the rules. After that you need an AI pack.",
+    "trialLeft": "{count, plural, =1 {1 free check} other {# free checks}} left to try the rules. After that you need an AI Supervision pack.",
     "noteEmail": "Email isn't set up on this CRM yet. Alerts show under Notifications until it is.",
     "noteTimer": "The timer that checks for waiting customers isn't running, so no alerts are sent. Contact whoever runs this CRM.",
     "when": "When",
@@ -4081,12 +4082,12 @@
     },
     "trialEnded": {
       "title": "Your free AI checks are used",
-      "body": "Rules and no-reply alerts have stopped. Your rules are saved. Choose an AI pack to switch them back on."
+      "body": "Rules and no-reply alerts have stopped. Your rules are saved. Choose an AI Supervision pack to switch them back on."
     },
     "email": {
       "several": "{count} chats need attention",
       "openChat": "Open the chat",
-      "why": "You get this because of the settings under Rules & alerts in the CRM.",
+      "why": "You get this because of the settings under AI Supervision in the CRM.",
       "seePacks": "See the packs"
     },
     "errors": {
@@ -4233,7 +4234,7 @@
   },
   "AiGuide": {
     "title": "How AI credits work",
-    "intro": "What the AI does for you, what it uses, and how to get more. The AI agent and the AI pack are separate, and so are their credits.",
+    "intro": "What the AI does for you, what it uses, and how to get more. The AI agent and AI Supervision are separate, and so are their credits.",
     "pack": "Pack",
     "credits": "Credits a month",
     "chatsOf": "Chats of {count} messages",
@@ -4247,8 +4248,8 @@
     "free4": "Writing or testing an AI rule, and alerts about slow replies.",
     "zeroTitle": "When credits run out",
     "zeroBody": "We show a notice when you have used 80% of a month. At zero, only that part stops: the AI agent stops answering, or the rules stop checking. Messages still arrive and your team can answer them. To keep going, you can:",
-    "zeroUpgrade": "AI pack: move to a bigger pack. You get more credits every month, and pay only the difference for the months left in your year.",
-    "zeroTopup": "AI pack: add {credits, number} extra credits for {price}, paid once.",
+    "zeroUpgrade": "AI Supervision: move to a bigger pack. You get more credits every month, and pay only the difference for the months left in your year.",
+    "zeroTopup": "AI Supervision: add {credits, number} extra credits for {price}, paid once.",
     "resetBody": "Monthly credits start again on the 1st, and unused ones do not carry over. Extra credits are used after the monthly ones and do not end with the month.",
     "metaTitle": "WhatsApp charges are separate",
     "metaBody": "AI credits do not include WhatsApp message fees. Meta sets those and charges you directly.",
@@ -4266,7 +4267,7 @@
     "extraCredits": "Extra credits",
     "answers": "Answers",
     "once": "{price} once",
-    "packTitle": "AI pack: rules and alerts",
+    "packTitle": "AI Supervision",
     "packBody": "You write rules in your own words, for example \"the customer is angry\" or \"the customer wants to buy in bulk\". The AI checks your chats, and can alert your manager, hand the chat to a person or add a tag. The pack also alerts your manager when a customer waits too long for a reply.",
     "packCost": "1 credit is one check of a chat. The AI checks when a customer writes, and messages sent right after each other count as one check.",
     "packTrial": "You get {credits, number} free credits once, to try it. When they are used, rules and alerts pause until you choose a pack. Your rules stay saved.",
@@ -4280,5 +4281,61 @@
       "wasYou": "If this was you, there is nothing to do.",
       "notYou": "If it wasn't, change your password now under Settings, Login & security, and choose to sign out everywhere."
     }
+  },
+  "AiSupervision": {
+    "button": "Pricing and use cases",
+    "title": "AI Supervision: pricing and use cases",
+    "useCases": "What you can use it for",
+    "pricing": "Pricing",
+    "noPrices": "Ask us for the price.",
+    "creditsLink": "How AI credits work",
+    "useCasesNote": "These are examples. Write any rule in your own words, try it on an old chat, and let it only suggest until you trust it.",
+    "upset": {
+      "title": "An upset customer",
+      "body": "\"My order is late and nobody answers me.\" The chat goes to your manager, and the AI stops replying in it."
+    },
+    "buy": {
+      "title": "A customer ready to buy",
+      "body": "\"How do I pay?\" The chat goes to your sales person, with an alert to answer now."
+    },
+    "refund": {
+      "title": "A refund or cancellation",
+      "body": "The owner gets an alert, and the customer is tagged so you can find them later."
+    },
+    "bulk": {
+      "title": "A bulk order",
+      "body": "\"Can I get 50 pieces?\" The customer is tagged Wholesale, and the chat goes to the right person."
+    },
+    "person": {
+      "title": "Someone asks for a person",
+      "body": "The AI agent stops in that chat, and it is given to someone in your team."
+    },
+    "waiting": {
+      "title": "Nobody has replied",
+      "body": "The person who has the chat gets an email after the minutes you set, then your manager. This uses no credits."
+    }
+  },
+  "AiStatus": {
+    "title": "AI in use now",
+    "on": "On",
+    "off": "Off",
+    "noCredits": "Stopped: the credits are used up.",
+    "noReplyOn": "No-reply alerts are on.",
+    "model": "AI model: {model}",
+    "agent": {
+      "name": "AI agent",
+      "answering": "Answers your customers by itself.",
+      "suggesting": "Suggests replies to your team and answers inside bots.",
+      "off": "Switched off. It doesn't answer anyone.",
+      "not_ready": "Switched on, but the AI isn't connected yet."
+    },
+    "supervision": {
+      "name": "AI Supervision",
+      "watching": "{count, plural, =1 {Checks new chats against 1 rule.} other {Checks new chats against # rules.}}",
+      "no_rules": "No rules are on.",
+      "locked": "Needs an AI Supervision pack.",
+      "not_ready": "Rules are on, but the AI isn't connected yet."
+    },
+    "noModel": "No AI model connected"
   }
 }
