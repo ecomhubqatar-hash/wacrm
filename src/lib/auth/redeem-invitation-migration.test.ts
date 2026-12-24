@@ -22,6 +22,10 @@ const tablesWithoutDomainData = new Set([
   "account_payments",
   // A short-lived queue; every row needs a contact, which is checked.
   "flow_events",
+  // Every row needs a conversation, which is checked.
+  "ai_rule_events",
+  // Daily counters.
+  "alert_usage",
 ]);
 
 function accountScopedTables(): Set<string> {

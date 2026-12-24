@@ -132,6 +132,7 @@
     "accountMenu": "Account menu",
     "deals": "Deals",
     "clients": "Clients",
+    "rules": "Rules & alerts",
     "broadcastLists": "Broadcast lists"
   },
   "Header": {
@@ -2837,7 +2838,7 @@
     "unknownActor": "Someone",
     "unknownContact": "a contact",
     "title": "Notifications",
-    "description": "Conversations other teammates assign to you show up here.",
+    "description": "Chats assigned to you and alerts about customers show up here.",
     "markAllRead": "Mark all as read",
     "markReadFailed": "Failed to mark notification as read",
     "markAllFailed": "Failed to mark all as read",
@@ -2881,7 +2882,8 @@
       "tokensPerDay": "Tokens per day",
       "byModel": "By model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
-      "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
+      "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here.",
+      "rules": "Rules"
     },
     "descriptionPack": "Set up your AI agent, then test it before it replies to customers.",
     "guideLink": "How AI credits work"
@@ -3770,8 +3772,6 @@
     "perYear": "Per year",
     "paidFor": "Paid for",
     "years": "{count, plural, =0 {Extras only} one {# year} other {# years}}",
-    "extraOnlyHint": "For numbers added before the renewal date. The client's end date stays the same.",
-    "extraPaymentSaved": "Payment from {name} saved.",
     "chargeUntilRenewal": "Ask them for {amount}. It covers {months, plural, one {# month} other {# months}}, until their renewal on {date}.",
     "yearlyPrice": "Plan per year",
     "addonPaymentSaved": "Payment from {name} saved.",
@@ -3790,6 +3790,8 @@
     "aiOption_free": "Unlocked, free",
     "aiOption_free_hint": "Given by you, no payment needed.",
     "addonOnlyHint": "For numbers or AI added before the renewal date. The client's end date stays the same.",
+    "extraOnlyHint": "For numbers added before the renewal date. The client's end date stays the same.",
+    "extraPaymentSaved": "Payment from {name} saved.",
     "aiPacks": "AI prices",
     "aiPacksDescription": "What clients get and can buy. Changes apply to every client.",
     "packsSaved": "AI prices saved",
@@ -3914,6 +3916,178 @@
     "packLowBody": "You have used more than 80% of this month's credits. When they run out, your AI rules stop checking chats.",
     "packOutTitle": "Your AI pack credits are used up",
     "packOutBody": "Your AI rules have stopped checking chats until the 1st."
+  },
+  "AiRules": {
+    "title": "Rules & alerts",
+    "description": "Decide what should happen when a customer is upset, ready to buy, or waiting too long.",
+    "loadFailed": "The rules couldn't be loaded.",
+    "retry": "Try again",
+    "locked": "Rules and alerts are locked for this workspace.",
+    "needsUpdate": "The database needs an update before rules and alerts can be used (migration 071).",
+    "saved": "Saved",
+    "saveFailed": "That couldn't be saved. Try again.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "manager": "Manager",
+    "managerHint": "Gets escalated chats and hears when nobody replies.",
+    "managerOwner": "Workspace owner",
+    "tabRules": "Rules",
+    "tabAlerts": "No-reply alerts",
+    "tabEvents": "Noticed",
+    "tabEventsCount": "Noticed ({count})",
+    "noteAi": "The AI isn't set up yet, so rules won't run. You can still prepare them. <link>Set up the AI</link>",
+    "noteAiShared": "The AI isn't available yet, so rules won't run. You can still prepare them.",
+    "trialLeft": "{count, plural, =1 {1 free check} other {# free checks}} left to try the rules. After that you need an AI pack.",
+    "noteEmail": "Email isn't set up on this CRM yet. Alerts show under Notifications until it is.",
+    "noteTimer": "The timer that checks for waiting customers isn't running, so no alerts are sent. Contact whoever runs this CRM.",
+    "when": "When",
+    "do": "Do",
+    "empty": "No rules yet. Write your own, or start from a ready-made one.",
+    "newRule": "New rule",
+    "adminsOnly": "Only admins can change rules.",
+    "statusOf": "What {name} does",
+    "more": "More for {name}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete {name}?",
+    "deleteDesc": "The rule stops at once. What it already noticed stays in the list.",
+    "dailyLimit": "Read at most this many chats a day:",
+    "readToday": "{count} read today",
+    "status": {
+      "paused": "Paused",
+      "suggest": "Suggest only",
+      "auto": "Do it automatically"
+    },
+    "action": {
+      "manager": "the manager",
+      "owner": "the owner",
+      "gone": "(removed)",
+      "assignTo": "assign to {name}",
+      "notifyTo": "alert {name}",
+      "tagAs": "tag as {name}",
+      "pauseAi": "stop AI replies in the chat"
+    },
+    "starters": {
+      "angry": {
+        "name": "Angry customer",
+        "when": "The customer is angry or complaining, asks for a refund, or has had to ask for the same thing several times."
+      },
+      "person": {
+        "name": "Asks for a person",
+        "when": "The customer asks to speak to a person, a manager, or someone from the team."
+      },
+      "buy": {
+        "name": "Ready to buy",
+        "when": "The customer clearly wants to buy now: asks how to pay or order, or confirms they will take it."
+      }
+    },
+    "dialog": {
+      "newTitle": "New rule",
+      "editTitle": "Edit rule",
+      "description": "The AI checks new messages against this rule.",
+      "words": "Say it in your own words",
+      "wordsPlaceholder": "If someone complains about a late delivery, give the chat to the manager and tag it Urgent",
+      "write": "Turn into a rule",
+      "notPossible": "A rule can't do this part:",
+      "name": "Name",
+      "when": "When",
+      "whenPlaceholder": "The customer complains that their delivery is late",
+      "do": "Do",
+      "kind": {
+        "assign": "Assign the chat to",
+        "notify": "Send an alert to",
+        "tag": "Tag the customer as",
+        "pause_ai": "Stop AI replies in the chat"
+      },
+      "theManager": "Manager",
+      "theOwner": "Workspace owner",
+      "actionLabel": "Action {number}",
+      "targetLabel": "Action {number}: who or which tag",
+      "removeAction": "Remove action {number}",
+      "addAction": "Add action",
+      "try": "Try it on an old chat",
+      "tryPlaceholder": "Pick a chat",
+      "tryButton": "Try",
+      "tryYes": "Yes, this rule would apply",
+      "tryNo": "No, this rule would not apply",
+      "someone": "Unknown customer",
+      "failed": "That didn't work. Try again.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "add": "Add rule",
+      "startsAsSuggest": "New rules only suggest. When you trust a rule, switch it to automatic in the list."
+    },
+    "alerts": {
+      "on": "Tell us when a customer is kept waiting",
+      "onHint": "Sends an email and a notification in the CRM. This uses no AI.",
+      "firstBefore": "Send the first alert after",
+      "firstAfter": "minutes without a reply",
+      "secondBefore": "If still nobody replies, tell the manager after",
+      "secondAfter": "more minutes",
+      "secondLabel": "Minutes until the manager is told",
+      "who": "The first alert goes to the person the chat is assigned to, or to the manager if it's nobody's. If the manager was told first, the second goes to the workspace owner. Replies from your team and from the AI count, bot menus don't. Closing a chat ends the wait.",
+      "hours": "Only count working hours",
+      "hoursHint": "A message at night starts counting when you open.",
+      "days": "Working days",
+      "pickDay": "Pick at least one day.",
+      "work_start": "Open",
+      "work_end": "Close",
+      "timezone": "Time zone",
+      "save": "Save"
+    },
+    "events": {
+      "empty": "Nothing yet. When a chat matches a rule, it shows up here.",
+      "someone": "Unknown customer",
+      "doIt": "Do it",
+      "dismiss": "Dismiss",
+      "partly": "Some of it couldn't be done. Check the chat.",
+      "failedToSave": "That didn't work. Try again.",
+      "status": {
+        "suggested": "Suggested",
+        "done": "Done",
+        "failed": "Partly failed",
+        "dismissed": "Dismissed"
+      }
+    },
+    "event": {
+      "title": "{rule}: {name}",
+      "suggestionTitle": "Suggestion, {rule}: {name}",
+      "someone": "Unknown customer"
+    },
+    "noReplyAlert": {
+      "title": "{name} is waiting for a reply",
+      "someone": "A customer",
+      "body": "No one has replied for {waited}.",
+      "bodyManager": "Still no reply after {waited}. The first alert didn't help.",
+      "minutes": "{count, plural, =1 {1 minute} other {# minutes}}",
+      "hours": "{count, plural, =1 {1 hour} other {# hours}}"
+    },
+    "trialEnded": {
+      "title": "Your free AI checks are used",
+      "body": "Rules and no-reply alerts have stopped. Your rules are saved. Choose an AI pack to switch them back on."
+    },
+    "email": {
+      "several": "{count} chats need attention",
+      "openChat": "Open the chat",
+      "why": "You get this because of the settings under Rules & alerts in the CRM.",
+      "seePacks": "See the packs"
+    },
+    "errors": {
+      "unnamed": "Unnamed member",
+      "invalidRule": "A rule needs a name, a condition and at least one action.",
+      "tooManyRules": "You can have up to 20 rules. Delete one first.",
+      "ruleNotFound": "That rule no longer exists.",
+      "invalidSettings": "Check the times and days, then save again.",
+      "describeRule": "Describe the rule in up to 1,000 characters.",
+      "chatNotFound": "That chat couldn't be found.",
+      "chatEmpty": "That chat has no text messages from the customer.",
+      "noAi": "Set up the AI first, under AI Agents.",
+      "setupLimit": "You've used today's AI help for writing and trying rules. It resets tomorrow.",
+      "invalidDecision": "Choose whether to do it or dismiss it.",
+      "suggestionNotFound": "That suggestion no longer exists.",
+      "alreadyDecided": "Someone already decided on this one.",
+      "unclearAnswer": "The AI's answer wasn't clear. Try again."
+    }
   },
   "BroadcastLists": {
     "title": "Broadcast lists",

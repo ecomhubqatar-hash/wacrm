@@ -132,6 +132,7 @@
     "accountMenu": "Menú de la cuenta",
     "deals": "Negocios",
     "clients": "Suscriptores",
+    "rules": "Reglas y alertas",
     "broadcastLists": "Listas de difusión"
   },
   "Header": {
@@ -2837,7 +2838,7 @@
     "unknownActor": "Alguien",
     "unknownContact": "un contacto",
     "title": "Notificaciones",
-    "description": "Las conversaciones que otros compañeros te asignan aparecen aquí.",
+    "description": "Aquí aparecen los chats que te asignan y las alertas sobre clientes.",
     "markAllRead": "Marcar todas como leídas",
     "markReadFailed": "Error al marcar la notificación como leída",
     "markAllFailed": "Error al marcar todas como leídas",
@@ -2881,7 +2882,8 @@
       "tokensPerDay": "Tokens por día",
       "byModel": "Por modelo",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# llamada} other {# llamadas}}",
-      "partialWindow": "Se muestra una ventana parcial: el uso es tan alto que aquí solo se resumen los registros más recientes."
+      "partialWindow": "Se muestra una ventana parcial: el uso es tan alto que aquí solo se resumen los registros más recientes.",
+      "rules": "Reglas"
     },
     "descriptionPack": "Configura tu agente de IA y pruébalo antes de que responda a clientes.",
     "guideLink": "Cómo funcionan los créditos de IA"
@@ -3770,8 +3772,6 @@
     "perYear": "Al año",
     "paidFor": "Pago por",
     "years": "{count, plural, =0 {Solo extras} one {# año} other {# años}}",
-    "extraOnlyHint": "Para números añadidos antes de la renovación. La fecha de fin del cliente no cambia.",
-    "extraPaymentSaved": "Pago de {name} guardado.",
     "chargeUntilRenewal": "Pídele {amount}. Cubre {months, plural, one {# mes} other {# meses}}, hasta su renovación el {date}.",
     "yearlyPrice": "Plan al año",
     "addonPaymentSaved": "Pago de {name} guardado.",
@@ -3790,6 +3790,8 @@
     "aiOption_free": "Desbloqueadas, gratis",
     "aiOption_free_hint": "Las das tú, sin pago.",
     "addonOnlyHint": "Para números o IA añadidos antes de la renovación. La fecha de fin del cliente no cambia.",
+    "extraOnlyHint": "Para números añadidos antes de la renovación. La fecha de fin del cliente no cambia.",
+    "extraPaymentSaved": "Pago de {name} guardado.",
     "aiPacks": "Precios de IA",
     "aiPacksDescription": "Lo que reciben y pueden comprar los clientes. Los cambios se aplican a todos.",
     "packsSaved": "Precios de IA guardados",
@@ -3914,6 +3916,178 @@
     "packLowBody": "Has usado más del 80 % de los créditos de este mes. Cuando se acaben, tus reglas de IA dejarán de revisar chats.",
     "packOutTitle": "Se acabaron los créditos del paquete de IA",
     "packOutBody": "Tus reglas de IA dejaron de revisar chats hasta el día 1."
+  },
+  "AiRules": {
+    "title": "Reglas y alertas",
+    "description": "Decide qué debe pasar cuando un cliente está molesto, quiere comprar o espera demasiado.",
+    "loadFailed": "No se pudieron cargar las reglas.",
+    "retry": "Reintentar",
+    "locked": "Las reglas y alertas están bloqueadas en este espacio.",
+    "needsUpdate": "La base de datos necesita una actualización antes de usar reglas y alertas (migración 071).",
+    "saved": "Guardado",
+    "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "manager": "Responsable",
+    "managerHint": "Recibe los chats escalados y se entera cuando nadie responde.",
+    "managerOwner": "Propietario del espacio",
+    "tabRules": "Reglas",
+    "tabAlerts": "Alertas sin respuesta",
+    "tabEvents": "Detectado",
+    "tabEventsCount": "Detectado ({count})",
+    "noteAi": "La IA aún no está configurada, así que las reglas no se ejecutarán. Puedes prepararlas igualmente. <link>Configurar la IA</link>",
+    "noteAiShared": "La IA aún no está disponible, así que las reglas no se ejecutan. Puedes prepararlas igualmente.",
+    "trialLeft": "{count, plural, =1 {Queda 1 revisión gratis} other {Quedan # revisiones gratis}} para probar las reglas. Después necesitas un paquete de IA.",
+    "noteEmail": "El correo aún no está configurado en este CRM. Mientras tanto, las alertas aparecen en Notificaciones.",
+    "noteTimer": "El temporizador que busca clientes en espera no está funcionando, así que no se envían alertas. Contacta con quien administra este CRM.",
+    "when": "Cuando",
+    "do": "Hacer",
+    "empty": "Aún no hay reglas. Escribe la tuya o empieza con una ya hecha.",
+    "newRule": "Nueva regla",
+    "adminsOnly": "Solo los administradores pueden cambiar las reglas.",
+    "statusOf": "Qué hace {name}",
+    "more": "Más opciones de {name}",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar {name}?",
+    "deleteDesc": "La regla se detiene enseguida. Lo que ya detectó se queda en la lista.",
+    "dailyLimit": "Leer como máximo esta cantidad de chats al día:",
+    "readToday": "{count} leídos hoy",
+    "status": {
+      "paused": "En pausa",
+      "suggest": "Solo sugerir",
+      "auto": "Hacerlo automáticamente"
+    },
+    "action": {
+      "manager": "el responsable",
+      "owner": "el propietario",
+      "gone": "(eliminado)",
+      "assignTo": "asignar a {name}",
+      "notifyTo": "avisar a {name}",
+      "tagAs": "etiquetar como {name}",
+      "pauseAi": "detener las respuestas de IA en el chat"
+    },
+    "starters": {
+      "angry": {
+        "name": "Cliente molesto",
+        "when": "El cliente está enfadado o se queja, pide un reembolso o ha tenido que pedir lo mismo varias veces."
+      },
+      "person": {
+        "name": "Pide hablar con una persona",
+        "when": "El cliente pide hablar con una persona, un responsable o alguien del equipo."
+      },
+      "buy": {
+        "name": "Listo para comprar",
+        "when": "El cliente quiere comprar ahora: pregunta cómo pagar o pedir, o confirma que lo quiere."
+      }
+    },
+    "dialog": {
+      "newTitle": "Nueva regla",
+      "editTitle": "Editar regla",
+      "description": "La IA compara los mensajes nuevos con esta regla.",
+      "words": "Dilo con tus palabras",
+      "wordsPlaceholder": "Si alguien se queja de una entrega tardía, pasa el chat al responsable y etiquétalo como Urgente",
+      "write": "Convertir en regla",
+      "notPossible": "Una regla no puede hacer esta parte:",
+      "name": "Nombre",
+      "when": "Cuando",
+      "whenPlaceholder": "El cliente se queja de que su entrega se retrasa",
+      "do": "Hacer",
+      "kind": {
+        "assign": "Asignar el chat a",
+        "notify": "Enviar una alerta a",
+        "tag": "Etiquetar al cliente como",
+        "pause_ai": "Detener las respuestas de IA"
+      },
+      "theManager": "Responsable",
+      "theOwner": "Propietario del espacio",
+      "actionLabel": "Acción {number}",
+      "targetLabel": "Acción {number}: quién o qué etiqueta",
+      "removeAction": "Quitar la acción {number}",
+      "addAction": "Añadir acción",
+      "try": "Pruébala en un chat antiguo",
+      "tryPlaceholder": "Elige un chat",
+      "tryButton": "Probar",
+      "tryYes": "Sí, esta regla se aplicaría",
+      "tryNo": "No, esta regla no se aplicaría",
+      "someone": "Cliente desconocido",
+      "failed": "No funcionó. Inténtalo de nuevo.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "add": "Añadir regla",
+      "startsAsSuggest": "Las reglas nuevas solo sugieren. Cuando confíes en una, ponla en automático en la lista."
+    },
+    "alerts": {
+      "on": "Avisar cuando un cliente lleva tiempo esperando",
+      "onHint": "Envía un correo y una notificación en el CRM. No usa IA.",
+      "firstBefore": "Enviar la primera alerta después de",
+      "firstAfter": "minutos sin respuesta",
+      "secondBefore": "Si nadie responde, avisar al responsable después de",
+      "secondAfter": "minutos más",
+      "secondLabel": "Minutos hasta avisar al responsable",
+      "who": "La primera alerta va a la persona asignada al chat, o al responsable si no es de nadie. Si el responsable fue el primero en saberlo, la segunda va al propietario. Cuentan las respuestas de tu equipo y de la IA, no los menús de bots. Cerrar un chat termina la espera.",
+      "hours": "Contar solo el horario laboral",
+      "hoursHint": "Un mensaje nocturno empieza a contar cuando abres.",
+      "days": "Días laborables",
+      "pickDay": "Elige al menos un día.",
+      "work_start": "Abre",
+      "work_end": "Cierra",
+      "timezone": "Zona horaria",
+      "save": "Guardar"
+    },
+    "events": {
+      "empty": "Nada todavía. Cuando un chat coincida con una regla, aparecerá aquí.",
+      "someone": "Cliente desconocido",
+      "doIt": "Hacerlo",
+      "dismiss": "Descartar",
+      "partly": "Una parte no se pudo hacer. Revisa el chat.",
+      "failedToSave": "No funcionó. Inténtalo de nuevo.",
+      "status": {
+        "suggested": "Sugerido",
+        "done": "Hecho",
+        "failed": "Falló en parte",
+        "dismissed": "Descartado"
+      }
+    },
+    "event": {
+      "title": "{rule}: {name}",
+      "suggestionTitle": "Sugerencia, {rule}: {name}",
+      "someone": "Cliente desconocido"
+    },
+    "noReplyAlert": {
+      "title": "{name} espera una respuesta",
+      "someone": "Un cliente",
+      "body": "Nadie ha respondido en {waited}.",
+      "bodyManager": "Sigue sin respuesta tras {waited}. La primera alerta no sirvió.",
+      "minutes": "{count, plural, =1 {1 minuto} other {# minutos}}",
+      "hours": "{count, plural, =1 {1 hora} other {# horas}}"
+    },
+    "trialEnded": {
+      "title": "Has usado tus revisiones de IA gratis",
+      "body": "Las reglas y las alertas sin respuesta se han detenido. Tus reglas están guardadas. Elige un paquete de IA para volver a activarlas."
+    },
+    "email": {
+      "several": "{count} chats necesitan atención",
+      "openChat": "Abrir el chat",
+      "why": "Recibes esto por los ajustes de Reglas y alertas del CRM.",
+      "seePacks": "Ver los paquetes"
+    },
+    "errors": {
+      "unnamed": "Miembro sin nombre",
+      "invalidRule": "Una regla necesita un nombre, una condición y al menos una acción.",
+      "tooManyRules": "Puedes tener hasta 20 reglas. Elimina una primero.",
+      "ruleNotFound": "Esa regla ya no existe.",
+      "invalidSettings": "Revisa las horas y los días y guarda de nuevo.",
+      "describeRule": "Describe la regla en un máximo de 1000 caracteres.",
+      "chatNotFound": "No se encontró ese chat.",
+      "chatEmpty": "Ese chat no tiene mensajes de texto del cliente.",
+      "noAi": "Configura primero la IA, en Agentes de IA.",
+      "setupLimit": "Ya usaste la ayuda de IA de hoy para escribir y probar reglas. Se renueva mañana.",
+      "invalidDecision": "Elige si hacerlo o descartarlo.",
+      "suggestionNotFound": "Esa sugerencia ya no existe.",
+      "alreadyDecided": "Alguien ya decidió sobre esta.",
+      "unclearAnswer": "La respuesta de la IA no fue clara. Inténtalo de nuevo."
+    }
   },
   "BroadcastLists": {
     "title": "Listas de difusión",

@@ -108,6 +108,7 @@ const NAV: NavEntry[] = [
       { href: "/flows", labelKey: "botStudio" },
       { href: "/automations", labelKey: "automations" },
       { href: "/agents", labelKey: "aiAgents" },
+      { href: "/rules", labelKey: "rules" },
     ],
   },
   { href: "/pipelines", labelKey: "deals", icon: CircleDollarSign },

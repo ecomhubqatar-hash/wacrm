@@ -7,6 +7,7 @@
 // menus) are not run for these channels.
 // ============================================================
 
+import { after } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { decrypt } from '@/lib/whatsapp/encryption'
@@ -16,6 +17,7 @@ import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { watchInbound } from '@/lib/ai-rules/watch'
 import { isWorkspaceOpen } from '@/lib/platform/plan'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 
@@ -328,6 +330,16 @@ export async function processSocialInbound(
         inboundMessageId: m.mid,
       })
     }
+
+    // Same as the WhatsApp webhook: waits a few seconds, so it runs apart.
+    after(() =>
+      watchInbound({
+        accountId: channel.account_id,
+        conversationId: conversation.id,
+        contactId: contact.id,
+        messageId: m.mid,
+      }),
+    )
 
     await dispatchWebhookEvent(db, channel.account_id, 'message.received', {
       conversation_id: conversation.id,
