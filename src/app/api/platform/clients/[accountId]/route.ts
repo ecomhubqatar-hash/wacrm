@@ -129,7 +129,7 @@ export async function PATCH(
         { onConflict: 'account_id' },
       )
       .select(
-        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
+        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, trial_ends_at, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
       )
       .single()
     if (error) {

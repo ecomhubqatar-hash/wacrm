@@ -3541,8 +3541,8 @@
       "saveFailed": "No se pudo guardar el cambio",
       "invalidNumber": "Introduce un número entero de 0 a 1000.",
       "clientNotFound": "Este cliente ya no existe.",
-      "invalidSettings": "Revisa los precios, la moneda de 3 letras y el número de WhatsApp.",
-      "invalidPayment": "Introduce un importe y entre 0 y 3 años.",
+      "invalidSettings": "Revisa los precios, los días de prueba (0 a 90), la moneda de 3 letras y el número de WhatsApp.",
+      "invalidPayment": "Indica un importe y entre 0 y 36 meses.",
       "invalidPlan": "Elige un estado y una fecha válidos.",
       "ownWorkspace": "No puedes bloquear tu propio espacio.",
       "choosePack": "Elige un paquete de Supervisión IA.",
@@ -3554,7 +3554,9 @@
       "keyCheckFailed": "No se pudo comprobar la clave. Inténtalo de nuevo."
     },
     "billing": {
-      "loadFailed": "No se pudo cargar tu plan"
+      "loadFailed": "No se pudo cargar tu plan",
+      "termsChanged": "Los términos han cambiado. Recarga la página para leer la nueva versión.",
+      "termsFailed": "No se pudo guardar que aceptaste los términos."
     }
   },
   "AuthShell": {
@@ -3567,7 +3569,8 @@
     "officialApi": "API oficial de WhatsApp Business",
     "privacy": "Política de privacidad",
     "showPassword": "Mostrar contraseña",
-    "hidePassword": "Ocultar contraseña"
+    "hidePassword": "Ocultar contraseña",
+    "terms": "Términos"
   },
   "SocialChannels": {
     "title": "Facebook e Instagram",
@@ -3766,7 +3769,7 @@
     "accessTitle": "Acceso de {name}",
     "accessDescription": "Úsalo para dar acceso gratis, una prueba o cerrar un cliente.",
     "access_until": "Abierto hasta una fecha",
-    "access_until_hint": "Ideal para una prueba. Después, el cliente tiene 7 días más para pagar antes del bloqueo.",
+    "access_until_hint": "Incluye la IA. Después de ese día, el cliente tiene 7 días más para pagar antes del bloqueo.",
     "access_open": "Abierto sin fecha de fin",
     "access_open_hint": "Gratis hasta que lo cambies.",
     "access_locked": "Bloqueado",
@@ -3779,9 +3782,7 @@
     "contactWhatsapp": "Tu WhatsApp para clientes",
     "paymentInstructions": "Cómo pagar",
     "instructionsPlaceholder": "Por ejemplo, tu banco y tu IBAN",
-    "perYear": "Al año",
     "paidFor": "Pago por",
-    "years": "{count, plural, =0 {Solo extras} one {# año} other {# años}}",
     "chargeUntilRenewal": "Pídele {amount}. Cubre {months, plural, one {# mes} other {# meses}}, hasta su renovación el {date}.",
     "yearlyPrice": "Plan al año",
     "addonPaymentSaved": "Pago de {name} guardado.",
@@ -3852,7 +3853,24 @@
     "aiKeySaved": "Clave de Claude conectada",
     "aiKeyDisconnect": "Desconectar",
     "aiKeyDisconnectWarning": "La IA se detiene para ti y todos tus clientes. Haz clic otra vez para confirmar.",
-    "aiKeyDisconnected": "Clave de Claude desconectada"
+    "aiKeyDisconnected": "Clave de Claude desconectada",
+    "state_trial": "Prueba gratis",
+    "state_trial_ended": "Prueba terminada",
+    "totalTrial": "En prueba gratis",
+    "monthlyPrice": "Plan al mes, con pago mensual",
+    "trialDays": "Días de prueba gratis",
+    "trialDaysHint": "Los clientes nuevos pueden explorar durante estos días, sin IA, y luego el CRM se bloquea. Con 0, esperan a que los abras.",
+    "wants_monthly": "Quiere pagar cada mes",
+    "wants_yearly": "Quiere pagar cada año",
+    "months": "{count, plural, =0 {Solo extras} =1 {1 mes} =12 {1 año} =24 {2 años} =36 {3 años} other {# meses}}",
+    "billHintMonthly": "Su precio mensual es {amount}, con los extras de pago.",
+    "price": "Precio",
+    "priceMonth": "{price} al mes",
+    "priceYear": "{price} al año",
+    "noAiInTrial": "Después del primer pago",
+    "termsAccepted": "Términos aceptados el {date}",
+    "termsDetail": "Aceptados por {name}, versión {version}",
+    "termsNotAccepted": "Términos aún no aceptados"
   },
   "Billing": {
     "title": "Plan y facturación",
@@ -3867,17 +3885,17 @@
     "askHowToPay": "Contáctanos para acordar el pago.",
     "messageUs": "Escríbenos por WhatsApp",
     "whatsappMessage": "Hola, quiero pagar mi plan del CRM. Espacio: {name}",
-    "moreNumbers": "Más números de WhatsApp",
-    "moreNumbersDesc": "Pide números extra y te responderemos.",
-    "moreNumbersPrice": "Cada número extra cuesta {price} al año. Si añades uno antes de la fecha de renovación, pagas solo los meses que quedan.",
+    "moreNumbers": "Cuenta extra de WhatsApp Business",
+    "moreNumbersDesc": "Sigue usando la app del teléfono o añade otra API de WhatsApp. Pídela y te responderemos.",
+    "moreNumbersPrice": "Cada cuenta extra cuesta {price} al año. Si añades una antes de la fecha de renovación, pagas solo los meses que quedan.",
     "howMany": "¿Cuántos más?",
     "request": "Solicitar",
-    "requested": "{count, plural, one {Pediste # número más.} other {Pediste # números más.}} Te contactaremos.",
+    "requested": "{count, plural, one {Pediste # cuenta extra.} other {Pediste # cuentas extra.}} Te contactaremos.",
     "cancelRequest": "Cancelar solicitud",
     "requestSent": "Solicitud enviada",
     "requestCancelled": "Solicitud cancelada",
     "requestFailed": "No se pudo enviar la solicitud",
-    "adminsOnly": "Pide a un administrador de tu espacio que solicite más números.",
+    "adminsOnly": "Pide a un administrador de tu espacio que solicite cuentas extra.",
     "dueSoonTitle": "Tu plan termina el {date}",
     "lateTitle": "Tu pago vencía el {date}",
     "lockWarning": "Sin un pago, el CRM se cierra después del {date}. Tus datos se conservan.",
@@ -3933,7 +3951,25 @@
     "packLowBody": "Has usado más del 80 % de los créditos de este mes. Cuando se acaben, tus reglas de IA dejarán de revisar chats.",
     "packOutTitle": "Se acabaron los créditos de Supervisión IA",
     "packOutBody": "Tus reglas de IA dejaron de revisar chats hasta el día 1.",
-    "ownerNotCounted": "Este es el espacio del dueño del CRM, así que sus créditos no se cuentan. Los clientes ven aquí los suyos."
+    "ownerNotCounted": "Este es el espacio del dueño del CRM, así que sus créditos no se cuentan. Los clientes ven aquí los suyos.",
+    "trialTitle": "Prueba gratis: {days, plural, one {queda # día} other {quedan # días}}",
+    "trialBody": "Explora todo lo que quieras. La IA viene con un plan de pago. Cuando termine la prueba, elige un plan para continuar.",
+    "seePrices": "Ver precios",
+    "trial_endedTitle": "Tu prueba gratis terminó",
+    "trial_endedBody": "Elige el pago mensual o anual para continuar. Todo lo que configuraste está guardado.",
+    "choosePeriod": "Pago mensual o anual",
+    "period_monthly": "Pagar cada mes",
+    "period_yearly": "Pagar cada año",
+    "pricePerYear": "{price} al año",
+    "sameAsMonthly": "Equivale a {price} al mes.",
+    "youSave": "Ahorras un {percent}%.",
+    "planIncludes": "El plan incluye {numbers, plural, one {# API de WhatsApp} other {# API de WhatsApp}} y {credits, number} créditos del agente de IA al mes.",
+    "whatsappMessage_monthly": "Hola, quiero pagar mi plan del CRM cada mes. Espacio de trabajo: {name}",
+    "whatsappMessage_yearly": "Hola, quiero pagar mi plan del CRM cada año. Espacio de trabajo: {name}",
+    "aiInTrialTitle": "La IA viene con un plan de pago",
+    "aiInTrialBody": "El agente de IA y la Supervisión IA no forman parte de la prueba gratis. Elige un plan para usarlos.",
+    "perMonth": "Pago mensual",
+    "moreNumbersPriceMonthly": "Cada cuenta extra cuesta {price} al mes."
   },
   "AiRules": {
     "title": "Supervisión IA",
@@ -4403,6 +4439,19 @@
       "locked": "Necesita un paquete de Supervisión IA.",
       "not_ready": "Hay reglas activas, pero la IA aún no está conectada."
     }
+  },
+  "ClientTerms": {
+    "title": "Antes de empezar",
+    "updatedTitle": "Nuestros términos han cambiado",
+    "intro": "Lee y acepta los términos y condiciones. Incluyen las reglas de Meta para WhatsApp:",
+    "ruleOptIn": "Escribe solo a personas que aceptaron recibir tus mensajes, y deja de hacerlo cuando lo pidan.",
+    "ruleBanned": "Nada de spam ni de productos que Meta prohíbe.",
+    "ruleMeta": "Usas tu propia cuenta de Meta. Meta puede restringirla o cerrarla si se incumplen las reglas, y nosotros también tu CRM.",
+    "agree": "He leído y acepto los <link>términos y condiciones</link>, incluidas las reglas de WhatsApp de Meta, en nombre de mi empresa.",
+    "askAdmin": "Primero, un administrador de tu espacio debe aceptar los términos y condiciones.",
+    "continue": "Continuar",
+    "signOut": "Cerrar sesión",
+    "failed": "No se pudo guardar. Inténtalo de nuevo."
   },
   "AlertEmail": {
     "unknownTitle": "Este enlace no funciona",

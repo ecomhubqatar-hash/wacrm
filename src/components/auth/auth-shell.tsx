@@ -36,6 +36,12 @@ export async function AuthShell({ children }: { children: ReactNode }) {
           >
             {t('privacy')}
           </Link>
+          <Link
+            href="/terms"
+            className="hover:text-foreground underline underline-offset-4"
+          >
+            {t('terms')}
+          </Link>
         </footer>
       </div>
     </div>

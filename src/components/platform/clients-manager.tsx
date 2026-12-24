@@ -45,7 +45,7 @@ import { MAX_EXTRA_NUMBERS } from "@/lib/platform/number-limit";
 import {
   formatDay,
   formatMoney,
-  yearlyAmount,
+  periodAmount,
   planState,
   type PlanState,
   type AiPack,
@@ -54,6 +54,8 @@ import {
 import { cn } from "@/lib/utils";
 
 const STATE_STYLE: Record<PlanState, string> = {
+  trial: "bg-violet-500",
+  trial_ended: "bg-sky-500",
   pending: "bg-sky-500",
   active: "bg-emerald-500",
   late: "bg-amber-500",
@@ -135,7 +137,8 @@ export function ClientsManager() {
     clients.filter((c) => planState(c) === state).length;
   const totals = [
     { label: t("totalClients"), value: clients.length },
-    { label: t("totalPending"), value: count("pending") },
+    { label: t("totalTrial"), value: count("trial") },
+    { label: t("totalPending"), value: count("pending") + count("trial_ended") },
     { label: t("totalLate"), value: count("late") },
     {
       label: t("totalNumbers"),
@@ -183,7 +186,7 @@ export function ClientsManager() {
         <p className="text-sm text-muted-foreground">{t("noPrices")}</p>
       )}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-5">
         {totals.map((item) => (
           <div key={item.label} className="bg-card px-4 py-3">
             <dt className="text-xs text-muted-foreground">{item.label}</dt>
@@ -216,7 +219,7 @@ export function ClientsManager() {
               <TableHead>{t("status")}</TableHead>
               <TableHead>{t("numbers")}</TableHead>
               <TableHead>{t("ai")}</TableHead>
-              <TableHead className="text-right">{t("perYear")}</TableHead>
+              <TableHead className="text-right">{t("price")}</TableHead>
               <TableHead className="text-right">{t("team")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
               <TableHead />
@@ -225,7 +228,10 @@ export function ClientsManager() {
           <TableBody>
             {visible.map((c) => {
               const state = planState(c);
-              const amount = yearlyAmount(settings, packs, c);
+              const period = c.requested_period ?? c.billing_period;
+              const amount = periodAmount(period, settings, packs, c);
+              const neverPaid = c.status === "trial" || c.status === "pending";
+              const endsAt = c.status === "trial" ? c.trial_ends_at : c.paid_until;
               const pack = packs.find((p) => p.id === c.ai_pack_id);
               const hasPack = c.ai_addon === "paid" || c.ai_addon === "free";
               const asked = packs.find((p) => p.id === c.ai_requested_pack_id);
@@ -251,10 +257,34 @@ export function ClientsManager() {
                     </p>
                     {state !== "pending" && (
                       <p className="text-xs text-muted-foreground">
-                        {c.paid_until
-                          ? t("until", { date: formatDay(c.paid_until, locale) })
+                        {endsAt
+                          ? t("until", { date: formatDay(endsAt, locale) })
                           : state === "active" && t("noEndDate")}
                       </p>
+                    )}
+                    {c.terms_accepted_at ? (
+                      <p
+                        className="text-xs text-muted-foreground"
+                        title={t("termsDetail", {
+                          name: c.terms_accepted_by ?? "",
+                          version: c.terms_version ?? "",
+                        })}
+                      >
+                        {t("termsAccepted", { date: formatDay(c.terms_accepted_at, locale) })}
+                      </p>
+                    ) : (
+                      c.terms_required && (
+                        <p className="text-xs text-muted-foreground">{t("termsNotAccepted")}</p>
+                      )
+                    )}
+                    {c.requested_period && (neverPaid || state === "locked") && (
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "payment", client: c })}
+                        className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        {t(`wants_${c.requested_period}`)}
+                      </button>
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
@@ -277,6 +307,8 @@ export function ClientsManager() {
                   <TableCell className="whitespace-nowrap">
                     {c.is_own ? (
                       <p className="text-xs text-muted-foreground">{t("ownAi")}</p>
+                    ) : c.status === "trial" ? (
+                      <p className="text-xs text-muted-foreground">{t("noAiInTrial")}</p>
                     ) : (
                       <>
                         <p className="text-xs tabular-nums text-foreground">
@@ -325,7 +357,9 @@ export function ClientsManager() {
                     {/* Open with no end date means they aren't billed. */}
                     {c.is_own || amount === null || (state === "active" && !c.paid_until)
                       ? "\u2013"
-                      : formatMoney(amount, settings.currency, locale)}
+                      : t(period === "monthly" ? "priceMonth" : "priceYear", {
+                          price: formatMoney(amount, settings.currency, locale),
+                        })}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{c.members}</TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">

@@ -4,9 +4,14 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import { creditMonth, type AiAddon,
+import {
+  creditMonth,
+  type AiAddon,
   type AiAgent,
-  type CreditBalance, type PlanAccess } from '@/lib/platform/plan'
+  type BillingPeriod,
+  type CreditBalance,
+  type PlanAccess,
+} from '@/lib/platform/plan'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
@@ -14,6 +19,9 @@ const t = getT('Api')
 export interface PlatformClient extends NumberPlan, PlanAccess {
   /** True for the workspace of the person asking: it can't be locked. */
   is_own: boolean
+  billing_period: BillingPeriod
+  /** How they asked to pay, until they pay. */
+  requested_period: BillingPeriod | null
   requested_extra_numbers: number
   ai_agent: AiAgent
   /** Extra AI agent credits left. */
@@ -39,10 +47,17 @@ export interface PlatformClient extends NumberPlan, PlanAccess {
   members: number
   numbers_used: number
   number_limit: number
+  terms_required: boolean
+  /** The version they accepted last, when, and who did. */
+  terms_version: string | null
+  terms_accepted_at: string | null
+  terms_accepted_by: string | null
 }
 
 type PlanRow = NumberPlan &
   PlanAccess & {
+    billing_period: BillingPeriod
+    requested_period: BillingPeriod | null
     requested_extra_numbers: number
     ai_agent: AiAgent
     agent_extra_credits: number
@@ -53,12 +68,19 @@ type PlanRow = NumberPlan &
     ai_topup_requested: boolean
     ai_pack_id: string | null
     ai_extra_credits: number
+    terms_required: boolean
+    terms_version: string | null
+    terms_accepted_at: string | null
+    terms_accepted_by: string | null
   }
 
 const NO_PLAN: PlanRow = {
   ...DEFAULT_PLAN,
   status: 'active',
   paid_until: null,
+  trial_ends_at: null,
+  billing_period: 'yearly',
+  requested_period: null,
   requested_extra_numbers: 0,
   ai_agent: 'included',
   agent_extra_credits: 0,
@@ -69,6 +91,10 @@ const NO_PLAN: PlanRow = {
   ai_topup_requested: false,
   ai_pack_id: null,
   ai_extra_credits: 0,
+  terms_required: false,
+  terms_version: null,
+  terms_accepted_at: null,
+  terms_accepted_by: null,
 }
 
 const PAGE = 1000
@@ -110,7 +136,7 @@ export async function GET() {
         readAll<{ account_id: string }>('whatsapp_config', 'account_id', 'id'),
         readAll<PlanRow & { account_id: string }>(
           'account_plans',
-          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
+          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, trial_ends_at, billing_period, requested_period, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits, terms_required, terms_version, terms_accepted_at, terms_accepted_by',
           'account_id',
         ),
         readAll<{ account_id: string; balance: CreditBalance; used: number }>(
@@ -149,6 +175,9 @@ export async function GET() {
             free_extra_numbers: plan.free_extra_numbers,
             status: plan.status,
             paid_until: plan.paid_until,
+            trial_ends_at: plan.trial_ends_at,
+            billing_period: plan.billing_period,
+            requested_period: plan.requested_period,
             requested_extra_numbers: plan.requested_extra_numbers,
             ai_agent: plan.ai_agent,
             agent_extra_credits: plan.agent_extra_credits,
@@ -160,6 +189,10 @@ export async function GET() {
             ai_topup_requested: plan.ai_topup_requested,
             ai_pack_id: plan.ai_pack_id,
             ai_extra_credits: plan.ai_extra_credits,
+            terms_required: plan.terms_required,
+            terms_version: plan.terms_version,
+            terms_accepted_at: plan.terms_accepted_at,
+            terms_accepted_by: plan.terms_accepted_by,
             pack_used: creditsUsed.get(`${a.id} pack`) ?? 0,
           }
         })

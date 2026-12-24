@@ -32,7 +32,7 @@ import {
   addonUntilRenewal,
   formatDay,
   formatMoney,
-  yearlyAmount,
+  periodAmount,
   type AiAddon,
   type AiPack,
   type PlanAccess,
@@ -112,8 +112,8 @@ function FormDialog({
   );
 }
 
-/** Years paid for; 0 is add-ons bought before the renewal date. */
-const YEARS = ["1", "2", "3", "0"] as const;
+/** Months paid for; 0 is add-ons bought before the renewal date. */
+const MONTHS = ["1", "12", "24", "36", "0"] as const;
 const METHODS = ["bank_transfer", "cash", "other"] as const;
 
 export function PaymentDialog({
@@ -127,21 +127,24 @@ export function PaymentDialog({
   settings: PlatformSettings;
   packs: AiPack[];
   onClose: () => void;
-  onSaved: (changes: Partial<PlanAccess>) => void;
+  onSaved: (changes: Partial<PlatformClient>) => void;
 }) {
   const t = useTranslations("Clients");
   const locale = useLocale();
   const { saving, save } = useSave(onSaved);
-  const yearly = yearlyAmount(settings, packs, client);
-  const [years, setYears] = useState<(typeof YEARS)[number]>("1");
+  const [months, setMonths] = useState<(typeof MONTHS)[number]>(
+    (client.requested_period ?? client.billing_period) === "monthly" ? "1" : "12",
+  );
+  const monthly = months === "1";
+  const price = periodAmount(monthly ? "monthly" : "yearly", settings, packs, client);
   // Follows the price until the owner types their own amount.
   const [typedAmount, setTypedAmount] = useState<string | null>(null);
   const [method, setMethod] = useState<(typeof METHODS)[number]>("bank_transfer");
   const amount =
     typedAmount ??
-    (yearly === null || years === "0"
+    (price === null || months === "0"
       ? ""
-      : String(Math.round(yearly * Number(years) * 100) / 100));
+      : String(Math.round(price * (monthly ? 1 : Number(months) / 12) * 100) / 100));
 
   return (
     <FormDialog
@@ -154,26 +157,26 @@ export function PaymentDialog({
         save(
           "POST",
           `/api/platform/clients/${client.id}/payments`,
-          { years: Number(years), amount: Number(amount), method },
-          t(years === "0" ? "addonPaymentSaved" : "paymentSaved", { name: client.name }),
+          { months: Number(months), amount: Number(amount), method },
+          t(months === "0" ? "addonPaymentSaved" : "paymentSaved", { name: client.name }),
         )
       }
     >
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="payment-years">{t("paidFor")}</Label>
+          <Label htmlFor="payment-months">{t("paidFor")}</Label>
           <Select
-            items={YEARS.map((y) => ({ value: y, label: t("years", { count: Number(y) }) }))}
-            value={years}
-            onValueChange={(v) => setYears(v as (typeof YEARS)[number])}
+            items={MONTHS.map((m) => ({ value: m, label: t("months", { count: Number(m) }) }))}
+            value={months}
+            onValueChange={(v) => setMonths(v as (typeof MONTHS)[number])}
           >
-            <SelectTrigger id="payment-years" className="w-full">
+            <SelectTrigger id="payment-months" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {YEARS.map((y) => (
-                <SelectItem key={y} value={y}>
-                  {t("years", { count: Number(y) })}
+              {MONTHS.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {t("months", { count: Number(m) })}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -213,12 +216,15 @@ export function PaymentDialog({
           </SelectContent>
         </Select>
       </div>
-      {years === "0" ? (
+      {client.requested_period && (
+        <p className="text-sm text-foreground">{t(`wants_${client.requested_period}`)}</p>
+      )}
+      {months === "0" ? (
         <p className="text-sm text-muted-foreground">{t("addonOnlyHint")}</p>
-      ) : yearly !== null && (
+      ) : price !== null && (
         <p className="text-sm text-muted-foreground">
-          {t("billHint", {
-            amount: formatMoney(yearly, settings.currency, locale),
+          {t(monthly ? "billHintMonthly" : "billHint", {
+            amount: formatMoney(price, settings.currency, locale),
           })}
         </p>
       )}
@@ -919,6 +925,8 @@ export function PricesDialog({
   const [form, setForm] = useState({
     currency: settings.currency,
     yearly: settings.yearly_price?.toString() ?? "",
+    monthly: settings.monthly_price?.toString() ?? "",
+    trialDays: String(settings.trial_days),
     extra: settings.extra_number_price?.toString() ?? "",
     phone: settings.contact_whatsapp ? `+${settings.contact_whatsapp}` : "",
     instructions: settings.payment_instructions ?? "",
@@ -941,6 +949,8 @@ export function PricesDialog({
           {
             currency: form.currency,
             yearly_price: price(form.yearly),
+            monthly_price: price(form.monthly),
+            trial_days: Number(form.trialDays),
             extra_number_price: price(form.extra),
             contact_whatsapp: form.phone,
             payment_instructions: form.instructions,
@@ -949,7 +959,18 @@ export function PricesDialog({
         )
       }
     >
-      <div className="grid grid-cols-3 items-end gap-4">
+      <div className="grid grid-cols-2 items-end gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="price-monthly">{t("monthlyPrice")}</Label>
+          <Input
+            id="price-monthly"
+            type="number"
+            min={0}
+            step="0.01"
+            value={form.monthly}
+            onChange={set("monthly")}
+          />
+        </div>
         <div className="space-y-2">
           <Label htmlFor="price-yearly">{t("yearlyPrice")}</Label>
           <Input
@@ -984,6 +1005,21 @@ export function PricesDialog({
             className="uppercase"
           />
         </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="trial-days">{t("trialDays")}</Label>
+        <Input
+          id="trial-days"
+          type="number"
+          min={0}
+          max={90}
+          step={1}
+          required
+          value={form.trialDays}
+          onChange={set("trialDays")}
+          className="w-24"
+        />
+        <p className="text-xs text-muted-foreground">{t("trialDaysHint")}</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="price-phone">{t("contactWhatsapp")}</Label>
