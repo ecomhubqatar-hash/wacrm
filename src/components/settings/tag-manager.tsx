@@ -26,6 +26,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import type { Tag } from '@/types';
+import { recallView, useRememberView } from '@/lib/view-cache';
 
 const PRESET_COLORS = [
   { name: 'red', value: '#ef4444' },
@@ -48,8 +49,12 @@ export function TagManager() {
   const supabase = createClient();
   const { user, accountId, loading: authLoading } = useAuth();
 
-  const [loading, setLoading] = useState(true);
-  const [tags, setTags] = useState<Tag[]>([]);
+  const [loading, setLoading] = useState(() => !recallView('settings:tags'));
+  const [tags, setTags] = useState<Tag[]>(
+    () => recallView<Tag[]>('settings:tags') ?? [],
+  );
+  const [loaded, setLoaded] = useState(false);
+  useRememberView('settings:tags', loaded ? tags : undefined);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,8 +74,8 @@ export function TagManager() {
 
   async function fetchTags(acctId: string) {
     try {
-      setLoading(true);
       setTags(await fetchAccountTags(supabase, acctId));
+      setLoaded(true);
     } catch (err) {
       console.error('Failed to fetch tags:', err);
       toast.error(t('failedToLoadTags'));

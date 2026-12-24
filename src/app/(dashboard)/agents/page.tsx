@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Bot, Sparkles, Settings2, BarChart3 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -8,6 +8,7 @@ import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiConfig } from '@/components/settings/ai-config';
 import { useAuth } from '@/hooks/use-auth';
+import { recallView, rememberView } from '@/lib/view-cache';
 import { canEditSettings } from '@/lib/auth/roles';
 
 type Tab = 'playground' | 'setup' | 'usage';
@@ -16,8 +17,19 @@ export default function AgentsPage() {
   const t = useTranslations('Agents');
   const { accountRole } = useAuth();
   const canViewUsage = accountRole ? canEditSettings(accountRole) : false;
-  const [tab, setTab] = useState<Tab>('playground');
-  const [decided, setDecided] = useState(false);
+  const [tab, setTab] = useState<Tab>(() =>
+    recallView<boolean>('agents:configured') === false ? 'setup' : 'playground',
+  );
+  const [decided, setDecided] = useState(
+    () => recallView('agents:configured') !== undefined,
+  );
+
+  // Once the user picks a tab, the check below must not move them off it.
+  const pickedRef = useRef(false);
+  const pick = (next: Tab) => {
+    pickedRef.current = true;
+    setTab(next);
+  };
 
   // Land first-time users on Setup, returning users on the Playground.
   useEffect(() => {
@@ -26,9 +38,11 @@ export default function AgentsPage() {
       try {
         const res = await fetch('/api/ai/config');
         const data = await res.json().catch(() => ({}));
-        if (!cancelled) setTab(data?.configured ? 'playground' : 'setup');
+        if (cancelled) return;
+        rememberView('agents:configured', Boolean(data?.configured));
+        if (!pickedRef.current) setTab(data?.configured ? 'playground' : 'setup');
       } catch {
-        if (!cancelled) setTab('setup');
+        if (!cancelled && !pickedRef.current) setTab('setup');
       } finally {
         if (!cancelled) setDecided(true);
       }
@@ -53,7 +67,7 @@ export default function AgentsPage() {
       {decided && (
         <Tabs
           value={tab}
-          onValueChange={(v) => setTab(v as Tab)}
+          onValueChange={(v) => pick(v as Tab)}
           className="mt-6"
         >
           <TabsList>
@@ -71,7 +85,7 @@ export default function AgentsPage() {
           </TabsList>
 
           <TabsContent value="playground" className="mt-4">
-            <AiPlayground onGoToSetup={() => setTab('setup')} />
+            <AiPlayground onGoToSetup={() => pick('setup')} />
           </TabsContent>
 
           <TabsContent value="setup" className="mt-4">

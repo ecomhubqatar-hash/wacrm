@@ -44,6 +44,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+import { recallView } from '@/lib/view-cache';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -101,9 +102,26 @@ export function ContactDetailView({
   const [deals, setDeals] = useState<Deal[]>([]);
   const [loadingDeals, setLoadingDeals] = useState(false);
 
-  const fetchContact = useCallback(async () => {
+  const fetchContact = useCallback(async ({ opening }: { opening: boolean }) => {
     if (!contactId) return;
-    setLoading(true);
+    // The list already holds this row, so open on it instead of a spinner.
+    // Not after a save: the list still has the old values then.
+    const listed = opening
+      ? recallView<{ contacts: (Contact & { tagIds?: string[] })[] }>(
+          'contacts',
+        )?.contacts.find((c) => c.id === contactId)
+      : undefined;
+    if (listed) {
+      setContact(listed);
+      setEditName(listed.name ?? '');
+      setEditPhone(listed.phone);
+      setEditEmail(listed.email ?? '');
+      setEditCompany(listed.company ?? '');
+    }
+    if (opening) {
+      setContactTagIds(listed?.tagIds ?? []);
+      setLoading(!listed);
+    }
 
     const { data } = await supabase
       .from('contacts')
@@ -113,10 +131,15 @@ export function ContactDetailView({
 
     if (data) {
       setContact(data);
-      setEditName(data.name ?? '');
-      setEditPhone(data.phone);
-      setEditEmail(data.email ?? '');
-      setEditCompany(data.company ?? '');
+      // Leave alone anything typed since the listed row was shown.
+      const refresh =
+        (before: string | null | undefined, now: string | null | undefined) =>
+        (typed: string) =>
+          !listed || typed === (before ?? '') ? (now ?? '') : typed;
+      setEditName(refresh(listed?.name, data.name));
+      setEditPhone(refresh(listed?.phone, data.phone));
+      setEditEmail(refresh(listed?.email, data.email));
+      setEditCompany(refresh(listed?.company, data.company));
     }
     setLoading(false);
   }, [contactId, supabase]);
@@ -186,7 +209,7 @@ export function ContactDetailView({
 
   useEffect(() => {
     if (open && contactId) {
-      fetchContact();
+      fetchContact({ opening: true });
       fetchTags();
       fetchNotes();
       fetchCustomFields();
@@ -233,7 +256,7 @@ export function ContactDetailView({
       toast.error(t('toastUpdateFailed'));
     } else {
       toast.success(t('toastUpdated'));
-      fetchContact();
+      fetchContact({ opening: false });
       onUpdated();
     }
     setSavingDetails(false);
