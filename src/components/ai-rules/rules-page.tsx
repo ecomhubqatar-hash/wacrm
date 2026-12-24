@@ -161,7 +161,7 @@ function RulesTabs({
                 ? t("noteAiShared")
                 : t.rich("noteAi", {
                     link: (chunks) => (
-                      <Link href="/agents" className="font-medium text-foreground underline underline-offset-2">
+                      <Link href="/clients" className="font-medium text-foreground underline underline-offset-2">
                         {chunks}
                       </Link>
                     ),

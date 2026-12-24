@@ -4,7 +4,7 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import { AI_ADDON, AI_AGENT, type AiAddon, type AiAgent, type PlanAccess } from '@/lib/platform/plan'
+import { AI_ADDON, type AiAddon, type AiAgent, type PlanAccess } from '@/lib/platform/plan'
 import { numberLimit, parseExtraNumbers, type NumberPlan } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
@@ -25,15 +25,16 @@ function isCreditCount(value: unknown): value is number {
 
 /**
  * PATCH { paid_extra_numbers?, free_extra_numbers?, status?, paid_until?,
- *         ai_agent?, add_agent_credits?,
+ *         add_agent_credits?,
  *         ai_addon?, ai_pack_id?, add_ai_credits? }
  *
  * Changes how many extra WhatsApp numbers a client may connect, whether
  * the client is open, and what AI they have. Lowering the numbers never
  * disconnects one, it only blocks adding more. `paid_until: null` means no
- * end date. `ai_pack_id: null` means they use their own AI key, so a paid
- * AI pack needs one. `add_agent_credits` and `add_ai_credits` add to the
- * extra credits left, for the AI agent and the AI pack.
+ * end date. Clients' AI always runs on the platform owner's key and uses
+ * credits, so an unlocked AI pack needs an `ai_pack_id`, also a free one.
+ * `add_agent_credits` and `add_ai_credits` add to the extra credits left,
+ * for the AI agent and the AI pack.
  */
 export async function PATCH(
   request: Request,
@@ -76,12 +77,9 @@ export async function PATCH(
       }
       changes.paid_until = body.paid_until as string | null
     }
-    if (body?.ai_agent !== undefined) {
-      const aiAgent = AI_AGENT.find((a) => a === body.ai_agent)
-      if (!aiAgent) {
-        return NextResponse.json({ error: t('platform.invalidPlan') }, { status: 400 })
-      }
-      changes.ai_agent = aiAgent
+    // Saving the AI agent's credits, also 0, answers the client's request.
+    if (body?.add_agent_credits !== undefined) {
+      changes.ai_agent = 'included'
       changes.agent_topup_requested = null
     }
     if (body?.ai_addon !== undefined) {
@@ -90,7 +88,7 @@ export async function PATCH(
         return NextResponse.json({ error: t('platform.invalidPlan') }, { status: 400 })
       }
       const packId = body.ai_pack_id ?? null
-      if ((packId !== null && typeof packId !== 'string') || (aiAddon === 'paid' && !packId)) {
+      if ((packId !== null && typeof packId !== 'string') || ((aiAddon === 'paid' || aiAddon === 'free') && !packId)) {
         return NextResponse.json({ error: t('platform.choosePack') }, { status: 400 })
       }
       changes.ai_addon = aiAddon

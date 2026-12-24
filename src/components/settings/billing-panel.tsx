@@ -247,7 +247,7 @@ function AiAgentCard({ info }: { info: BillingInfo }) {
             )}
           </>
         ) : (
-          <p className="text-sm text-foreground">{t('agentOwnKey')}</p>
+          <p className="text-sm text-foreground">{t('ownerNotCounted')}</p>
         )}
       </CardContent>
     </Card>
@@ -276,7 +276,7 @@ function AiPackCard({ info }: { info: BillingInfo }) {
   const onPack = info.ai_addon === 'paid' || info.ai_addon === 'free';
   const current = !onPack ? undefined : info.ai_packs.find((p) => p.id === info.ai_pack_id);
   const asked = info.ai_packs.find((p) => p.id === info.ai_requested_pack_id);
-  // Unlocked without a pack means their own AI key: nothing to buy.
+  // Only the platform owner's workspace is unlocked without a pack.
   const offers = !onPack || current ? info.ai_packs : [];
 
   return (
@@ -290,7 +290,7 @@ function AiPackCard({ info }: { info: BillingInfo }) {
       <CardContent className="space-y-4">
         {info.pack_credits && <AiCreditsLine balance="pack" credits={info.pack_credits} />}
         {onPack && !current && (
-          <p className="text-sm font-medium text-foreground">{t('aiUnlocked')}</p>
+          <p className="text-sm text-foreground">{t('ownerNotCounted')}</p>
         )}
         {offers.length > 0 && (
           <ul className="divide-y divide-border rounded-lg border border-border">

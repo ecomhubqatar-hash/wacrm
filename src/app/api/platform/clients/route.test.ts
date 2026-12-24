@@ -123,9 +123,11 @@ describe('platform clients', () => {
 
   it('unlocks AI with a pack, answers the request, and adds credits', async () => {
     expect((await patch({ ai_addon: 'yes' })).status).toBe(400)
+    // A client can't have AI without a pack, not even for free: it wouldn't be counted.
     expect((await patch({ ai_addon: 'paid' })).status).toBe(400)
+    expect((await patch({ ai_addon: 'free' })).status).toBe(400)
     expect((await patch({ add_ai_credits: -5 })).status).toBe(400)
-    expect((await patch({ ai_addon: 'free' }, 'own')).status).toBe(400)
+    expect((await patch({ ai_addon: 'free', ai_pack_id: 'p1' }, 'own')).status).toBe(400)
     expect(upserted).toEqual([])
     expect((await patch({ ai_addon: 'paid', ai_pack_id: 'p1' })).status).toBe(200)
     expect((await patch({ ai_addon: 'off' })).status).toBe(200)
@@ -142,9 +144,9 @@ describe('platform clients', () => {
     expect((await patch({ add_ai_credits: 1000 })).status).toBe(200)
     expect(rpcCalls).toHaveLength(1)
     upserted = []
-    expect((await patch({ ai_agent: 'none' })).status).toBe(400)
+    expect((await patch({ ai_agent: 'own_key' })).status).toBe(400)
     expect((await patch({ add_agent_credits: 1.5 })).status).toBe(400)
-    expect((await patch({ ai_agent: 'included', add_agent_credits: 700 })).status).toBe(200)
+    expect((await patch({ add_agent_credits: 700 })).status).toBe(200)
     expect(upserted).toEqual([
       { account_id: 'a1', ai_agent: 'included', agent_topup_requested: null, updated_by: 'boss' },
     ])

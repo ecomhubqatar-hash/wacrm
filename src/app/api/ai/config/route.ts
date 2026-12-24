@@ -5,13 +5,7 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
-import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
-import { validateAiCredentials } from '@/lib/ai/validate'
-import { embedTexts } from '@/lib/ai/embeddings'
-import { AiError, type AiProvider } from '@/lib/ai/types'
-import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
-import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
-import { MANAGED_MAX_PROMPT_CHARS } from '@/lib/ai/defaults'
+import { AI_PROVIDER_DEFAULT_MODEL, MANAGED_MAX_PROMPT_CHARS } from '@/lib/ai/defaults'
 import { getT } from '@/lib/i18n/translate'
 import { loadAiAccess } from '@/lib/platform/plan'
 
@@ -25,8 +19,8 @@ function bad(message: string) {
  * GET /api/ai/config
  *
  * Any member may read the config so the inbox/settings can reflect
- * whether AI is set up. The encrypted key is NEVER returned — only a
- * `has_key` flag; the settings form shows a masked placeholder.
+ * whether AI is set up. Says nothing about the provider or key: those
+ * are the platform owner's, see /api/platform/ai-key.
  */
 export async function GET() {
   try {
@@ -34,10 +28,8 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from('ai_configs')
-      // `api_key` is selected only to derive `has_key` — it is stripped
-      // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
+        'system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -51,12 +43,10 @@ export async function GET() {
     }
 
     if (!data) return NextResponse.json({ configured: false })
-    // The keys are selected only to derive the has_* flags; neither is
-    // returned to the client.
-    const { api_key, embeddings_api_key, ...safe } = data
+    // Selected only to derive the flag, never returned.
+    const { embeddings_api_key, ...safe } = data
     return NextResponse.json({
       configured: true,
-      has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
       ...safe,
     })
@@ -68,11 +58,8 @@ export async function GET() {
 /**
  * POST /api/ai/config  (admin+)
  *
- * Upsert the account's AI config. Validates the key with the provider
- * before persisting (mirrors the WhatsApp config verifying with Meta
- * first), then stores the key AES-256-GCM-encrypted. When `api_key` is
- * omitted the existing stored key is reused (the form sends it only
- * when the user re-enters it).
+ * Saves how the account's AI agent behaves. The provider and key aren't
+ * set here: they are the platform owner's, see /api/platform/ai-key.
  */
 export async function POST(request: Request) {
   try {
@@ -84,19 +71,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') return bad(t('common.invalidRequestBody'))
 
-    // While the AI agent runs on the platform owner's provider and key,
-    // only the behaviour is the client's to set.
     const { managed } = await loadAiAccess(supabase, accountId, 'agent')
-
-    const provider = (managed ? 'anthropic' : body.provider) as AiProvider
-    if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible') {
-      return bad(t('ai.providerInvalid'))
-    }
-    const model = managed ? 'pack' : typeof body.model === 'string' ? body.model.trim() : ''
-    if (!model) return bad(t('ai.modelRequired'))
-
-    const baseUrlProvided = 'base_url' in body
-    const requestedBaseUrl = typeof body.base_url === 'string' ? body.base_url.trim() : ''
 
     const systemPrompt =
       typeof body.system_prompt === 'string' && body.system_prompt.trim()
@@ -131,113 +106,13 @@ export async function POST(request: Request) {
       handoffAgentId = rawHandoff
     }
 
-    const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
-
-    // Embeddings key (optional, for semantic KB search): a non-empty
-    // string sets/replaces it; an explicit null clears it; absent leaves
-    // it unchanged. The form only sends it when the admin edits it.
-    const rawEmbeddingsKey =
-      typeof body.embeddings_api_key === 'string'
-        ? body.embeddings_api_key.trim()
-        : ''
-    const clearEmbeddingsKey = body.embeddings_api_key === null
-
-    // Reuse the stored key when the form didn't send a fresh one.
     const { data: existing } = await supabase
       .from('ai_configs')
-      .select('id, provider, model, base_url, api_key')
+      .select('id')
       .eq('account_id', accountId)
       .maybeSingle()
 
-    let apiKeyPlain = ''
-    let baseUrl: string | null = null
-    if (provider === 'openai_compatible') {
-      const candidate = baseUrlProvided
-        ? requestedBaseUrl
-        : existing?.provider === 'openai_compatible'
-          ? (existing.base_url ?? '').trim()
-          : ''
-      if (!candidate) return bad(t('ai.baseUrlRequired'))
-      try {
-        normalizeOpenAiCompatibleBaseUrl(candidate)
-      } catch (err) {
-        return bad(err instanceof AiError ? err.message : t('ai.baseUrlInvalid'))
-      }
-      baseUrl = candidate
-    }
-    if (managed) {
-      // Nothing to check: they have no key of their own.
-    } else if (rawKey) {
-      apiKeyPlain = rawKey
-    } else if (existing?.api_key && canReuseStoredAiKey(existing, provider, baseUrl)) {
-      try {
-        apiKeyPlain = decrypt(existing.api_key)
-      } catch {
-        return bad(t('ai.storedKeyReenter'))
-      }
-    } else {
-      return bad(t('ai.apiKeyRequired'))
-    }
-
-    // Only spend a provider round-trip when the credentials that affect
-    // reachability actually changed. A save that just flips a toggle or
-    // edits the system prompt on an existing, already-validated config
-    // skips the call — no wasted token/latency on the account's key.
-    const credentialsChanged =
-      !managed &&
-      (!existing ||
-        rawKey !== '' ||
-        provider !== existing.provider ||
-        model !== existing.model ||
-        baseUrl !== (existing.base_url ?? null))
-
-    if (credentialsChanged) {
-      try {
-        await validateAiCredentials({
-          provider,
-          model,
-          apiKey: apiKeyPlain,
-          baseUrl,
-          systemPrompt,
-          isActive,
-          autoReplyEnabled,
-          autoReplyMaxPerConversation: maxPer,
-          handoffAgentId: null,
-          embeddingsApiKey: null,
-        })
-      } catch (err) {
-        if (err instanceof AiError) {
-          return NextResponse.json(
-            { error: err.message, code: err.code },
-            { status: 400 },
-          )
-        }
-        console.error('[ai/config POST] validation error:', err)
-        return bad(t('ai.validateWithProviderFailed'))
-      }
-    }
-
-    // Validate a new embeddings key before storing (a cheap 1-input
-    // embed), same "verify before save" discipline as the chat key.
-    if (rawEmbeddingsKey) {
-      try {
-        await embedTexts(rawEmbeddingsKey, ['ping'])
-      } catch (err) {
-        if (err instanceof AiError) {
-          return NextResponse.json(
-            { error: t('ai.embeddingsKeyError', { message: err.message }), code: err.code },
-            { status: 400 },
-          )
-        }
-        console.error('[ai/config POST] embeddings validation error:', err)
-        return bad(t('ai.validateEmbeddingsFailed'))
-      }
-    }
-
-    const encryptedKey = rawKey && !managed ? encrypt(rawKey) : null
     const shared: Record<string, unknown> = {
-      // Kept as they are, in case the client has their own.
-      ...(managed && existing ? {} : { provider, model, base_url: baseUrl }),
       system_prompt: systemPrompt,
       is_active: isActive,
       auto_reply_enabled: autoReplyEnabled,
@@ -246,16 +121,11 @@ export async function POST(request: Request) {
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.
     if (handoffProvided) shared.handoff_agent_id = handoffAgentId
-    if (rawEmbeddingsKey) {
-      shared.embeddings_api_key = encrypt(rawEmbeddingsKey)
-    } else if (clearEmbeddingsKey) {
-      shared.embeddings_api_key = null
-    }
 
     if (existing) {
       const { error: upErr } = await supabase
         .from('ai_configs')
-        .update(encryptedKey ? { ...shared, api_key: encryptedKey } : shared)
+        .update(shared)
         .eq('account_id', accountId)
       if (upErr) {
         console.error('[ai/config POST] update error:', upErr)
@@ -268,7 +138,8 @@ export async function POST(request: Request) {
       const { error: insErr } = await supabase.from('ai_configs').insert({
         account_id: accountId,
         created_by: userId,
-        api_key: encryptedKey, // null only on an AI pack; otherwise rawKey was required
+        provider: 'anthropic',
+        model: AI_PROVIDER_DEFAULT_MODEL.anthropic,
         ...shared,
       })
       if (insErr) {
@@ -289,16 +160,24 @@ export async function POST(request: Request) {
 /**
  * DELETE /api/ai/config  (admin+)
  *
- * Removes the account's AI config (turns everything off and forgets the
- * key). Also used to recover from a corrupted encrypted key.
+ * Turns the account's AI agent off and clears its setup. In the platform
+ * owner's workspace the row also holds the key every client runs on, so
+ * there it is emptied instead of deleted.
  */
 export async function DELETE() {
   try {
     const { supabase, accountId } = await requireRole('admin')
-    const { error } = await supabase
-      .from('ai_configs')
-      .delete()
-      .eq('account_id', accountId)
+    const { managed } = await loadAiAccess(supabase, accountId, 'agent')
+    const table = supabase.from('ai_configs')
+    const { error } = await (managed
+      ? table.delete()
+      : table.update({
+          system_prompt: null,
+          is_active: false,
+          auto_reply_enabled: false,
+          handoff_agent_id: null,
+        })
+    ).eq('account_id', accountId)
     if (error) {
       console.error('[ai/config DELETE] error:', error)
       return NextResponse.json(
