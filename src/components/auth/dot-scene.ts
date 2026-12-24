@@ -231,6 +231,17 @@ function program(gl: WebGLRenderingContext, fragment: string) {
 const oneHot = (i: number) => [0, 1, 2].map((n) => (n === i ? 1 : 0));
 const ease = (x: number) => x * x * (3 - 2 * x);
 
+/** Where the shape sits. Shares of the canvas, except `unit`. */
+export interface DotPlacement {
+  x: number;
+  /** From the bottom. */
+  y: number;
+  /** CSS pixels per world unit; the shapes are about 2.2 units wide. */
+  unit: number;
+  /** Below this height the dots fade out, to leave room for text. */
+  floor: number;
+}
+
 export interface DotScene {
   setPlaying(playing: boolean): void;
   destroy(): void;
@@ -239,11 +250,13 @@ export interface DotScene {
 /**
  * Starts the picture on `canvas`. Returns null when the browser has no WebGL;
  * the panel then simply stays a plain colour. `onScene` fires as each shape
- * starts to appear, so the caption can change with it.
+ * starts to appear, so the caption can change with it. `place` overrides the
+ * login page's placement, given the canvas size in CSS pixels.
  */
 export function startDotScene(
   canvas: HTMLCanvasElement,
-  onScene: (index: number) => void
+  onScene: (index: number) => void,
+  place?: (width: number, height: number) => DotPlacement
 ): DotScene | null {
   const gl = canvas.getContext('webgl', {
     alpha: false,
@@ -281,12 +294,16 @@ export function startDotScene(
   let rows = 1;
   let cell = CELL;
   let wide = true;
+  let placed: DotPlacement | undefined;
+  let unitScale = 1;
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
     if (!gl || !width || !height) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     wide = height > 420;
     cell = Math.round((wide ? CELL : CELL * 0.72) * ratio);
+    placed = place?.(width, height);
+    unitScale = ratio / cell;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     cols = Math.ceil(canvas.width / cell);
@@ -352,11 +369,13 @@ export function startDotScene(
       onScene(showing);
     }
 
-    const unit = wide
-      ? Math.min(cols / 2.75, rows / 3.7)
-      : Math.min(cols / 2.75, rows / 2.75);
-    const centerX = cols / 2;
-    const centerY = rows * (wide ? 0.6 : 0.5);
+    const unit = placed
+      ? placed.unit * unitScale
+      : wide
+        ? Math.min(cols / 2.75, rows / 3.7)
+        : Math.min(cols / 2.75, rows / 2.75);
+    const centerX = cols * (placed?.x ?? 0.5);
+    const centerY = rows * (placed?.y ?? (wide ? 0.6 : 0.5));
 
     gl.useProgram(shape.p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
@@ -382,7 +401,7 @@ export function startDotScene(
     gl.uniform1f(dots.at('uSince'), since);
     gl.uniform2f(dots.at('uPointer'), pointer.x, pointer.y);
     gl.uniform3f(dots.at('uTap'), tap.x, tap.y, time - tap.at);
-    gl.uniform1f(dots.at('uFloor'), wide ? 0.27 : 0.02);
+    gl.uniform1f(dots.at('uFloor'), placed?.floor ?? (wide ? 0.27 : 0.02));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
