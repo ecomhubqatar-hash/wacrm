@@ -6,7 +6,8 @@ export interface LogAiUsageArgs {
   /** Null for a draft not tied to one thread, or when the row was
    *  deleted between generation and logging. */
   conversationId: string | null
-  mode: 'auto_reply' | 'draft'
+  /** 'rules' reads a customer's chat, 'rule_setup' writes or tries a rule. */
+  mode: 'auto_reply' | 'draft' | 'rules' | 'rule_setup'
   provider: AiProvider
   model: string
   /** Provider usage; a no-op when null (nothing worth recording). */

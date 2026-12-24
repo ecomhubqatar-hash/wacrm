@@ -2,14 +2,16 @@
 // email that carries them. Server-only. Rules and limits: migration 069.
 
 import { createHmac, randomInt } from 'node:crypto';
-import nodemailer from 'nodemailer';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ForbiddenError, UnauthorizedError } from '@/lib/auth/account';
 import { sessionIdOf } from '@/lib/auth/login-pass';
+import { sendMail, smtpConfig, type SmtpConfig } from '@/lib/email/smtp';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { getT } from '@/lib/i18n/translate';
 import { createClient } from '@/lib/supabase/server';
+
+export { smtpConfig };
 
 export interface LoginSession {
   supabase: SupabaseClient;
@@ -82,55 +84,18 @@ export function maskEmail(email: string): string {
   return `${email.slice(0, 1)}•••${email.slice(at)}`;
 }
 
-export interface SmtpConfig {
-  host: string;
-  port: number;
-  user: string;
-  pass: string;
-  from: string;
-}
-
-/** Null until SMTP_USER and SMTP_PASS are set. Gmail unless told otherwise. */
-export function smtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig | null {
-  const user = env.SMTP_USER?.trim();
-  const host = env.SMTP_HOST?.trim() || 'smtp.gmail.com';
-  // Google shows app passwords in groups of four; the spaces aren't part of it.
-  const pass =
-    host === 'smtp.gmail.com' ? env.SMTP_PASS?.replace(/\s/g, '') : env.SMTP_PASS;
-  if (!user || !pass) return null;
-  return {
-    host,
-    port: Number(env.SMTP_PORT) || 465,
-    user,
-    pass,
-    from: env.SMTP_FROM?.trim() || user,
-  };
-}
-
 async function emailCode(config: SmtpConfig, to: string, code: string): Promise<void> {
   const t = getT('LoginCodes.email');
   const text = [t('intro', { code }), t('expires'), t('notYou')];
-  await nodemailer
-    .createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.port === 465,
-      requireTLS: config.port !== 465,
-      auth: { user: config.user, pass: config.pass },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
-    })
-    .sendMail({
-      from: { name: getT('AuthShell')('brand'), address: config.from },
-      to,
-      subject: t('subject', { code }),
-      text: text.join('\n\n'),
-      html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1f2937;line-height:1.6">
+  await sendMail(config, {
+    to,
+    subject: t('subject', { code }),
+    text: text.join('\n\n'),
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1f2937;line-height:1.6">
 <p>${t('yourCode')}</p>
 <p style="font-size:30px;font-weight:bold;letter-spacing:6px;margin:16px 0">${code}</p>
 <p>${text[1]}</p><p style="color:#6b7280">${text[2]}</p></div>`,
-    });
+  });
 }
 
 export type SendResult =

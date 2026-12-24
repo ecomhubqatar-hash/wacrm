@@ -22,6 +22,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { watchInbound } from '@/lib/ai-rules/watch'
 import { isWorkspaceOpen } from '@/lib/platform/plan'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import {
@@ -980,6 +981,17 @@ async function processMessage(
       inboundMessageId: message.id,
     })
   }
+
+  // AI rules wait a few seconds for the customer to finish typing, so they
+  // get their own `after()` and don't hold up the rest of this delivery.
+  after(() =>
+    watchInbound({
+      accountId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      messageId: message.id,
+    })
+  )
 
   // message.received webhook (public API). Awaited — not fire-and-forget
   // — because we're inside the route's `after()` block, which only keeps
