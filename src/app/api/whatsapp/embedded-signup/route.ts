@@ -28,7 +28,11 @@ export async function GET() {
 }
 
 /**
- * POST { code, waba_id, phone_number_id, label? }
+ * POST { code, waba_id, phone_number_id, label?, mode?, pin? }
+ *
+ * mode 'api' connects a number that lives only on the API: it is
+ * registered with the 6-digit `pin` the client chose. The default,
+ * 'business_app', is coexistence:
  *
  * Finishes "Connect existing WhatsApp Business number": swaps Meta's
  * one-time code for a token, saves the number through the same path as
@@ -47,6 +51,26 @@ export async function POST(request: Request) {
     const phoneNumberId = typeof body.phone_number_id === 'string' ? body.phone_number_id : ''
     const label = typeof body.label === 'string' ? body.label : undefined
 
+    const apiOnly = body.mode === 'api'
+    const pin = typeof body.pin === 'string' ? body.pin : ''
+
+    if (apiOnly && !/^\d{6}$/.test(pin)) {
+      return NextResponse.json({ error: t('whatsappConfig.pinDigits') }, { status: 400 })
+    }
+
+    // The main number must be API; phone app numbers can only be extras.
+    if (!apiOnly) {
+      const { data: apiNumbers, error: apiError } = await supabase
+        .from('whatsapp_config')
+        .select('id')
+        .eq('account_id', accountId)
+        .eq('connection_type', 'api')
+        .limit(1)
+      if (!apiError && apiNumbers.length === 0) {
+        return NextResponse.json({ error: t('embeddedSignup.apiNumberFirst') }, { status: 403 })
+      }
+    }
+
     if (!code || !isNumericMetaId(wabaId) || !isNumericMetaId(phoneNumberId)) {
       return NextResponse.json({ error: t('embeddedSignup.missingData') }, { status: 400 })
     }
@@ -59,7 +83,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('embeddedSignup.exchangeFailed') }, { status: 502 })
     }
 
-    // Reuse the normal save. No PIN: registration is skipped on purpose.
+    // Reuse the normal save. Without a PIN, registration is skipped.
     const saveResponse = await saveWhatsAppConfig(
       new Request(request.url, {
         method: 'POST',
@@ -69,12 +93,21 @@ export async function POST(request: Request) {
           waba_id: wabaId,
           access_token: accessToken,
           new_number: true,
+          ...(apiOnly ? { pin } : {}),
           ...(label !== undefined ? { label } : {}),
         }),
       })
     )
     if (!saveResponse.ok) return saveResponse
     const saved = (await saveResponse.json()) as Record<string, unknown>
+    if (apiOnly) return NextResponse.json(saved)
+
+    const { error: typeError } = await supabase
+      .from('whatsapp_config')
+      .update({ connection_type: 'business_app' })
+      .eq('account_id', accountId)
+      .eq('phone_number_id', phoneNumberId)
+    if (typeError) console.error('[embedded-signup] could not save type:', typeError)
 
     // The number is already registered (it is live in the phone app), so
     // record that instead of leaving the "not registered" banner up.

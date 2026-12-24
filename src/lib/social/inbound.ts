@@ -16,6 +16,7 @@ import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { isWorkspaceOpen } from '@/lib/platform/plan'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 
 import { getSocialProfile } from './meta-social-api'
@@ -296,6 +297,9 @@ export async function processSocialInbound(
     if (bumpErr) console.error('[social] conversation bump failed:', bumpErr.message)
 
     await reopenClosedConversation(db, conversation)
+
+    // A locked client's messages are kept (above), but nothing answers.
+    if (!(await isWorkspaceOpen(db, channel.account_id))) return
 
     const inboundText = m.text ?? ''
     const triggers: (

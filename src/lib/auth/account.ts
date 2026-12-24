@@ -50,10 +50,19 @@ export class UnauthorizedError extends Error {
 }
 
 export class ForbiddenError extends Error {
-  readonly status = 403 as const;
+  readonly status: 402 | 403 = 403;
   constructor(message = t("forbidden")) {
     super(message);
     this.name = "ForbiddenError";
+  }
+}
+
+/** The workspace hasn't been paid for (migration 066). */
+export class WorkspaceLockedError extends ForbiddenError {
+  readonly status = 402 as const;
+  constructor(message = t("workspaceLocked")) {
+    super(message);
+    this.name = "WorkspaceLockedError";
   }
 }
 
@@ -103,10 +112,15 @@ export interface AccountContext {
  * against profile rows that pre-date the backfill or were
  * inserted by hand).
  *
+ * Throws `WorkspaceLockedError` while the workspace is unpaid, unless
+ * `allowLocked` is set (the billing page needs to work then).
+ *
  * Use `requireRole(min)` instead when the route also needs a
  * minimum-role check — it's a thin wrapper over this.
  */
-export async function getCurrentAccount(): Promise<AccountContext> {
+export async function getCurrentAccount(
+  options: { allowLocked?: boolean } = {},
+): Promise<AccountContext> {
   const supabase = await createClient();
 
   const {
@@ -150,11 +164,14 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   // and takes down the entire account context (issue #294). A lookup by
   // id needs no relationship inference and is gated by the same accounts
   // RLS, so it stays robust against cache staleness and older schemas.
-  const { data: account, error: accountErr } = await supabase
-    .from("accounts")
-    .select("id, name")
-    .eq("id", data.account_id)
-    .maybeSingle();
+  const [{ data: account, error: accountErr }, open] = await Promise.all([
+    supabase
+      .from("accounts")
+      .select("id, name")
+      .eq("id", data.account_id)
+      .maybeSingle(),
+    options.allowLocked ? null : supabase.rpc("my_workspace_open"),
+  ]);
 
   if (accountErr) {
     console.error("[getCurrentAccount] account fetch error:", accountErr);
@@ -165,6 +182,10 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     // or an RLS gap. Same "can't scope this user" outcome as above.
     throw new ForbiddenError(t("notLinked"));
   }
+
+  // Only an explicit "no" locks. An error means the function isn't there
+  // yet (066 not run) or a hiccup; row level security still applies.
+  if (open?.data === false) throw new WorkspaceLockedError();
 
   return {
     supabase,

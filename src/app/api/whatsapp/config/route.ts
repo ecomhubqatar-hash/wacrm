@@ -714,6 +714,14 @@ export async function PATCH(request: Request) {
     }
 
     if (body.make_default === true) {
+      const { data: typed } = await supabase
+        .from('whatsapp_config')
+        .select('connection_type')
+        .eq('id', configId)
+        .maybeSingle()
+      if (typed?.connection_type === 'business_app') {
+        return NextResponse.json({ error: t('whatsappConfig.mainMustBeApi') }, { status: 400 })
+      }
       // Unset first: the partial unique index allows one default.
       const { error: unsetError } = await supabase
         .from('whatsapp_config')
