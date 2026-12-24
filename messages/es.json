@@ -4423,5 +4423,20 @@
       "title": "No recibes alertas de {workspace}",
       "body": "No se envían alertas a {email}."
     }
+  },
+  "MetaCard": {
+    "add": "Tarjeta para Meta",
+    "fees": "Tarifas de Meta",
+    "added": "Añadida",
+    "title": "Último paso: añade tu tarjeta para las tarifas de Meta",
+    "description": "Meta cobra sus tarifas de mensajes de WhatsApp directamente a tu tarjeta. La añades en el sitio de Meta, así que nosotros nunca la vemos.",
+    "step1": "Pulsa el botón de abajo e inicia sesión con la cuenta de Facebook que usaste para conectar este número.",
+    "step2": "En Resumen, pulsa Añadir método de pago.",
+    "step3": "Introduce tu tarjeta y vuelve aquí.",
+    "later": "Hasta entonces no se enviarán los mensajes de pago, como las difusiones. También encontrarás este botón al final del menú izquierdo.",
+    "notNow": "Ahora no",
+    "doneTitle": "Tarjeta añadida",
+    "doneDescription": "Meta cobrará sus tarifas de mensajes a tu tarjeta. Ya puedes enviar mensajes.",
+    "close": "Cerrar"
   }
 }
