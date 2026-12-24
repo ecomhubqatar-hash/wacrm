@@ -24,12 +24,16 @@ interface MetaCardContextValue {
   onOpen: () => void;
 }
 
-const WHATSAPP_MANAGER = "https://business.facebook.com/wa/manage/home/";
+/**
+ * Meta's billing pages. With an account's id, the page of that account opens,
+ * where "Add payment method" is. WhatsApp Manager doesn't show that button.
+ */
+const BILLING_ACCOUNTS = "https://business.facebook.com/latest/billing_hub/accounts/";
 
 const MetaCardContext = createContext<MetaCardContextValue>({
   status: null,
   refresh: async () => null,
-  href: WHATSAPP_MANAGER,
+  href: BILLING_ACCOUNTS,
   onOpen: () => {},
 });
 
@@ -67,8 +71,8 @@ export function MetaCardProvider({ children }: { children: ReactNode }) {
       status,
       refresh,
       href: status?.waba_id
-        ? `${WHATSAPP_MANAGER}?waba_id=${encodeURIComponent(status.waba_id)}`
-        : WHATSAPP_MANAGER,
+        ? `${BILLING_ACCOUNTS}details/?asset_id=${encodeURIComponent(status.waba_id)}&placement=whatsapp_ads`
+        : BILLING_ACCOUNTS,
       onOpen: () => {
         opened.current = true;
       },
