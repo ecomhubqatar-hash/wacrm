@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Bot, Sparkles, Settings2, BarChart3 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
 import { AiConfig } from '@/components/settings/ai-config';
+import { AiCreditsLine } from '@/components/billing/ai-credits-line';
 import { useAuth } from '@/hooks/use-auth';
+import { useBilling } from '@/hooks/use-billing';
 import { recallView, rememberView } from '@/lib/view-cache';
 import { canEditSettings } from '@/lib/auth/roles';
 
@@ -16,7 +19,10 @@ type Tab = 'playground' | 'setup' | 'usage';
 export default function AgentsPage() {
   const t = useTranslations('Agents');
   const { accountRole } = useAuth();
-  const canViewUsage = accountRole ? canEditSettings(accountRole) : false;
+  const { info } = useBilling();
+  const credits = info?.agent_credits ?? null;
+  // Clients on the shared AI key see credits; tokens are the platform owner's.
+  const canViewUsage = !credits && !!accountRole && canEditSettings(accountRole);
   const [tab, setTab] = useState<Tab>(() =>
     recallView<boolean>('agents:configured') === false ? 'setup' : 'playground',
   );
@@ -61,9 +67,20 @@ export default function AgentsPage() {
         </h1>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
-        {t('description')}
+        {t(credits ? 'descriptionPack' : 'description')}
       </p>
 
+      {credits && (
+        <div className="mt-6 max-w-lg rounded-lg border border-border bg-card p-4">
+          <AiCreditsLine balance="agent" credits={credits} />
+          <Link
+            href="/agents/guide"
+            className="mt-2 inline-block text-xs font-medium text-primary underline-offset-2 hover:underline"
+          >
+            {t('guideLink')}
+          </Link>
+        </div>
+      )}
       {decided && (
         <Tabs
           value={tab}

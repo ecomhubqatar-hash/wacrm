@@ -33,8 +33,9 @@ vi.mock('@/lib/flows/admin-client', () => ({
       let id = ''
       const q = {
         select: () => q,
+        match: () => q,
         order: () => q,
-        range: async () => ({ data: TABLES[table], error: null }),
+        range: async () => ({ data: TABLES[table] ?? [], error: null }),
         eq: (_: string, value: string) => ((id = value), q),
         maybeSingle: async () => ({
           data: admins.includes(id) ? { user_id: id, account_id: 'own' } : null,
@@ -115,6 +116,39 @@ describe('platform clients', () => {
         requested_extra_numbers: 0,
         updated_by: 'boss',
       },
+    ])
+  })
+
+  it('unlocks AI with a pack, answers the request, and adds credits', async () => {
+    expect((await patch({ ai_addon: 'yes' })).status).toBe(400)
+    expect((await patch({ ai_addon: 'paid' })).status).toBe(400)
+    expect((await patch({ add_ai_credits: -5 })).status).toBe(400)
+    expect((await patch({ ai_addon: 'free' }, 'own')).status).toBe(400)
+    expect(upserted).toEqual([])
+    expect((await patch({ ai_addon: 'paid', ai_pack_id: 'p1' })).status).toBe(200)
+    expect((await patch({ ai_addon: 'off' })).status).toBe(200)
+    const answered = {
+      ai_requested: false,
+      ai_requested_pack_id: null,
+      ai_topup_requested: false,
+    }
+    expect(upserted).toEqual([
+      { account_id: 'a1', ai_addon: 'paid', ai_pack_id: 'p1', ...answered, updated_by: 'boss' },
+      { account_id: 'a1', ai_addon: 'off', ...answered, updated_by: 'boss' },
+    ])
+    expect(rpcCalls).toEqual([])
+    expect((await patch({ add_ai_credits: 1000 })).status).toBe(200)
+    expect(rpcCalls).toHaveLength(1)
+    upserted = []
+    expect((await patch({ ai_agent: 'none' })).status).toBe(400)
+    expect((await patch({ add_agent_credits: 1.5 })).status).toBe(400)
+    expect((await patch({ ai_agent: 'included', add_agent_credits: 700 })).status).toBe(200)
+    expect(upserted).toEqual([
+      { account_id: 'a1', ai_agent: 'included', agent_topup_requested: null, updated_by: 'boss' },
+    ])
+    expect(rpcCalls.map((call) => (call as [string, object])[1])).toEqual([
+      { p_account_id: 'a1', p_credits: 1000, p_balance: 'pack' },
+      { p_account_id: 'a1', p_credits: 700, p_balance: 'agent' },
     ])
   })
 

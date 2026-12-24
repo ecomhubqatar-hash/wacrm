@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest'
 
 import {
   addDays,
+  addonUntilRenewal,
+  creditMonth,
   daysUntil,
-  extraNumbersUntilRenewal,
   formatDay,
+  hasAiAddon,
+  loadAiAccess,
   isOpen,
   isWorkspaceOpen,
   yearlyAmount,
   planState,
+  type AiAddon,
   type PlanAccess,
+  creditLevel,
 } from './plan'
 
 const NOW = new Date('2027-01-10T22:30:00Z')
@@ -39,25 +44,35 @@ describe('planState', () => {
 
 it('moves and shows dates without shifting the day', () => {
   expect(addDays('2027-01-28', 7)).toBe('2027-02-04')
+  expect(creditMonth(NOW)).toBe('2027-01-01')
   expect(daysUntil('2027-01-13', NOW)).toBe(3)
   expect(formatDay('2027-01-13', 'en')).toBe('Jan 13, 2027')
 })
 
 describe('yearlyAmount', () => {
   const prices = { yearly_price: 200, extra_number_price: 50 }
-  it('adds the paid extra numbers', () => {
-    expect(yearlyAmount(prices, 0)).toBe(200)
-    expect(yearlyAmount(prices, 2)).toBe(300)
+  const packs = [{ id: 'p1', name: 'Small', monthly_credits: 2000, yearly_price: 100 }]
+  const plan = (paid_extra_numbers: number, ai_addon: AiAddon = 'off') => ({
+    paid_extra_numbers,
+    ai_addon,
+    ai_pack_id: ai_addon === 'off' ? null : 'p1',
+  })
+  it('adds the paid extra numbers and paid AI, but not free AI', () => {
+    expect(yearlyAmount(prices, packs, plan(0))).toBe(200)
+    expect(yearlyAmount(prices, packs, plan(2))).toBe(300)
+    expect(yearlyAmount(prices, packs, plan(2, 'paid'))).toBe(400)
+    expect(yearlyAmount(prices, packs, plan(2, 'free'))).toBe(300)
   })
   it('is unknown while a needed price is missing', () => {
-    expect(yearlyAmount({ ...prices, yearly_price: null }, 0)).toBeNull()
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, 0)).toBe(200)
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, 1)).toBeNull()
+    expect(yearlyAmount({ ...prices, yearly_price: null }, packs, plan(0))).toBeNull()
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, packs, plan(0))).toBe(200)
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, packs, plan(1))).toBeNull()
+    expect(yearlyAmount(prices, [], plan(0, 'paid'))).toBeNull()
   })
 })
 
-it('charges numbers added mid-year for the months left', () => {
-  const left = (date: string) => extraNumbersUntilRenewal(2, 600, date, NOW)
+it('charges add-ons bought mid-year for the months left', () => {
+  const left = (date: string) => addonUntilRenewal(1200, date, NOW)
   expect(left('2028-01-10')).toEqual({ months: 12, amount: 1200 })
   expect(left('2027-07-01')).toEqual({ months: 6, amount: 600 })
   expect(left('2027-01-11')).toEqual({ months: 1, amount: 100 })
@@ -74,4 +89,40 @@ describe('isWorkspaceOpen', () => {
     expect(await isWorkspaceOpen(db({ data: until(null), error: null }), 'a')).toBe(true)
     expect(await isWorkspaceOpen(db({ data: null, error: { code: '42703' } }), 'a')).toBe(true)
   })
+
+  it('allows AI rules only with a pack or trial credits, and an open workspace', async () => {
+    const ai = (plan: object | null) => hasAiAddon(db({ data: plan, error: null }), 'a')
+    expect(await ai({ ...until(null), ai_addon: 'paid' })).toBe(true)
+    expect(await ai({ ...until(null), ai_addon: 'free' })).toBe(true)
+    expect(await ai({ ...until(null), ai_addon: 'off' })).toBe(false)
+    expect(await ai({ ...until(null), ai_addon: 'trial', ai_extra_credits: 1 })).toBe(true)
+    expect(await ai({ ...until(null), ai_addon: 'trial', ai_extra_credits: 0 })).toBe(false)
+    expect(await ai({ status: 'locked', paid_until: null, ai_addon: 'paid' })).toBe(false)
+    expect(await ai(null)).toBe(false)
+    expect(await hasAiAddon(db({ data: null, error: { code: '42703' } }), 'a')).toBe(true)
+  })
+})
+
+it('gives the AI agent to every open workspace', async () => {
+  const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: plan, error: null }) }
+  let plan: object = { ...until(null), ai_agent: 'included', ai_addon: 'off' }
+  const db = { from: () => q } as unknown as Parameters<typeof loadAiAccess>[0]
+  expect(await loadAiAccess(db, 'a', 'agent')).toEqual({ unlocked: true, managed: true })
+  plan = { ...until(null), ai_agent: 'own_key', ai_addon: 'trial', ai_extra_credits: 5 }
+  expect(await loadAiAccess(db, 'a', 'agent')).toEqual({ unlocked: true, managed: false })
+  expect(await loadAiAccess(db, 'a', 'pack')).toEqual({ unlocked: true, managed: true })
+  plan = { status: 'locked', paid_until: null, ai_agent: 'included', ai_addon: 'paid' }
+  expect((await loadAiAccess(db, 'a', 'agent')).unlocked).toBe(false)
+})
+
+it('warns at 80% of the monthly credits, and stops when an answer no longer fits', () => {
+  const level = (used: number, extra = 0) => creditLevel('agent', { monthly: 100, used, extra })
+  expect(level(79)).toBe('ok')
+  expect(level(80)).toBe('low')
+  expect(level(80, 50)).toBe('ok')
+  expect(level(99)).toBe('out')
+  expect(level(100, 2)).toBe('ok')
+  // A rule check takes 1, so the last credit still counts.
+  expect(creditLevel('pack', { monthly: 0, used: 0, extra: 1 })).toBe('ok')
+  expect(creditLevel('pack', { monthly: 0, used: 0, extra: 0 })).toBe('out')
 })

@@ -6,14 +6,31 @@ vi.mock('@/lib/whatsapp/encryption', () => ({
   decrypt: (v: string) => `plain:${v}`,
 }))
 
+const h = vi.hoisted(() => ({ platformAi: null as object | null }))
+vi.mock('./platform-key', () => ({ loadPlatformAi: async () => h.platformAi }))
+
 import { loadAiConfig } from './config'
 
-function dbReturning(row: Record<string, unknown> | null): SupabaseClient {
+function dbReturning(
+  row: Record<string, unknown> | null,
+  plan: Record<string, unknown> = { ai_agent: 'own_key', ai_addon: 'off' },
+): SupabaseClient {
+  let table = ''
   const chain = {
-    from: () => chain,
+    from: (name: string) => {
+      table = name
+      return chain
+    },
     select: () => chain,
     eq: () => chain,
-    maybeSingle: () => Promise.resolve({ data: row, error: null }),
+    maybeSingle: () =>
+      Promise.resolve({
+        data:
+          table === 'account_plans'
+            ? { status: 'active', paid_until: null, ai_pack_id: null, ...plan }
+            : row,
+        error: null,
+      }),
   }
   return chain as unknown as SupabaseClient
 }
@@ -43,6 +60,34 @@ describe('loadAiConfig requireActive', () => {
     expect(config!.provider).toBe('openai')
     expect(config!.baseUrl).toBeNull()
     expect(config!.apiKey).toBe('plain:enc-key')
+  })
+
+  it("runs the plan's AI agent with the platform owner's key and the client's prompt", async () => {
+    const row = { ...ROW, is_active: true, api_key: null, system_prompt: 'We sell shoes' }
+    const included = { ai_agent: 'included', ai_addon: 'off' }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await loadAiConfig(dbReturning(row, included), 'acct')).toBeNull()
+    h.platformAi = { provider: 'anthropic', model: 'm', baseUrl: null, apiKey: 'owner' }
+    expect(await loadAiConfig(dbReturning(row, included), 'acct')).toMatchObject({
+      provider: 'anthropic',
+      apiKey: 'owner',
+      managed: true,
+      systemPrompt: 'We sell shoes',
+    })
+    // On their own key there is no shared one to fall back on.
+    expect(await loadAiConfig(dbReturning(row), 'acct')).toBeNull()
+  })
+
+  it('gives rules a config with a pack or trial, without an AI agent set up', async () => {
+    h.platformAi = { provider: 'anthropic', model: 'm', baseUrl: null, apiKey: 'owner' }
+    const rules = (row: Record<string, unknown> | null, plan: Record<string, unknown>) =>
+      loadAiConfig(dbReturning(row, plan), 'acct', { use: 'rules' })
+    const trial = (left: number) => ({ ai_addon: 'trial', ai_extra_credits: left })
+    expect(await rules(null, trial(1))).toMatchObject({ apiKey: 'owner', managed: true })
+    expect(await rules(ROW, { ai_addon: 'paid', ai_pack_id: 'p' })).toMatchObject({ managed: true })
+    expect(await rules(ROW, trial(0))).toBeNull()
+    expect(await rules(ROW, { ai_addon: 'off' })).toBeNull()
+    expect(await rules(ROW, { ai_addon: 'free' })).toMatchObject({ apiKey: 'plain:enc-key' })
   })
 
   it('returns null when there is no row', async () => {

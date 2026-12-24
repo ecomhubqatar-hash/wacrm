@@ -207,6 +207,24 @@ BEGIN
     RAISE EXCEPTION 'authenticated can reach prices or payments — migration 066 grants are wrong';
   END IF;
 
+  -- 072: the AI agent comes with every plan, so only what needs an AI
+  -- pack may be locked by my_workspace_has_ai().
+  IF EXISTS (SELECT 1 FROM pg_policies
+              WHERE policyname = 'ai_addon'
+                AND tablename IN ('ai_configs', 'ai_knowledge_documents', 'ai_knowledge_chunks')) THEN
+    RAISE EXCEPTION 'the AI agent is still locked by the AI pack — migration 072 did not apply';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'give_ai_trial_credits') THEN
+    RAISE EXCEPTION 'new clients get no trial credits — migration 072 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.ai_packs', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.ai_credit_usage', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.use_ai_credits(uuid,integer,text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.give_back_ai_credits(uuid,integer,text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.add_ai_credits(uuid,integer,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can reach AI packs or credits — migration 070 or 072 grants are wrong';
+  END IF;
+
   -- 068: the bot queue and the timer's token are for the server only, and
   -- a customer who opted out must have somewhere to be marked.
   IF has_table_privilege('authenticated', 'public.flow_events', 'SELECT, INSERT, UPDATE, DELETE')

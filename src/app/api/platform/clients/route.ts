@@ -4,7 +4,9 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import type { PlanAccess } from '@/lib/platform/plan'
+import { creditMonth, type AiAddon,
+  type AiAgent,
+  type CreditBalance, type PlanAccess } from '@/lib/platform/plan'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
@@ -13,6 +15,23 @@ export interface PlatformClient extends NumberPlan, PlanAccess {
   /** True for the workspace of the person asking: it can't be locked. */
   is_own: boolean
   requested_extra_numbers: number
+  ai_agent: AiAgent
+  /** Extra AI agent credits left. */
+  agent_extra_credits: number
+  /** How many they asked for. */
+  agent_topup_requested: number | null
+  /** AI agent credits used this month. */
+  agent_used: number
+  ai_addon: AiAddon
+  ai_requested: boolean
+  /** The pack they asked for, if they picked one. */
+  ai_requested_pack_id: string | null
+  ai_topup_requested: boolean
+  ai_pack_id: string | null
+  /** Extra AI pack credits left. On a trial, all there are. */
+  ai_extra_credits: number
+  /** AI pack credits used this month. */
+  pack_used: number
   id: string
   name: string
   owner_email: string | null
@@ -22,24 +41,51 @@ export interface PlatformClient extends NumberPlan, PlanAccess {
   number_limit: number
 }
 
-type PlanRow = NumberPlan & PlanAccess & { requested_extra_numbers: number }
+type PlanRow = NumberPlan &
+  PlanAccess & {
+    requested_extra_numbers: number
+    ai_agent: AiAgent
+    agent_extra_credits: number
+    agent_topup_requested: number | null
+    ai_addon: AiAddon
+    ai_requested: boolean
+    ai_requested_pack_id: string | null
+    ai_topup_requested: boolean
+    ai_pack_id: string | null
+    ai_extra_credits: number
+  }
 
 const NO_PLAN: PlanRow = {
   ...DEFAULT_PLAN,
   status: 'active',
   paid_until: null,
   requested_extra_numbers: 0,
+  ai_agent: 'included',
+  agent_extra_credits: 0,
+  agent_topup_requested: null,
+  ai_addon: 'off',
+  ai_requested: false,
+  ai_requested_pack_id: null,
+  ai_topup_requested: false,
+  ai_pack_id: null,
+  ai_extra_credits: 0,
 }
 
 const PAGE = 1000
 
 /** PostgREST returns at most 1000 rows a request, so read in pages. */
-async function readAll<T>(table: string, columns: string, orderBy: string): Promise<T[]> {
+async function readAll<T>(
+  table: string,
+  columns: string,
+  orderBy: string,
+  match: Record<string, string> = {},
+): Promise<T[]> {
   const rows: T[] = []
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabaseAdmin()
       .from(table)
       .select(columns)
+      .match(match)
       .order(orderBy, { ascending: true })
       .range(from, from + PAGE - 1)
     if (error) throw new Error(`${table}: ${error.message}`)
@@ -54,7 +100,7 @@ export async function GET() {
     const adminId = await requirePlatformAdmin()
 
     try {
-      const [accounts, profiles, numbers, plans] = await Promise.all([
+      const [accounts, profiles, numbers, plans, credits] = await Promise.all([
         readAll<{ id: string; name: string; owner_user_id: string; created_at: string }>(
           'accounts', 'id, name, owner_user_id, created_at', 'id',
         ),
@@ -64,13 +110,17 @@ export async function GET() {
         readAll<{ account_id: string }>('whatsapp_config', 'account_id', 'id'),
         readAll<PlanRow & { account_id: string }>(
           'account_plans',
-          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers',
+          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
           'account_id',
+        ),
+        readAll<{ account_id: string; balance: CreditBalance; used: number }>(
+          'ai_credit_usage', 'account_id, balance, used', 'account_id', { month: creditMonth() },
         ),
       ])
 
       const ownAccountId = profiles.find((p) => p.user_id === adminId)?.account_id
       const emails = new Map(profiles.map((p) => [p.user_id, p.email]))
+      const creditsUsed = new Map(credits.map((c) => [`${c.account_id} ${c.balance}`, c.used]))
       const planOf = new Map(plans.map((p) => [p.account_id, p]))
       const tally = (rows: { account_id: string | null }[]) => {
         const counts = new Map<string, number>()
@@ -100,6 +150,17 @@ export async function GET() {
             status: plan.status,
             paid_until: plan.paid_until,
             requested_extra_numbers: plan.requested_extra_numbers,
+            ai_agent: plan.ai_agent,
+            agent_extra_credits: plan.agent_extra_credits,
+            agent_topup_requested: plan.agent_topup_requested,
+            agent_used: creditsUsed.get(`${a.id} agent`) ?? 0,
+            ai_addon: plan.ai_addon,
+            ai_requested: plan.ai_requested,
+            ai_requested_pack_id: plan.ai_requested_pack_id,
+            ai_topup_requested: plan.ai_topup_requested,
+            ai_pack_id: plan.ai_pack_id,
+            ai_extra_credits: plan.ai_extra_credits,
+            pack_used: creditsUsed.get(`${a.id} pack`) ?? 0,
           }
         })
         .sort((a, b) => b.created_at.localeCompare(a.created_at))

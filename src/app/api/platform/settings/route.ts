@@ -4,6 +4,7 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
+import { parsePrice } from '@/lib/platform/price'
 import { SETTINGS_COLUMNS, type PlatformSettings } from '@/lib/platform/plan'
 
 const t = getT('Api')
@@ -26,15 +27,7 @@ export async function GET() {
   }
 }
 
-/** undefined = not a valid price; null = no price set. */
-function parsePrice(value: unknown): number | null | undefined {
-  if (value === null) return null
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 1e9
-    ? Math.round(value * 100) / 100
-    : undefined
-}
-
-/** PUT: replaces all of them. */
+/** PUT: replaces all but the AI ones, which /api/platform/ai-packs saves. */
 export async function PUT(request: Request) {
   try {
     await requirePlatformAdmin()
@@ -61,7 +54,10 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: t('platform.invalidSettings') }, { status: 400 })
     }
 
-    const settings: PlatformSettings = {
+    const settings: Omit<
+      PlatformSettings,
+      'ai_included_credits' | 'agent_topups' | 'ai_trial_credits' | 'ai_topup_credits' | 'ai_topup_price'
+    > = {
       currency,
       yearly_price: yearly,
       extra_number_price: extra,

@@ -6,7 +6,15 @@ import { Ellipsis, Loader2, Minus, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import type { PlatformClient } from "@/app/api/platform/clients/route";
-import { AccessDialog, PaymentDialog, PricesDialog } from "@/components/platform/billing-dialogs";
+import {
+  AccessDialog,
+  AgentDialog,
+  AiDialog,
+  AiPacksDialog,
+  ChargeHint,
+  PaymentDialog,
+  PricesDialog,
+} from "@/components/platform/billing-dialogs";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,10 +44,10 @@ import { MAX_EXTRA_NUMBERS } from "@/lib/platform/number-limit";
 import {
   formatDay,
   formatMoney,
-  extraNumbersUntilRenewal,
   yearlyAmount,
   planState,
   type PlanState,
+  type AiPack,
   type PlatformSettings,
 } from "@/lib/platform/plan";
 import { cn } from "@/lib/utils";
@@ -51,7 +59,7 @@ const STATE_STYLE: Record<PlanState, string> = {
   locked: "bg-red-500",
 };
 
-type OpenDialog = { kind: "numbers" | "payment" | "access"; client: PlatformClient };
+type OpenDialog = { kind: "numbers" | "payment" | "access" | "agent" | "ai"; client: PlatformClient };
 
 export function ClientsManager() {
   const t = useTranslations("Clients");
@@ -62,15 +70,19 @@ export function ClientsManager() {
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [editingPrices, setEditingPrices] = useState(false);
+  const [packs, setPacks] = useState<AiPack[]>([]);
+  const [editingPacks, setEditingPacks] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [list, prices] = await Promise.all([
+      const [list, prices, aiPacks] = await Promise.all([
         fetch("/api/platform/clients"),
         fetch("/api/platform/settings"),
+        fetch("/api/platform/ai-packs"),
       ]);
-      if (!list.ok || !prices.ok) throw new Error();
+      if (!list.ok || !prices.ok || !aiPacks.ok) throw new Error();
       setClients((await list.json()).clients);
+      setPacks((await aiPacks.json()).packs);
       setSettings(await prices.json());
       setFailed(false);
     } catch {
@@ -140,9 +152,14 @@ export function ClientsManager() {
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
         </div>
-        <Button variant="outline" onClick={() => setEditingPrices(true)}>
-          {t("prices")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setEditingPacks(true)}>
+            {t("aiPacks")}
+          </Button>
+          <Button variant="outline" onClick={() => setEditingPrices(true)}>
+            {t("prices")}
+          </Button>
+        </div>
       </div>
 
       {settings.yearly_price === null && (
@@ -181,6 +198,7 @@ export function ClientsManager() {
               <TableHead>{t("client")}</TableHead>
               <TableHead>{t("status")}</TableHead>
               <TableHead>{t("numbers")}</TableHead>
+              <TableHead>{t("ai")}</TableHead>
               <TableHead className="text-right">{t("perYear")}</TableHead>
               <TableHead className="text-right">{t("team")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
@@ -190,7 +208,10 @@ export function ClientsManager() {
           <TableBody>
             {visible.map((c) => {
               const state = planState(c);
-              const amount = yearlyAmount(settings, c.paid_extra_numbers);
+              const amount = yearlyAmount(settings, packs, c);
+              const pack = packs.find((p) => p.id === c.ai_pack_id);
+              const hasPack = c.ai_addon === "paid" || c.ai_addon === "free";
+              const asked = packs.find((p) => p.id === c.ai_requested_pack_id);
               const extras = [
                 c.free_extra_numbers > 0 && t("freeCount", { count: c.free_extra_numbers }),
                 c.paid_extra_numbers > 0 && t("paidCount", { count: c.paid_extra_numbers }),
@@ -233,6 +254,50 @@ export function ClientsManager() {
                         className="text-xs font-medium text-primary underline-offset-2 hover:underline"
                       >
                         {t("asksFor", { count: c.requested_extra_numbers })}
+                      </button>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <p className="text-xs tabular-nums text-foreground">
+                      {t("agent")}:{" "}
+                      {c.ai_agent === "own_key"
+                        ? t("agent_own_key")
+                        : t("creditsUsed", {
+                            used: c.agent_used,
+                            monthly: settings.ai_included_credits,
+                          })}
+                      {c.ai_agent === "included" &&
+                        c.agent_extra_credits > 0 &&
+                        `, ${t("extraCredits", { count: c.agent_extra_credits })}`}
+                    </p>
+                    <p className="text-xs tabular-nums text-foreground">
+                      {t("changeAi")}: {pack && hasPack ? pack.name : t(`ai_${c.ai_addon}`)}
+                      {hasPack &&
+                        pack &&
+                        `, ${t("creditsUsed", { used: c.pack_used, monthly: pack.monthly_credits })}`}
+                      {(c.ai_addon === "trial" || (hasPack && pack && c.ai_extra_credits > 0)) &&
+                        `, ${t(c.ai_addon === "trial" ? "creditsLeft" : "extraCredits", { count: c.ai_extra_credits })}`}
+                    </p>
+                    {c.agent_topup_requested !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "agent", client: c })}
+                        className="block text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        {t("asksForAgentCredits", { count: c.agent_topup_requested })}
+                      </button>
+                    )}
+                    {(c.ai_requested || c.ai_topup_requested) && (
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "ai", client: c })}
+                        className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        {!c.ai_requested
+                          ? t("asksForCredits")
+                          : asked
+                            ? t("asksForPack", { name: asked.name })
+                            : t("asksForAi")}
                       </button>
                     )}
                   </TableCell>
@@ -279,6 +344,20 @@ export function ClientsManager() {
                           </DropdownMenuItem>
                           {!c.is_own && (
                             <DropdownMenuItem
+                              onClick={() => setDialog({ kind: "agent", client: c })}
+                            >
+                              {t("agent")}
+                            </DropdownMenuItem>
+                          )}
+                          {!c.is_own && (
+                            <DropdownMenuItem
+                              onClick={() => setDialog({ kind: "ai", client: c })}
+                            >
+                              {t("changeAi")}
+                            </DropdownMenuItem>
+                          )}
+                          {!c.is_own && (
+                            <DropdownMenuItem
                               onClick={() => setDialog({ kind: "access", client: c })}
                             >
                               {t("changeAccess")}
@@ -294,7 +373,7 @@ export function ClientsManager() {
             {visible.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="py-8 text-center text-muted-foreground"
                 >
                   {t("noMatch")}
@@ -317,6 +396,24 @@ export function ClientsManager() {
         <PaymentDialog
           client={dialog.client}
           settings={settings}
+          packs={packs}
+          onClose={() => setDialog(null)}
+          onSaved={(changes) => applyChanges(dialog.client.id, changes)}
+        />
+      )}
+      {dialog?.kind === "agent" && (
+        <AgentDialog
+          client={dialog.client}
+          settings={settings}
+          onClose={() => setDialog(null)}
+          onSaved={(changes) => applyChanges(dialog.client.id, changes)}
+        />
+      )}
+      {dialog?.kind === "ai" && (
+        <AiDialog
+          client={dialog.client}
+          settings={settings}
+          packs={packs}
           onClose={() => setDialog(null)}
           onSaved={(changes) => applyChanges(dialog.client.id, changes)}
         />
@@ -328,12 +425,24 @@ export function ClientsManager() {
           onSaved={(changes) => applyChanges(dialog.client.id, changes)}
         />
       )}
+      {editingPacks && (
+        <AiPacksDialog
+          settings={settings}
+          packs={packs}
+          onClose={() => setEditingPacks(false)}
+          onSaved={({ packs: saved, ...topup }) => {
+            setPacks(saved);
+            setSettings({ ...settings, ...topup });
+            setEditingPacks(false);
+          }}
+        />
+      )}
       {editingPrices && (
         <PricesDialog
           settings={settings}
           onClose={() => setEditingPrices(false)}
           onSaved={(next) => {
-            setSettings(next);
+            setSettings({ ...settings, ...next });
             setEditingPrices(false);
           }}
         />
@@ -354,16 +463,10 @@ function EditNumbersDialog({
   onSaved: (changes: Partial<PlatformClient>) => void;
 }) {
   const t = useTranslations("Clients");
-  const locale = useLocale();
   const [free, setFree] = useState(client.free_extra_numbers);
   const [paid, setPaid] = useState(client.paid_extra_numbers);
   const [saving, setSaving] = useState(false);
   const total = client.included_numbers + paid + free;
-  const added = paid - client.paid_extra_numbers;
-  const charge =
-    added > 0 && client.paid_until && settings.extra_number_price
-      ? extraNumbersUntilRenewal(added, settings.extra_number_price, client.paid_until)
-      : null;
 
   async function save() {
     setSaving(true);
@@ -416,15 +519,11 @@ function EditNumbersDialog({
           <p className="border-t border-border pt-3 text-sm text-foreground">
             {t("newLimit", { included: client.included_numbers, total })}
           </p>
-          {charge && charge.months > 0 && client.paid_until && (
-            <p className="text-sm text-muted-foreground">
-              {t("chargeUntilRenewal", {
-                amount: formatMoney(charge.amount, settings.currency, locale),
-                months: charge.months,
-                date: formatDay(client.paid_until, locale),
-              })}
-            </p>
-          )}
+          <ChargeHint
+            yearlyPrice={(paid - client.paid_extra_numbers) * (settings.extra_number_price ?? 0)}
+            paidUntil={client.paid_until}
+            currency={settings.currency}
+          />
           {total < client.numbers_used && (
             <p className="text-sm text-muted-foreground">
               {t("belowUsed", { used: client.numbers_used })}

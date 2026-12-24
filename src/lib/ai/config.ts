@@ -1,12 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { loadAiAccess } from '@/lib/platform/plan'
+import { loadPlatformAi } from './platform-key'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
   provider: 'openai' | 'anthropic' | 'openai_compatible'
   model: string
   base_url: string | null
-  api_key: string
+  api_key: string | null
   system_prompt: string | null
   is_active: boolean
   auto_reply_enabled: boolean
@@ -26,15 +28,21 @@ const CONFIG_COLUMNS =
  * (mismatched `ENCRYPTION_KEY`), so that distinct failure surfaces
  * rather than looking like "not configured".
  *
+ * Also `null` while the workspace is closed, which covers every bot and
+ * auto-reply: they all start here.
+ *
+ * `use: 'rules'` is for AI rules, which belong to the AI pack: `null`
+ * while that is locked, and the AI agent doesn't have to be set up or on.
+ *
  * Works with any client: pass the RLS-scoped SSR client from a
  * dashboard route, or the service-role admin client from the webhook.
  */
 export async function loadAiConfig(
   db: SupabaseClient,
   accountId: string,
-  opts: { requireActive?: boolean } = {},
+  opts: { requireActive?: boolean; use?: 'agent' | 'rules' } = {},
 ): Promise<AiConfig | null> {
-  const { requireActive = true } = opts
+  const { requireActive = true, use = 'agent' } = opts
   const { data, error } = await db
     .from('ai_configs')
     .select(CONFIG_COLUMNS)
@@ -42,22 +50,37 @@ export async function loadAiConfig(
     .maybeSingle()
 
   if (error) throw error
-  if (!data) return null
+  if (!data && use === 'agent') return null
 
-  const row = data as AiConfigRow
+  const row = data as AiConfigRow | null
   // The Playground passes requireActive:false so an admin can test the
   // agent before flipping the master switch on.
-  if (requireActive && !row.is_active) return null
-  // Defensive: the column is NOT NULL, but a partial write / manual DB
-  // edit could leave it empty. Treat a missing key as "not configured"
-  // rather than letting decrypt() throw on null.
-  if (!row.api_key) return null
+  if (use === 'agent' && requireActive && !row?.is_active) return null
+  const access = await loadAiAccess(db, accountId, use === 'rules' ? 'pack' : 'agent')
+  if (!access.unlocked) return null
+
+  // Managed means the platform owner's provider and key, and the client's
+  // own prompt and switches. Otherwise the client's own key; no key means
+  // "not configured".
+  let ai: Pick<AiConfig, 'provider' | 'model' | 'baseUrl' | 'apiKey'> | null = null
+  if (access.managed) {
+    ai = await loadPlatformAi()
+    if (!ai) console.error('[ai config] a client uses the shared AI key, but the platform owner has none')
+  } else if (row?.api_key) {
+    ai = {
+      provider: row.provider,
+      model: row.model,
+      baseUrl: row.base_url,
+      apiKey: decrypt(row.api_key),
+    }
+  }
+  if (!ai) return null
 
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not
   // take down draft/auto-reply, so decrypt failures are swallowed here.
   let embeddingsApiKey: string | null = null
-  if (row.embeddings_api_key) {
+  if (row?.embeddings_api_key) {
     try {
       embeddingsApiKey = decrypt(row.embeddings_api_key)
     } catch {
@@ -71,15 +94,13 @@ export async function loadAiConfig(
   }
 
   return {
-    provider: row.provider,
-    model: row.model,
-    baseUrl: row.base_url,
-    apiKey: decrypt(row.api_key),
-    systemPrompt: row.system_prompt,
-    isActive: row.is_active,
-    autoReplyEnabled: row.auto_reply_enabled,
-    autoReplyMaxPerConversation: row.auto_reply_max_per_conversation,
-    handoffAgentId: row.handoff_agent_id,
+    ...ai,
+    managed: access.managed,
+    systemPrompt: row?.system_prompt ?? null,
+    isActive: row?.is_active ?? false,
+    autoReplyEnabled: row?.auto_reply_enabled ?? false,
+    autoReplyMaxPerConversation: row?.auto_reply_max_per_conversation ?? 0,
+    handoffAgentId: row?.handoff_agent_id ?? null,
     embeddingsApiKey,
   }
 }

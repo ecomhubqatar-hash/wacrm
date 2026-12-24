@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import type { PlatformClient } from "@/app/api/platform/clients/route";
@@ -27,9 +27,16 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  AI_ADDON,
+  AI_AGENT,
   addDays,
+  addonUntilRenewal,
+  formatDay,
   formatMoney,
   yearlyAmount,
+  type AiAddon,
+  type AiAgent,
+  type AiPack,
   type PlanAccess,
   type PlatformSettings,
 } from "@/lib/platform/plan";
@@ -106,25 +113,27 @@ function FormDialog({
   );
 }
 
-/** Years paid for; 0 is extra numbers added before the renewal date. */
+/** Years paid for; 0 is add-ons bought before the renewal date. */
 const YEARS = ["1", "2", "3", "0"] as const;
 const METHODS = ["bank_transfer", "cash", "other"] as const;
 
 export function PaymentDialog({
   client,
   settings,
+  packs,
   onClose,
   onSaved,
 }: {
   client: PlatformClient;
   settings: PlatformSettings;
+  packs: AiPack[];
   onClose: () => void;
   onSaved: (changes: Partial<PlanAccess>) => void;
 }) {
   const t = useTranslations("Clients");
   const locale = useLocale();
   const { saving, save } = useSave(onSaved);
-  const yearly = yearlyAmount(settings, client.paid_extra_numbers);
+  const yearly = yearlyAmount(settings, packs, client);
   const [years, setYears] = useState<(typeof YEARS)[number]>("1");
   // Follows the price until the owner types their own amount.
   const [typedAmount, setTypedAmount] = useState<string | null>(null);
@@ -147,7 +156,7 @@ export function PaymentDialog({
           "POST",
           `/api/platform/clients/${client.id}/payments`,
           { years: Number(years), amount: Number(amount), method },
-          t(years === "0" ? "extraPaymentSaved" : "paymentSaved", { name: client.name }),
+          t(years === "0" ? "addonPaymentSaved" : "paymentSaved", { name: client.name }),
         )
       }
     >
@@ -206,15 +215,570 @@ export function PaymentDialog({
         </Select>
       </div>
       {years === "0" ? (
-        <p className="text-sm text-muted-foreground">{t("extraOnlyHint")}</p>
+        <p className="text-sm text-muted-foreground">{t("addonOnlyHint")}</p>
       ) : yearly !== null && (
         <p className="text-sm text-muted-foreground">
           {t("billHint", {
             amount: formatMoney(yearly, settings.currency, locale),
-            count: client.paid_extra_numbers,
           })}
         </p>
       )}
+    </FormDialog>
+  );
+}
+
+/** What to ask for when an add-on starts before the renewal date. */
+export function ChargeHint({
+  yearlyPrice,
+  paidUntil,
+  currency,
+}: {
+  yearlyPrice: number;
+  paidUntil: string | null;
+  currency: string;
+}) {
+  const t = useTranslations("Clients");
+  const locale = useLocale();
+  if (!paidUntil || yearlyPrice <= 0) return null;
+  const { months, amount } = addonUntilRenewal(yearlyPrice, paidUntil);
+  if (months === 0) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t("chargeUntilRenewal", {
+        amount: formatMoney(amount, currency, locale),
+        months,
+        date: formatDay(paidUntil, locale),
+      })}
+    </p>
+  );
+}
+
+function OptionList<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; title: string; hint: string; disabled?: boolean }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <RadioGroup
+      value={value}
+      onValueChange={(v) => onChange(v as T)}
+      aria-label={label}
+      className="gap-3"
+    >
+      {options.map((option) => (
+        <Label key={option.value} className="flex items-start gap-3 font-normal">
+          <RadioGroupItem value={option.value} disabled={option.disabled} className="mt-0.5" />
+          <span>
+            <span className="block text-sm font-medium text-foreground">{option.title}</span>
+            <span className="mt-1 block text-xs leading-normal text-muted-foreground">
+              {option.hint}
+            </span>
+          </span>
+        </Label>
+      ))}
+    </RadioGroup>
+  );
+}
+
+function ExtraCreditsField({
+  value,
+  onChange,
+  children,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  const t = useTranslations("Clients");
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="ai-extra">{t("addCredits")}</Label>
+      <Input
+        id="ai-extra"
+        type="number"
+        min={0}
+        max={1000000}
+        step={1}
+        placeholder="0"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-32"
+      />
+      <p className="text-xs text-muted-foreground">{children}</p>
+    </div>
+  );
+}
+
+/** Whose AI key the AI agent runs on, and extra credits for it. */
+export function AgentDialog({
+  client,
+  settings,
+  onClose,
+  onSaved,
+}: {
+  client: PlatformClient;
+  settings: PlatformSettings;
+  onClose: () => void;
+  onSaved: (changes: Partial<PlatformClient>) => void;
+}) {
+  const t = useTranslations("Clients");
+  const locale = useLocale();
+  const { saving, save } = useSave(onSaved);
+  const [agent, setAgent] = useState<AiAgent>(client.ai_agent);
+  const [extra, setExtra] = useState(client.agent_topup_requested?.toString() ?? "");
+  const offer = settings.agent_topups.find((o) => o.credits === Number(extra));
+
+  return (
+    <FormDialog
+      title={t("agentTitle", { name: client.name })}
+      description={t("agentDescription")}
+      submitLabel={t("save")}
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() =>
+        save(
+          "PATCH",
+          `/api/platform/clients/${client.id}`,
+          {
+            ai_agent: agent,
+            add_agent_credits: agent === "included" ? Number(extra) : 0,
+          },
+          t("saved", { name: client.name }),
+        )
+      }
+    >
+      {client.agent_topup_requested !== null && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground">
+          {t("asksForAgentCredits", { count: client.agent_topup_requested })}
+        </p>
+      )}
+      <OptionList
+        label={t("agent")}
+        value={agent}
+        onChange={setAgent}
+        options={AI_AGENT.map((value) => ({
+          value,
+          title: t(`agentOption_${value}`),
+          hint: t(`agentOption_${value}_hint`, { credits: settings.ai_included_credits }),
+        }))}
+      />
+      {agent === "included" && (
+        <ExtraCreditsField value={extra} onChange={setExtra}>
+          {t("creditsNow", {
+            used: client.agent_used,
+            monthly: settings.ai_included_credits,
+            extra: client.agent_extra_credits,
+          })}{" "}
+          {offer &&
+            t("topupOffer", {
+              credits: offer.credits,
+              price: formatMoney(offer.price, settings.currency, locale),
+            })}
+        </ExtraCreditsField>
+      )}
+    </FormDialog>
+  );
+}
+
+/** Stands for "no pack": the client uses their own AI key. */
+const OWN_KEY = "own";
+
+/** The AI pack: on trial, unlocked with a pack, or locked, and extra credits. */
+export function AiDialog({
+  client,
+  settings,
+  packs,
+  onClose,
+  onSaved,
+}: {
+  client: PlatformClient;
+  settings: PlatformSettings;
+  packs: AiPack[];
+  onClose: () => void;
+  onSaved: (changes: Partial<PlatformClient>) => void;
+}) {
+  const t = useTranslations("Clients");
+  const locale = useLocale();
+  const { saving, save } = useSave(onSaved);
+  const hasPack = client.ai_addon === "paid" || client.ai_addon === "free";
+  const [ai, setAi] = useState<AiAddon>(
+    client.ai_requested && !hasPack && packs.length > 0
+      ? "paid"
+      : client.ai_addon,
+  );
+  const [choice, setChoice] = useState(
+    client.ai_requested_pack_id ??
+      client.ai_pack_id ??
+      (client.ai_addon === "free" ? OWN_KEY : (packs[0]?.id ?? OWN_KEY)),
+  );
+  const [extra, setExtra] = useState(
+    client.ai_topup_requested ? (settings.ai_topup_credits?.toString() ?? "") : "",
+  );
+  // A paid add-on always has a pack: that is where its price comes from.
+  const packId =
+    choice === OWN_KEY ? (ai === "paid" ? (packs[0]?.id ?? null) : null) : choice;
+  const unlocked = ai === "paid" || ai === "free";
+  const pack = unlocked ? packs.find((p) => p.id === packId) : undefined;
+  const asked = packs.find((p) => p.id === client.ai_requested_pack_id);
+  const oldPrice =
+    client.ai_addon === "paid"
+      ? (packs.find((p) => p.id === client.ai_pack_id)?.yearly_price ?? 0)
+      : 0;
+  const describe = (p: AiPack) =>
+    t("packOption", {
+      name: p.name,
+      credits: p.monthly_credits,
+      price: formatMoney(p.yearly_price, settings.currency, locale),
+    });
+  const options = [
+    ...packs.map((p) => ({ value: p.id, label: describe(p) })),
+    ...(ai === "free" ? [{ value: OWN_KEY, label: t("ownKey") }] : []),
+  ];
+
+  return (
+    <FormDialog
+      title={t("aiTitle", { name: client.name })}
+      description={t("aiDescription")}
+      submitLabel={t("save")}
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() =>
+        save(
+          "PATCH",
+          `/api/platform/clients/${client.id}`,
+          {
+            ai_addon: ai,
+            ai_pack_id: packId,
+            add_ai_credits: ai === "trial" || pack ? Number(extra) : 0,
+          },
+          t("saved", { name: client.name }),
+        )
+      }
+    >
+      {(client.ai_requested || client.ai_topup_requested) && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground">
+          {[
+            client.ai_requested &&
+              (asked ? t("asksForPack", { name: asked.name }) : t("asksForAi")),
+            client.ai_topup_requested && t("asksForCredits"),
+          ]
+            .filter(Boolean)
+            .join(". ")}
+        </p>
+      )}
+      <OptionList
+        label={t("changeAi")}
+        value={ai}
+        onChange={setAi}
+        options={AI_ADDON.map((value) => {
+          const noPacks = value === "paid" && packs.length === 0;
+          return {
+            value,
+            title: t(`aiOption_${value}`),
+            hint: noPacks ? t("noPacks") : t(`aiOption_${value}_hint`),
+            disabled: noPacks,
+          };
+        })}
+      />
+      {unlocked && (
+        <div className="min-w-0 space-y-2">
+          <Label htmlFor="ai-pack">{t("pack")}</Label>
+          <Select
+            items={options}
+            value={packId ?? OWN_KEY}
+            onValueChange={(v) => setChoice(v as string)}
+          >
+            <SelectTrigger id="ai-pack" className="w-full min-w-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {(ai === "trial" || pack) && (
+        <ExtraCreditsField value={extra} onChange={setExtra}>
+          {pack
+            ? t("creditsNow", {
+                used: client.pack_used,
+                monthly: pack.monthly_credits,
+                extra: client.ai_extra_credits,
+              })
+            : t("trialLeft", { count: client.ai_extra_credits })}{" "}
+          {pack &&
+            settings.ai_topup_credits !== null &&
+            settings.ai_topup_price !== null &&
+            t("topupOffer", {
+              credits: settings.ai_topup_credits,
+              price: formatMoney(settings.ai_topup_price, settings.currency, locale),
+            })}
+        </ExtraCreditsField>
+      )}
+      {ai === "paid" && pack && (
+        <ChargeHint
+          yearlyPrice={pack.yearly_price - oldPrice}
+          paidUntil={client.paid_until}
+          currency={settings.currency}
+        />
+      )}
+    </FormDialog>
+  );
+}
+
+interface PackForm {
+  id?: string;
+  name: string;
+  credits: string;
+  price: string;
+}
+
+/** What clients get and can buy: AI agent credits, and AI packs. */
+export function AiPacksDialog({
+  settings,
+  packs,
+  onClose,
+  onSaved,
+}: {
+  settings: PlatformSettings;
+  packs: AiPack[];
+  onClose: () => void;
+  onSaved: (
+    data: { packs: AiPack[] } & Pick<
+      PlatformSettings,
+      | "ai_included_credits"
+      | "agent_topups"
+      | "ai_trial_credits"
+      | "ai_topup_credits"
+      | "ai_topup_price"
+    >,
+  ) => void;
+}) {
+  const t = useTranslations("Clients");
+  const { saving, save } = useSave(onSaved);
+  const [rows, setRows] = useState<PackForm[]>(
+    packs.length > 0
+      ? packs.map((p) => ({
+          id: p.id,
+          name: p.name,
+          credits: String(p.monthly_credits),
+          price: String(p.yearly_price),
+        }))
+      : [{ name: "", credits: "", price: "" }],
+  );
+  const [included, setIncluded] = useState(String(settings.ai_included_credits));
+  const [trial, setTrial] = useState(String(settings.ai_trial_credits));
+  const [offers, setOffers] = useState(
+    settings.agent_topups.map((o) => ({ credits: String(o.credits), price: String(o.price) })),
+  );
+  const editOffer = (index: number, change: { credits?: string; price?: string }) =>
+    setOffers((list) => list.map((o, i) => (i === index ? { ...o, ...change } : o)));
+  const [topupCredits, setTopupCredits] = useState(settings.ai_topup_credits?.toString() ?? "");
+  const [topupPrice, setTopupPrice] = useState(settings.ai_topup_price?.toString() ?? "");
+  const edit = (index: number, change: Partial<PackForm>) =>
+    setRows((list) => list.map((r, i) => (i === index ? { ...r, ...change } : r)));
+  const number = (value: string) => (value.trim() === "" ? null : Number(value));
+
+  return (
+    <FormDialog
+      title={t("aiPacks")}
+      description={t("aiPacksDescription")}
+      submitLabel={t("save")}
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() =>
+        save(
+          "PUT",
+          "/api/platform/ai-packs",
+          {
+            packs: rows.map((r) => ({
+              id: r.id,
+              name: r.name,
+              monthly_credits: Number(r.credits),
+              yearly_price: Number(r.price),
+            })),
+            included_credits: Number(included),
+            agent_topups: offers.map((o) => ({
+              credits: Number(o.credits),
+              price: Number(o.price),
+            })),
+            trial_credits: Number(trial),
+            topup_credits: number(topupCredits),
+            topup_price: number(topupPrice),
+          },
+          t("packsSaved"),
+        )
+      }
+    >
+      <h3 className="text-sm font-semibold text-foreground">{t("agentSection")}</h3>
+      <div className="space-y-2">
+        <Label htmlFor="included-credits">{t("includedCredits")}</Label>
+        <Input
+          id="included-credits"
+          type="number"
+          min={1}
+          step={1}
+          required
+          value={included}
+          onChange={(e) => setIncluded(e.target.value)}
+          className="w-32"
+        />
+      </div>
+      <div className="space-y-2">
+        <div className="grid grid-cols-[1fr_1fr_2rem] gap-2 text-xs font-medium text-muted-foreground">
+          <span>{t("agentTopups")}</span>
+          <span>{t("topupPrice", { currency: settings.currency })}</span>
+        </div>
+        {offers.map((offer, i) => (
+          <div key={i} className="grid grid-cols-[1fr_1fr_2rem] gap-2">
+            <Input
+              required
+              type="number"
+              min={1}
+              step={1}
+              aria-label={t("agentTopups")}
+              value={offer.credits}
+              onChange={(e) => editOffer(i, { credits: e.target.value })}
+            />
+            <Input
+              required
+              type="number"
+              min={0}
+              step="0.01"
+              aria-label={t("topupPrice", { currency: settings.currency })}
+              value={offer.price}
+              onChange={(e) => editOffer(i, { price: e.target.value })}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("removePack", { name: offer.credits })}
+              onClick={() => setOffers((list) => list.filter((_, n) => n !== i))}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={offers.length >= 20}
+          onClick={() => setOffers((list) => [...list, { credits: "", price: "" }])}
+        >
+          {t("addSize")}
+        </Button>
+      </div>
+      <h3 className="border-t border-border pt-4 text-sm font-semibold text-foreground">
+        {t("packSection")}
+      </h3>
+      <div className="space-y-2">
+        <Label htmlFor="trial-credits">{t("trialCredits")}</Label>
+        <Input
+          id="trial-credits"
+          type="number"
+          min={0}
+          step={1}
+          required
+          value={trial}
+          onChange={(e) => setTrial(e.target.value)}
+          className="w-32"
+        />
+      </div>
+      <div className="space-y-2">
+        <div className="grid grid-cols-[1fr_6.5rem_6.5rem_2rem] gap-2 text-xs font-medium text-muted-foreground">
+          <span>{t("packName")}</span>
+          <span>{t("packCredits")}</span>
+          <span>{t("packPrice", { currency: settings.currency })}</span>
+        </div>
+        {rows.map((row, i) => (
+          <div key={row.id ?? `new-${i}`} className="grid grid-cols-[1fr_6.5rem_6.5rem_2rem] gap-2">
+            <Input
+              required
+              maxLength={60}
+              aria-label={t("packName")}
+              value={row.name}
+              onChange={(e) => edit(i, { name: e.target.value })}
+            />
+            <Input
+              required
+              type="number"
+              min={1}
+              step={1}
+              aria-label={t("packCredits")}
+              value={row.credits}
+              onChange={(e) => edit(i, { credits: e.target.value })}
+            />
+            <Input
+              required
+              type="number"
+              min={0}
+              step="0.01"
+              aria-label={t("packPrice", { currency: settings.currency })}
+              value={row.price}
+              onChange={(e) => edit(i, { price: e.target.value })}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("removePack", { name: row.name })}
+              onClick={() => setRows((list) => list.filter((_, n) => n !== i))}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={rows.length >= 20}
+          onClick={() => setRows((list) => [...list, { name: "", credits: "", price: "" }])}
+        >
+          {t("addPack")}
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="topup-credits">{t("topupCredits")}</Label>
+          <Input
+            id="topup-credits"
+            type="number"
+            min={1}
+            step={1}
+            required={topupPrice !== ""}
+            value={topupCredits}
+            onChange={(e) => setTopupCredits(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="topup-price">
+            {t("topupPrice", { currency: settings.currency })}
+          </Label>
+          <Input
+            id="topup-price"
+            type="number"
+            min={0}
+            step="0.01"
+            required={topupCredits !== ""}
+            value={topupPrice}
+            onChange={(e) => setTopupPrice(e.target.value)}
+          />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">{t("creditMeaning")}</p>
     </FormDialog>
   );
 }
@@ -262,26 +826,16 @@ export function AccessDialog({
         )
       }
     >
-      <RadioGroup
+      <OptionList
+        label={t("changeAccess")}
         value={access}
-        onValueChange={(v) => setAccess(v as Access)}
-        aria-label={t("changeAccess")}
-        className="gap-3"
-      >
-        {ACCESS.map((option) => (
-          <Label key={option} className="flex items-start gap-3 font-normal">
-            <RadioGroupItem value={option} className="mt-0.5" />
-            <span>
-              <span className="block text-sm font-medium text-foreground">
-                {t(`access_${option}`)}
-              </span>
-              <span className="mt-1 block text-xs leading-normal text-muted-foreground">
-                {t(`access_${option}_hint`)}
-              </span>
-            </span>
-          </Label>
-        ))}
-      </RadioGroup>
+        onChange={setAccess}
+        options={ACCESS.map((value) => ({
+          value,
+          title: t(`access_${value}`),
+          hint: t(`access_${value}_hint`),
+        }))}
+      />
       {access === "until" && (
         <div className="space-y-2">
           <Label htmlFor="access-date">{t("endDate")}</Label>

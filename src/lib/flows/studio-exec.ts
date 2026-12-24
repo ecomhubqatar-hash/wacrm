@@ -15,11 +15,11 @@ import { engineSendTemplate } from "@/lib/automations/meta-send";
 import { isDeliverableUrl } from "@/lib/webhooks/ssrf";
 import { isWithinWorkingHours, parseWorkingHours } from "@/lib/inbox/working-hours";
 import { loadAiConfig } from "@/lib/ai/config";
+import { claimAiCredits, generateClaimedReply } from "@/lib/ai/credits";
 import { buildConversationContext } from "@/lib/ai/context";
 import { retrieveKnowledge } from "@/lib/ai/knowledge";
 import { latestUserMessage } from "@/lib/ai/query";
 import { buildSystemPrompt } from "@/lib/ai/defaults";
-import { generateReply } from "@/lib/ai/generate";
 import { logAiUsage } from "@/lib/ai/usage";
 import type {
   AddToListNodeConfig,
@@ -390,12 +390,13 @@ async function aiReply(db: SupabaseClient, run: FlowRunRow, cfg: AiReplyNodeConf
 
   const messages = await buildConversationContext(db, run.conversation_id);
   if (messages.length === 0) return cantAnswer("nothing_to_answer");
+  if (!(await claimAiCredits(run.account_id, config.managed, "agent"))) return cantAnswer("no_ai_credits");
   const knowledge = await retrieveKnowledge(db, run.account_id, config, latestUserMessage(messages));
   const userPrompt = [config.systemPrompt, cfg.instructions?.trim()]
     .filter((p): p is string => !!p && !!p.trim())
     .join("\n\n");
   const systemPrompt = buildSystemPrompt({ userPrompt: userPrompt || null, mode: "auto_reply", knowledge });
-  const { text, handoff, usage } = await generateReply({ config, systemPrompt, messages });
+  const { text, handoff, usage } = await generateClaimedReply(run.account_id, { config, systemPrompt, messages });
   void logAiUsage(db, {
     accountId: run.account_id,
     conversationId: run.conversation_id,

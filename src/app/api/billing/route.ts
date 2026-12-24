@@ -6,9 +6,18 @@ import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 import {
+  AI_PACK_COLUMNS,
   SETTINGS_COLUMNS,
+  creditMonth,
+  hasPackOrTrial,
+  isOpen,
   yearlyAmount,
   planState,
+  type AiAddon,
+  type AiAgent,
+  type AiCredits,
+  type AiPack,
+  type CreditBalance,
   type PlanAccess,
   type PlanState,
   type PlatformSettings,
@@ -22,6 +31,20 @@ export interface BillingInfo extends NumberPlan {
   state: PlanState
   paid_until: string | null
   requested_extra_numbers: number
+  /** Null when the AI agent runs on the client's own key. */
+  agent_credits: AiCredits | null
+  agent_topup_requested: number | null
+  ai_addon: AiAddon
+  ai_requested: boolean
+  ai_requested_pack_id: string | null
+  ai_topup_requested: boolean
+  ai_pack_id: string | null
+  /** AI rules and alerts may be used now: a pack or trial credits, and open. */
+  has_ai: boolean
+  /** The packs on offer. */
+  ai_packs: AiPack[]
+  /** Null while the AI pack is locked, or runs on the client's own key. */
+  pack_credits: AiCredits | null
   number_limit: number
   numbers_used: number
   yearly_amount: number | null
@@ -36,11 +59,11 @@ export async function GET() {
     // Service role, scoped by accountId: a locked workspace can't read
     // its own numbers, and prices aren't readable from the browser.
     const db = supabaseAdmin()
-    const [plan, settings, numbers] = await Promise.all([
+    const [plan, settings, numbers, packs, usage] = await Promise.all([
       db
         .from('account_plans')
         .select(
-          'status, paid_until, requested_extra_numbers, included_numbers, paid_extra_numbers, free_extra_numbers',
+          'status, paid_until, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits, included_numbers, paid_extra_numbers, free_extra_numbers',
         )
         .eq('account_id', accountId)
         .maybeSingle(),
@@ -49,6 +72,12 @@ export async function GET() {
         .from('whatsapp_config')
         .select('id', { count: 'exact', head: true })
         .eq('account_id', accountId),
+      db.from('ai_packs').select(AI_PACK_COLUMNS).order('yearly_price', { ascending: true }),
+      db
+        .from('ai_credit_usage')
+        .select('balance, used')
+        .eq('account_id', accountId)
+        .eq('month', creditMonth()),
     ])
     if (plan.error || settings.error || !settings.data) {
       // 42P01/42703/PGRST*: the migration hasn't been run on this install.
@@ -59,20 +88,67 @@ export async function GET() {
       return NextResponse.json({ enabled: false })
     }
 
-    const row = plan.data as (NumberPlan & PlanAccess & { requested_extra_numbers: number }) | null
+    const row = plan.data as
+      | (NumberPlan &
+          PlanAccess & {
+            requested_extra_numbers: number
+            ai_agent: AiAgent
+            agent_extra_credits: number
+            agent_topup_requested: number | null
+            ai_addon: AiAddon
+            ai_requested: boolean
+            ai_requested_pack_id: string | null
+            ai_topup_requested: boolean
+            ai_pack_id: string | null
+            ai_extra_credits: number
+          })
+      | null
     const numberPlan = row ?? DEFAULT_PLAN
+    const state = planState(row)
+    const aiPacks = (packs.data ?? []) as AiPack[]
+    const aiAddon = row?.ai_addon ?? 'off'
     const prices = settings.data as unknown as PlatformSettings
+    const used = (balance: CreditBalance): number =>
+      usage.data?.find((u) => u.balance === balance)?.used ?? 0
+    const aiPack = aiPacks.find((p) => p.id === row?.ai_pack_id)
+    let packMonthly: number | undefined
+    if (aiAddon === 'trial') packMonthly = 0
+    else if (aiAddon !== 'off') packMonthly = aiPack?.monthly_credits
     const info: BillingInfo = {
       enabled: true,
-      state: planState(row),
+      state,
       paid_until: row?.paid_until ?? null,
       requested_extra_numbers: row?.requested_extra_numbers ?? 0,
+      agent_credits:
+        row?.ai_agent === 'included'
+          ? {
+              monthly: prices.ai_included_credits,
+              used: used('agent'),
+              extra: row.agent_extra_credits,
+            }
+          : null,
+      agent_topup_requested: row?.agent_topup_requested ?? null,
+      ai_addon: aiAddon,
+      ai_requested: row?.ai_requested ?? false,
+      ai_requested_pack_id: row?.ai_requested_pack_id ?? null,
+      ai_topup_requested: row?.ai_topup_requested ?? false,
+      ai_pack_id: row?.ai_pack_id ?? null,
+      has_ai: !!row && hasPackOrTrial(row) && isOpen(state),
+      ai_packs: aiPacks,
+      pack_credits:
+        packMonthly !== undefined
+          ? { monthly: packMonthly, used: used('pack'), extra: row?.ai_extra_credits ?? 0 }
+          : null,
       included_numbers: numberPlan.included_numbers,
       paid_extra_numbers: numberPlan.paid_extra_numbers,
       free_extra_numbers: numberPlan.free_extra_numbers,
       number_limit: numberLimit(numberPlan),
       numbers_used: numbers.count ?? 0,
-      yearly_amount: yearlyAmount(prices, numberPlan.paid_extra_numbers),
+      yearly_amount: yearlyAmount(prices, aiPacks, {
+        paid_extra_numbers: numberPlan.paid_extra_numbers,
+        ai_addon: aiAddon,
+        ai_pack_id: row?.ai_pack_id ?? null,
+      }),
       settings: prices,
       can_manage: hasMinRole(role, 'admin'),
     }

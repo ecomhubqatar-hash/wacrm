@@ -1,8 +1,8 @@
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
+import { claimAiCredits, generateClaimedReply, giveBackAiCredits } from './credits'
 import { buildConversationContext } from './context'
 import { retrieveKnowledge } from './knowledge'
-import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
 import { logAiUsage } from './usage'
@@ -112,6 +112,9 @@ export async function dispatchInboundToAiReply(
       return
     }
 
+    // Out of AI credits: stay silent, the message waits for a person.
+    if (!(await claimAiCredits(accountId, config.managed, 'agent'))) return
+
     // Every gate has passed — we're committed to attempting a reply, so
     // show the customer "typing…" (and mark their message read) while the
     // retrieval + LLM round trips run. Meta clears the indicator after
@@ -136,7 +139,7 @@ export async function dispatchInboundToAiReply(
       knowledge,
     })
 
-    const { text, handoff, usage } = await generateReply({
+    const { text, handoff, usage } = await generateClaimedReply(accountId, {
       config,
       systemPrompt,
       messages,
@@ -188,6 +191,8 @@ export async function dispatchInboundToAiReply(
       inboundMessageId &&
       (await hasNewerInbound(db, conversationId, inboundMessageId))
     ) {
+      // This reply is dropped: the newer message gets its own.
+      await giveBackAiCredits(accountId, config.managed, 'agent', 1)
       return
     }
 
