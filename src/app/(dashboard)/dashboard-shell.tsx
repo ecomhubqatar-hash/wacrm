@@ -23,8 +23,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const { info } = useBilling();
   // While the workspace is closed there is nothing to navigate to: the
-  // gate below shows the prices and a way to sign out.
-  const closed = !!info && !isOpen(info.state);
+  // gate below shows the terms or the prices, and a way to sign out.
+  const closed = !!info && (info.needs_terms || !isOpen(info.state));
   const router = useRouter();
   const t = useTranslations("DashboardShell");
   usePreloadViews();

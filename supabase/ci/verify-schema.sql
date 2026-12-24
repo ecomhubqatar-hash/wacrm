@@ -288,6 +288,14 @@ BEGIN
     RAISE EXCEPTION 'the free trial is not enforced — migration 075 did not apply';
   END IF;
 
+  -- 077: new clients accept the terms first, and the record can't be edited.
+  IF pg_get_functiondef('public.my_workspace_open()'::regprocedure) NOT LIKE '%terms_version%'
+     OR has_table_privilege('authenticated', 'public.terms_acceptances', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_table_privilege('service_role', 'public.terms_acceptances', 'INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.accept_terms(uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'accepting the terms is not enforced — migration 077 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

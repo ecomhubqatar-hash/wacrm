@@ -20,7 +20,8 @@
 -- Existing clients keep the status they have.
 --
 -- Needs 072. Idempotent — safe to re-run. Run it again after re-running 066
--- or 072, which hold earlier versions of the functions below.
+-- or 072, which hold earlier versions of the functions below, and run 077
+-- after it.
 -- ============================================================
 
 ALTER TABLE account_plans DROP CONSTRAINT IF EXISTS account_plans_status_check;

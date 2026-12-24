@@ -262,6 +262,21 @@ export function ClientsManager() {
                           : state === "active" && t("noEndDate")}
                       </p>
                     )}
+                    {c.terms_accepted_at ? (
+                      <p
+                        className="text-xs text-muted-foreground"
+                        title={t("termsDetail", {
+                          name: c.terms_accepted_by ?? "",
+                          version: c.terms_version ?? "",
+                        })}
+                      >
+                        {t("termsAccepted", { date: formatDay(c.terms_accepted_at, locale) })}
+                      </p>
+                    ) : (
+                      c.terms_required && (
+                        <p className="text-xs text-muted-foreground">{t("termsNotAccepted")}</p>
+                      )
+                    )}
                     {c.requested_period && (neverPaid || state === "locked") && (
                       <button
                         type="button"

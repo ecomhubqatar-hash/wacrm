@@ -134,11 +134,11 @@ function RequestNumbers({ info }: { info: BillingInfo }) {
       <CardHeader>
         <CardTitle>{t('moreNumbers')}</CardTitle>
         <CardDescription>
-          {price === null
-            ? t('moreNumbersDesc')
-            : t(paidMonthly ? 'moreNumbersPriceMonthly' : 'moreNumbersPrice', {
-                price: formatMoney(price, info.settings.currency, locale),
-              })}
+          {t('moreNumbersDesc')}{' '}
+          {price !== null &&
+            t(paidMonthly ? 'moreNumbersPriceMonthly' : 'moreNumbersPrice', {
+              price: formatMoney(price, info.settings.currency, locale),
+            })}
         </CardDescription>
       </CardHeader>
       <CardContent>

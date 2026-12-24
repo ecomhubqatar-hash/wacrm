@@ -3554,7 +3554,9 @@
       "keyCheckFailed": "키를 확인하지 못했습니다. 다시 시도하세요."
     },
     "billing": {
-      "loadFailed": "요금제를 불러오지 못했습니다"
+      "loadFailed": "요금제를 불러오지 못했습니다",
+      "termsChanged": "이용약관이 변경되었습니다. 페이지를 새로고침해 새 버전을 읽어 주세요.",
+      "termsFailed": "약관 동의를 저장하지 못했습니다."
     }
   },
   "AuthShell": {
@@ -3567,7 +3569,8 @@
     "officialApi": "공식 WhatsApp Business API",
     "privacy": "개인정보 처리방침",
     "showPassword": "비밀번호 표시",
-    "hidePassword": "비밀번호 숨기기"
+    "hidePassword": "비밀번호 숨기기",
+    "terms": "이용약관"
   },
   "SocialChannels": {
     "title": "Facebook 및 Instagram",
@@ -3864,7 +3867,10 @@
     "price": "가격",
     "priceMonth": "월 {price}",
     "priceYear": "연 {price}",
-    "noAiInTrial": "첫 결제 후 이용 가능"
+    "noAiInTrial": "첫 결제 후 이용 가능",
+    "termsAccepted": "{date} 약관 동의",
+    "termsDetail": "{name} 동의, 버전 {version}",
+    "termsNotAccepted": "아직 약관에 동의하지 않음"
   },
   "Billing": {
     "title": "요금제 및 결제",
@@ -3879,17 +3885,17 @@
     "askHowToPay": "결제 방법은 문의해 주세요.",
     "messageUs": "WhatsApp으로 문의",
     "whatsappMessage": "안녕하세요, CRM 요금제를 결제하고 싶습니다. 워크스페이스: {name}",
-    "moreNumbers": "WhatsApp 번호 추가",
-    "moreNumbersDesc": "추가 번호를 요청하시면 연락드리겠습니다.",
-    "moreNumbersPrice": "추가 번호는 개당 연 {price}입니다. 갱신일 전에 추가하면 남은 개월 수만큼만 결제합니다.",
+    "moreNumbers": "WhatsApp Business 계정 추가",
+    "moreNumbersDesc": "휴대폰 앱을 계속 사용하거나 다른 WhatsApp API를 추가하세요. 요청하시면 연락드리겠습니다.",
+    "moreNumbersPrice": "추가 계정은 개당 연 {price}입니다. 갱신일 전에 추가하면 남은 개월 수만큼만 결제합니다.",
     "howMany": "몇 개를 추가할까요?",
     "request": "요청",
-    "requested": "번호 {count}개를 추가로 요청했습니다. 연락드리겠습니다.",
+    "requested": "추가 계정 {count}개를 요청했습니다. 연락드리겠습니다.",
     "cancelRequest": "요청 취소",
     "requestSent": "요청을 보냈습니다",
     "requestCancelled": "요청을 취소했습니다",
     "requestFailed": "요청을 보내지 못했습니다",
-    "adminsOnly": "번호 추가는 워크스페이스 관리자에게 요청하세요.",
+    "adminsOnly": "계정 추가는 워크스페이스 관리자에게 요청하세요.",
     "dueSoonTitle": "요금제가 {date}에 종료됩니다",
     "lateTitle": "결제 기한이 {date}에 지났습니다",
     "lockWarning": "결제하지 않으면 {date} 이후 CRM이 닫힙니다. 데이터는 보관됩니다.",
@@ -3957,13 +3963,13 @@
     "pricePerYear": "연 {price}",
     "sameAsMonthly": "월 {price}에 해당합니다.",
     "youSave": "{percent}% 절약됩니다.",
-    "planIncludes": "요금제에는 WhatsApp 번호 {numbers}개와 매월 AI 에이전트 크레딧 {credits, number}개가 포함됩니다.",
+    "planIncludes": "요금제에는 WhatsApp API {numbers}개와 매월 AI 에이전트 크레딧 {credits, number}개가 포함됩니다.",
     "whatsappMessage_monthly": "안녕하세요, CRM 요금제를 월간으로 결제하고 싶습니다. 워크스페이스: {name}",
     "whatsappMessage_yearly": "안녕하세요, CRM 요금제를 연간으로 결제하고 싶습니다. 워크스페이스: {name}",
     "aiInTrialTitle": "AI는 유료 요금제에 포함됩니다",
     "aiInTrialBody": "AI 에이전트와 AI 슈퍼비전은 무료 체험에 포함되지 않습니다. 이용하려면 요금제를 선택하세요.",
     "perMonth": "월간 결제 금액",
-    "moreNumbersPriceMonthly": "추가 번호는 개당 월 {price}입니다."
+    "moreNumbersPriceMonthly": "추가 계정은 개당 월 {price}입니다."
   },
   "AiRules": {
     "title": "AI 슈퍼비전",
@@ -4366,5 +4372,18 @@
       "locked": "AI 슈퍼비전 패키지가 필요합니다.",
       "not_ready": "규칙은 켜져 있지만 AI가 아직 연결되지 않았습니다."
     }
+  },
+  "ClientTerms": {
+    "title": "시작하기 전에",
+    "updatedTitle": "이용약관이 변경되었습니다",
+    "intro": "이용약관을 읽고 동의해 주세요. Meta의 WhatsApp 규칙이 포함되어 있습니다.",
+    "ruleOptIn": "수신에 동의한 사람에게만 메시지를 보내고, 요청하면 중단하세요.",
+    "ruleBanned": "스팸과 Meta가 금지한 상품은 허용되지 않습니다.",
+    "ruleMeta": "본인의 Meta 계정을 사용합니다. 규칙을 어기면 Meta가 계정을 제한하거나 닫을 수 있고, 저희도 CRM을 닫을 수 있습니다.",
+    "agree": "Meta의 WhatsApp 규칙을 포함한 <link>이용약관</link>을 읽었으며 회사를 대표하여 동의합니다.",
+    "askAdmin": "먼저 워크스페이스 관리자가 이용약관에 동의해야 합니다.",
+    "continue": "계속",
+    "signOut": "로그아웃",
+    "failed": "저장하지 못했습니다. 다시 시도해 주세요."
   }
 }

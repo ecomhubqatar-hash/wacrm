@@ -3554,7 +3554,9 @@
       "keyCheckFailed": "Couldn't check the key. Try again."
     },
     "billing": {
-      "loadFailed": "Could not load your plan"
+      "loadFailed": "Could not load your plan",
+      "termsChanged": "The terms have changed. Reload the page to read the new version.",
+      "termsFailed": "Could not save that you accepted the terms."
     }
   },
   "AuthShell": {
@@ -3567,7 +3569,8 @@
     "officialApi": "Official WhatsApp Business API",
     "privacy": "Privacy policy",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "terms": "Terms"
   },
   "SocialChannels": {
     "title": "Facebook & Instagram",
@@ -3864,7 +3867,10 @@
     "price": "Price",
     "priceMonth": "{price} a month",
     "priceYear": "{price} a year",
-    "noAiInTrial": "After the first payment"
+    "noAiInTrial": "After the first payment",
+    "termsAccepted": "Terms accepted {date}",
+    "termsDetail": "Accepted by {name}, version {version}",
+    "termsNotAccepted": "Terms not accepted yet"
   },
   "Billing": {
     "title": "Plan & billing",
@@ -3879,17 +3885,17 @@
     "askHowToPay": "Contact us to arrange your payment.",
     "messageUs": "Message us on WhatsApp",
     "whatsappMessage": "Hello, I want to pay for my CRM plan. Workspace: {name}",
-    "moreNumbers": "More WhatsApp numbers",
-    "moreNumbersDesc": "Ask for extra numbers and we will get back to you.",
-    "moreNumbersPrice": "Each extra number costs {price} a year. If you add one before your renewal date, you pay only for the months left.",
+    "moreNumbers": "Extra WhatsApp Business account",
+    "moreNumbersDesc": "Keep using the phone app, or add another WhatsApp API. Ask for one and we will get back to you.",
+    "moreNumbersPrice": "Each extra account costs {price} a year. If you add one before your renewal date, you pay only for the months left.",
     "howMany": "How many more?",
     "request": "Request",
-    "requested": "{count, plural, one {You asked for # more number.} other {You asked for # more numbers.}} We will contact you.",
+    "requested": "{count, plural, one {You asked for # extra account.} other {You asked for # extra accounts.}} We will contact you.",
     "cancelRequest": "Cancel request",
     "requestSent": "Request sent",
     "requestCancelled": "Request cancelled",
     "requestFailed": "Could not send the request",
-    "adminsOnly": "Ask an admin of your workspace to request more numbers.",
+    "adminsOnly": "Ask an admin of your workspace to request extra accounts.",
     "dueSoonTitle": "Your plan ends on {date}",
     "lateTitle": "Your payment was due on {date}",
     "lockWarning": "Without a payment, the CRM closes after {date}. Your data is kept.",
@@ -3957,13 +3963,13 @@
     "pricePerYear": "{price} a year",
     "sameAsMonthly": "That is {price} a month.",
     "youSave": "You save {percent}%.",
-    "planIncludes": "The plan includes {numbers, plural, one {# WhatsApp number} other {# WhatsApp numbers}} and {credits, number} AI agent credits a month.",
+    "planIncludes": "The plan includes {numbers, plural, one {# WhatsApp API} other {# WhatsApp APIs}} and {credits, number} AI agent credits a month.",
     "whatsappMessage_monthly": "Hello, I want to pay for my CRM plan monthly. Workspace: {name}",
     "whatsappMessage_yearly": "Hello, I want to pay for my CRM plan yearly. Workspace: {name}",
     "aiInTrialTitle": "AI comes with a paid plan",
     "aiInTrialBody": "The AI agent and AI Supervision aren't part of the free trial. Choose a plan to use them.",
     "perMonth": "Monthly payment",
-    "moreNumbersPriceMonthly": "Each extra number costs {price} a month."
+    "moreNumbersPriceMonthly": "Each extra account costs {price} a month."
   },
   "AiRules": {
     "title": "AI Supervision",
@@ -4366,5 +4372,18 @@
       "locked": "Needs an AI Supervision pack.",
       "not_ready": "Rules are on, but the AI isn't connected yet."
     }
+  },
+  "ClientTerms": {
+    "title": "Before you start",
+    "updatedTitle": "Our terms have changed",
+    "intro": "Please read and accept the terms and conditions. They include Meta’s rules for WhatsApp:",
+    "ruleOptIn": "Only message people who agreed to hear from you, and stop when they ask.",
+    "ruleBanned": "No spam, and no products that Meta bans.",
+    "ruleMeta": "You use your own Meta account. Meta can restrict or close it if the rules are broken, and so can we with your CRM.",
+    "agree": "I have read and accept the <link>terms and conditions</link>, including Meta’s WhatsApp rules, for my business.",
+    "askAdmin": "An admin of your workspace needs to accept the terms and conditions first.",
+    "continue": "Continue",
+    "signOut": "Sign out",
+    "failed": "Could not save. Please try again."
   }
 }

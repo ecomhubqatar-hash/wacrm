@@ -3554,7 +3554,9 @@
       "keyCheckFailed": "No se pudo comprobar la clave. Inténtalo de nuevo."
     },
     "billing": {
-      "loadFailed": "No se pudo cargar tu plan"
+      "loadFailed": "No se pudo cargar tu plan",
+      "termsChanged": "Los términos han cambiado. Recarga la página para leer la nueva versión.",
+      "termsFailed": "No se pudo guardar que aceptaste los términos."
     }
   },
   "AuthShell": {
@@ -3567,7 +3569,8 @@
     "officialApi": "API oficial de WhatsApp Business",
     "privacy": "Política de privacidad",
     "showPassword": "Mostrar contraseña",
-    "hidePassword": "Ocultar contraseña"
+    "hidePassword": "Ocultar contraseña",
+    "terms": "Términos"
   },
   "SocialChannels": {
     "title": "Facebook e Instagram",
@@ -3864,7 +3867,10 @@
     "price": "Precio",
     "priceMonth": "{price} al mes",
     "priceYear": "{price} al año",
-    "noAiInTrial": "Después del primer pago"
+    "noAiInTrial": "Después del primer pago",
+    "termsAccepted": "Términos aceptados el {date}",
+    "termsDetail": "Aceptados por {name}, versión {version}",
+    "termsNotAccepted": "Términos aún no aceptados"
   },
   "Billing": {
     "title": "Plan y facturación",
@@ -3879,17 +3885,17 @@
     "askHowToPay": "Contáctanos para acordar el pago.",
     "messageUs": "Escríbenos por WhatsApp",
     "whatsappMessage": "Hola, quiero pagar mi plan del CRM. Espacio: {name}",
-    "moreNumbers": "Más números de WhatsApp",
-    "moreNumbersDesc": "Pide números extra y te responderemos.",
-    "moreNumbersPrice": "Cada número extra cuesta {price} al año. Si añades uno antes de la fecha de renovación, pagas solo los meses que quedan.",
+    "moreNumbers": "Cuenta extra de WhatsApp Business",
+    "moreNumbersDesc": "Sigue usando la app del teléfono o añade otra API de WhatsApp. Pídela y te responderemos.",
+    "moreNumbersPrice": "Cada cuenta extra cuesta {price} al año. Si añades una antes de la fecha de renovación, pagas solo los meses que quedan.",
     "howMany": "¿Cuántos más?",
     "request": "Solicitar",
-    "requested": "{count, plural, one {Pediste # número más.} other {Pediste # números más.}} Te contactaremos.",
+    "requested": "{count, plural, one {Pediste # cuenta extra.} other {Pediste # cuentas extra.}} Te contactaremos.",
     "cancelRequest": "Cancelar solicitud",
     "requestSent": "Solicitud enviada",
     "requestCancelled": "Solicitud cancelada",
     "requestFailed": "No se pudo enviar la solicitud",
-    "adminsOnly": "Pide a un administrador de tu espacio que solicite más números.",
+    "adminsOnly": "Pide a un administrador de tu espacio que solicite cuentas extra.",
     "dueSoonTitle": "Tu plan termina el {date}",
     "lateTitle": "Tu pago vencía el {date}",
     "lockWarning": "Sin un pago, el CRM se cierra después del {date}. Tus datos se conservan.",
@@ -3957,13 +3963,13 @@
     "pricePerYear": "{price} al año",
     "sameAsMonthly": "Equivale a {price} al mes.",
     "youSave": "Ahorras un {percent}%.",
-    "planIncludes": "El plan incluye {numbers, plural, one {# número de WhatsApp} other {# números de WhatsApp}} y {credits, number} créditos del agente de IA al mes.",
+    "planIncludes": "El plan incluye {numbers, plural, one {# API de WhatsApp} other {# API de WhatsApp}} y {credits, number} créditos del agente de IA al mes.",
     "whatsappMessage_monthly": "Hola, quiero pagar mi plan del CRM cada mes. Espacio de trabajo: {name}",
     "whatsappMessage_yearly": "Hola, quiero pagar mi plan del CRM cada año. Espacio de trabajo: {name}",
     "aiInTrialTitle": "La IA viene con un plan de pago",
     "aiInTrialBody": "El agente de IA y la Supervisión IA no forman parte de la prueba gratis. Elige un plan para usarlos.",
     "perMonth": "Pago mensual",
-    "moreNumbersPriceMonthly": "Cada número adicional cuesta {price} al mes."
+    "moreNumbersPriceMonthly": "Cada cuenta extra cuesta {price} al mes."
   },
   "AiRules": {
     "title": "Supervisión IA",
@@ -4366,5 +4372,18 @@
       "locked": "Necesita un paquete de Supervisión IA.",
       "not_ready": "Hay reglas activas, pero la IA aún no está conectada."
     }
+  },
+  "ClientTerms": {
+    "title": "Antes de empezar",
+    "updatedTitle": "Nuestros términos han cambiado",
+    "intro": "Lee y acepta los términos y condiciones. Incluyen las reglas de Meta para WhatsApp:",
+    "ruleOptIn": "Escribe solo a personas que aceptaron recibir tus mensajes, y deja de hacerlo cuando lo pidan.",
+    "ruleBanned": "Nada de spam ni de productos que Meta prohíbe.",
+    "ruleMeta": "Usas tu propia cuenta de Meta. Meta puede restringirla o cerrarla si se incumplen las reglas, y nosotros también tu CRM.",
+    "agree": "He leído y acepto los <link>términos y condiciones</link>, incluidas las reglas de WhatsApp de Meta, en nombre de mi empresa.",
+    "askAdmin": "Primero, un administrador de tu espacio debe aceptar los términos y condiciones.",
+    "continue": "Continuar",
+    "signOut": "Cerrar sesión",
+    "failed": "No se pudo guardar. Inténtalo de nuevo."
   }
 }

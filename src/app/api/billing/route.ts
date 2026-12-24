@@ -4,6 +4,7 @@ import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { hasMinRole } from '@/lib/auth/roles'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
+import { needsTerms, type TermsStatus } from '@/lib/platform/terms'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 import {
   AI_PACK_COLUMNS,
@@ -56,6 +57,10 @@ export interface BillingInfo extends NumberPlan {
   monthly_amount: number | null
   settings: PlatformSettings
   can_manage: boolean
+  /** Ask them to accept the terms before anything else. */
+  needs_terms: boolean
+  /** The version they accepted last. */
+  terms_version: string | null
 }
 
 /** GET: the caller's own plan. Works while the workspace is locked. */
@@ -69,7 +74,7 @@ export async function GET() {
       db
         .from('account_plans')
         .select(
-          'status, paid_until, trial_ends_at, billing_period, requested_period, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits, included_numbers, paid_extra_numbers, free_extra_numbers',
+          'status, paid_until, trial_ends_at, billing_period, requested_period, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits, included_numbers, paid_extra_numbers, free_extra_numbers, terms_required, terms_version',
         )
         .eq('account_id', accountId)
         .maybeSingle(),
@@ -96,7 +101,8 @@ export async function GET() {
 
     const row = plan.data as
       | (NumberPlan &
-          PlanAccess & {
+          PlanAccess &
+          TermsStatus & {
             billing_period: BillingPeriod
             requested_period: BillingPeriod | null
             requested_extra_numbers: number
@@ -127,6 +133,7 @@ export async function GET() {
       ai_addon: aiAddon,
       ai_pack_id: row?.ai_pack_id ?? null,
     }
+    const canManage = hasMinRole(role, 'admin')
     const info: BillingInfo = {
       enabled: true,
       state,
@@ -163,7 +170,9 @@ export async function GET() {
       yearly_amount: periodAmount('yearly', prices, aiPacks, billed),
       monthly_amount: periodAmount('monthly', prices, aiPacks, billed),
       settings: prices,
-      can_manage: hasMinRole(role, 'admin'),
+      can_manage: canManage,
+      needs_terms: needsTerms(row, canManage),
+      terms_version: row?.terms_version ?? null,
     }
     return NextResponse.json(info)
   } catch (error) {

@@ -6,6 +6,7 @@ import { Loader2, LockKeyhole, LogOut } from "lucide-react";
 import Link from "next/link";
 
 import type { BillingInfo } from "@/app/api/billing/route";
+import { TermsScreen } from "@/components/billing/terms-screen";
 import { PlanChoice } from "@/components/billing/plan-choice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,12 +26,14 @@ import {
 } from "@/lib/platform/plan";
 
 /**
- * Shows how to pay instead of the page while the workspace is closed, and
+ * Asks a new client to accept the terms, then shows how to pay instead of
+ * the page while the workspace is closed, and
  * a reminder above it when payment is due. This is only what people see:
  * the database and the API routes do the actual locking.
  */
 export function WorkspaceGate({ children }: { children: ReactNode }) {
   const { info } = useBilling();
+  if (info?.needs_terms) return <TermsScreen info={info} />;
   if (info && !isOpen(info.state)) return <ClosedScreen info={info} />;
   return (
     <>
