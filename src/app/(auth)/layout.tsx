@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Familjen_Grotesk } from "next/font/google";
 import { AuthShell } from "@/components/auth/auth-shell";
+
+// Headings on the signed-out pages only.
+const authFont = Familjen_Grotesk({
+  variable: "--font-auth",
+  subsets: ["latin"],
+});
 
 // Shared metadata for auth pages (login / signup / forgot-password).
 // None of these should be indexed — they'd compete with the marketing
@@ -21,5 +28,9 @@ export const metadata: Metadata = {
 };
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return <AuthShell>{children}</AuthShell>;
+  return (
+    <div className={authFont.variable}>
+      <AuthShell>{children}</AuthShell>
+    </div>
+  );
 }

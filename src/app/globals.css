@@ -275,45 +275,53 @@ html[data-mode="light"][data-theme="emerald"] {
     to { opacity: 1; transform: none; }
   }
 
-  /* Auth preview: messages arrive one after another, then loop.
-     Typing dots and the agent reply share one grid cell so nothing jumps. */
-  .chat-in, .chat-typing, .chat-reply, .chat-later {
-    opacity: 0;
-    animation: chat-in 9s ease-out 0.3s infinite;
+  /* Signed-out pages: the inbox wallpaper, tinted with the accent. */
+  .auth-wall {
+    background-color: color-mix(in oklab, var(--primary) 11%, var(--background));
   }
-  .chat-typing { animation-name: chat-typing; }
-  .chat-reply { animation-name: chat-in-late; }
-  .chat-later { animation-name: chat-in-later; }
-  @keyframes chat-in {
-    0%, 2% { opacity: 0; transform: translateY(6px); }
-    6%, 92% { opacity: 1; transform: none; }
-    98%, 100% { opacity: 0; }
+  /* Dark cards need to stand clear of the tinted wallpaper. */
+  html[data-mode="dark"] .auth-wall {
+    --card: oklch(0.235 0.014 190);
   }
-  @keyframes chat-typing {
-    0%, 10% { opacity: 0; transform: translateY(6px); }
-    13%, 24% { opacity: 1; transform: none; }
-    26%, 100% { opacity: 0; }
+  .auth-wall::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--primary);
+    opacity: 0.6;
+    /* Faded out at the top and bottom, where the logo and footer sit. */
+    mask:
+      url("/inbox-doodle.svg") 0 0 / 300px,
+      linear-gradient(transparent 5rem, #000 11rem calc(100% - 13rem), transparent calc(100% - 7rem));
+    mask-composite: intersect;
   }
-  @keyframes chat-in-late {
-    0%, 25% { opacity: 0; transform: translateY(6px); }
-    29%, 92% { opacity: 1; transform: none; }
-    98%, 100% { opacity: 0; }
+  .auth-card {
+    box-shadow: 0 1px 2px oklch(0.2 0.03 168 / 0.08), 0 16px 40px -16px oklch(0.2 0.03 168 / 0.22);
   }
-  @keyframes chat-in-later {
-    0%, 45% { opacity: 0; transform: translateY(6px); }
-    49%, 92% { opacity: 1; transform: none; }
-    98%, 100% { opacity: 0; }
+  .auth-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: calc(100% - 1px);
+    width: 14px;
+    height: 18px;
+    background: var(--card);
+    clip-path: path("M14 0 H3 C0 0 -1 2.5 1 4.5 L14 18 Z");
   }
-  .typing-dot { animation: typing-dot 1s ease-in-out infinite; }
-  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
-  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes typing-dot {
-    0%, 60%, 100% { opacity: 0.3; transform: none; }
-    30% { opacity: 1; transform: translateY(-2px); }
+  .auth-bubble {
+    box-shadow: 0 1px 2px oklch(0.2 0.03 168 / 0.12);
+    animation: auth-bubble 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .auth-bubble-out {
+    background: color-mix(in oklab, var(--primary) 24%, var(--card));
+  }
+  @keyframes auth-bubble {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .page-enter, .chat-in, .chat-reply, .chat-later, .typing-dot { animation: none !important; opacity: 1; transform: none; }
-    .chat-typing { display: none; }
+    .page-enter, .auth-bubble { animation: none; }
   }
 }
