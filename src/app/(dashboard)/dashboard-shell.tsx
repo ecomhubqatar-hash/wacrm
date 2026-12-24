@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { BillingProvider } from "@/hooks/use-billing";
+import { MetaCardProvider } from "@/hooks/use-meta-card";
 import { WorkspaceGate } from "@/components/billing/workspace-gate";
 import { usePreloadViews } from "@/hooks/use-preload-views";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -79,7 +80,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <BillingProvider>
-        <DashboardShellInner>{children}</DashboardShellInner>
+        <MetaCardProvider>
+          <DashboardShellInner>{children}</DashboardShellInner>
+        </MetaCardProvider>
       </BillingProvider>
     </AuthProvider>
   );

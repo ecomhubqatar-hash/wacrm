@@ -6,12 +6,15 @@ import { Suspense, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useMetaCard } from "@/hooks/use-meta-card";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import {
   Bot,
   Building2,
+  Check,
   ChevronDown,
   CircleDollarSign,
+  CreditCard,
   Crown,
   Home,
   LogOut,
@@ -232,6 +235,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           </Suspense>
         </nav>
 
+        <MetaCardButton onNavigate={onClose} />
+
         <div className="shrink-0 border-t border-sidebar-border p-3">
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -304,6 +309,53 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </div>
       </aside>
     </>
+  );
+}
+
+/**
+ * Opens Meta's WhatsApp Manager, where the business adds its own card for
+ * Meta's message fees. The CRM never handles the card.
+ */
+function MetaCardButton({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useTranslations("MetaCard");
+  const { status, href, onOpen } = useMetaCard();
+  if (!status || status.state === "not_connected") return null;
+  const added = status.state === "added";
+
+  return (
+    <div className="shrink-0 px-3 pb-3">
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        onClick={() => {
+          onOpen();
+          onNavigate?.();
+        }}
+        className="flex h-10 w-full items-center gap-3 rounded-lg border border-sidebar-border bg-card px-[9px] text-sm font-medium whitespace-nowrap text-foreground transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <span className="relative shrink-0">
+          <CreditCard className="size-5 text-muted-foreground" aria-hidden />
+          {status.state === "missing" && (
+            <span
+              aria-hidden
+              className="absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-card bg-amber-500"
+            />
+          )}
+        </span>
+        {added ? (
+          <span className={cn("flex min-w-0 flex-1 items-center justify-between gap-2", WIDE_ONLY)}>
+            {t("fees")}
+            <span className="flex items-center gap-1 text-xs text-primary">
+              <Check className="size-3.5" aria-hidden />
+              {t("added")}
+            </span>
+          </span>
+        ) : (
+          <span className={cn("truncate", WIDE_ONLY)}>{t("add")}</span>
+        )}
+      </a>
+    </div>
   );
 }
 

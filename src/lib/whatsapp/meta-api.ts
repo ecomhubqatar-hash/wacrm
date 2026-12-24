@@ -170,6 +170,29 @@ export async function getPhoneNumberHealth(
   return health
 }
 
+/**
+ * Whether a WhatsApp account has a way to pay Meta's message fees.
+ *
+ * Meta leaves `primary_funding_id` out when no card (or credit line) is
+ * attached, and then refuses messages that cost money.
+ * https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution/messaging/
+ */
+export async function hasPaymentMethod(args: {
+  wabaId: string
+  accessToken: string
+}): Promise<boolean> {
+  const { wabaId, accessToken } = args
+  const response = await fetch(`${META_API_BASE}/${wabaId}?fields=id,primary_funding_id`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const waba = (await response.json()) as { primary_funding_id?: string | number | null }
+  return !!waba.primary_funding_id && String(waba.primary_funding_id) !== '0'
+}
+
 // ============================================================
 // Cloud API registration (subscription for inbound webhooks)
 // ============================================================

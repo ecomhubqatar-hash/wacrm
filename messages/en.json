@@ -4423,5 +4423,20 @@
       "title": "You don't get alerts from {workspace}",
       "body": "No alerts are sent to {email}."
     }
+  },
+  "MetaCard": {
+    "add": "Add card for Meta fees",
+    "fees": "Meta fees",
+    "added": "Card added",
+    "title": "Last step: add your card for Meta fees",
+    "description": "Meta charges its WhatsApp message fees straight to your card. You add it on Meta's website, so we never see it.",
+    "step1": "Press the button below and log in with the Facebook account you used to connect this number.",
+    "step2": "On Overview, press Add payment method.",
+    "step3": "Enter your card, then come back here.",
+    "later": "Until then, messages that cost money, such as broadcasts, won't be sent. You can also find this button at the bottom of the left menu.",
+    "notNow": "Not now",
+    "doneTitle": "Card added",
+    "doneDescription": "Meta will charge its message fees to your card. You're ready to send messages.",
+    "close": "Close"
   }
 }

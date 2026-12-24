@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useMetaCard } from '@/hooks/use-meta-card';
 import { useTranslations } from 'next-intl';
 import { loadNumberLimit } from '@/lib/platform/number-limit';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -30,6 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
 import { ConnectNumber } from './connect-number';
+import { MetaCardDialog } from './meta-card-dialog';
 import {
   Accordion,
   AccordionItem,
@@ -104,6 +106,8 @@ export function WhatsAppConfig() {
   const [switchingDefault, setSwitchingDefault] = useState(false);
   const addingNew = selectedId === NEW_NUMBER;
   const labelInputRef = useRef<HTMLInputElement>(null);
+  const { refresh: refreshMetaCard } = useMetaCard();
+  const [cardDialogOpen, setCardDialogOpen] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unknown');
   const [resetReason, setResetReason] = useState<ResetReason>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -290,6 +294,12 @@ export function WhatsAppConfig() {
     fetchConfig(accountId);
   }, [authLoading, profileLoading, user?.id, accountId, fetchConfig]);
 
+  /** After a number is connected: ask for the card, unless Meta has one. */
+  async function askForMetaCard() {
+    const card = await refreshMetaCard();
+    if (card?.state === 'missing' || card?.state === 'unknown') setCardDialogOpen(true);
+  }
+
   async function handleToggleMirrorMedia(next: boolean) {
     if (!config || !accountId || savingMirror) return;
     // Optimistic — the switch should feel instant; a failure rolls it
@@ -435,6 +445,7 @@ export function WhatsAppConfig() {
           addingNew ? { phoneNumberId: phoneNumberId.trim() } : { id: config?.id },
         );
       }
+      if (addingNew || !config) void askForMetaCard();
     } catch (err) {
       console.error('Save error:', err);
       toast.error(t('saveFailed'));
@@ -793,6 +804,7 @@ export function WhatsAppConfig() {
               mode={mode}
               onConnected={async (pid) => {
                 if (accountId) await fetchConfig(accountId, { phoneNumberId: pid });
+                void askForMetaCard();
               }}
             />
           ))}
@@ -1346,6 +1358,7 @@ export function WhatsAppConfig() {
         </Card>
       </div>
     </div>
+      <MetaCardDialog open={cardDialogOpen} onOpenChange={setCardDialogOpen} />
     </section>
   );
 }
