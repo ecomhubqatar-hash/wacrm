@@ -115,14 +115,16 @@ export function fetchAllContacts(db: SupabaseClient): Promise<Contact[]> {
 /** Customers who asked not to get broadcasts. Left out of every audience. */
 export function fetchOptedOutContactIds(db: SupabaseClient): Promise<Set<string>> {
   return withContext('opted-out contacts', async () => {
-    const rows = await fetchAllPages<{ id: string }>((from, to) =>
-      db
+    const rows = await fetchAllPages<{ id: string }>(async (from, to) => {
+      const page = await db
         .from('contacts')
         .select('id')
         .not('opted_out_at', 'is', null)
         .order('id')
-        .range(from, to),
-    );
+        .range(from, to);
+      // 42703: migration 068 hasn't been run, so nobody can have opted out.
+      return page.error?.code === '42703' ? { data: [], error: null } : page;
+    });
     return new Set(rows.map((row) => row.id));
   });
 }

@@ -19,7 +19,7 @@ interface Request {
   head: boolean;
 }
 
-function cappedPostgrest(tables: Record<string, Row[]>) {
+function cappedPostgrest(tables: Record<string, Row[]>, missingColumn?: string) {
   const requests: Request[] = [];
 
   const db = {
@@ -31,6 +31,7 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
       let count = false;
       let inChars = 0;
       let inValues = 0;
+      let usesMissingColumn = false;
 
       const builder = {
         select(_cols: string, opts?: { count?: string; head?: boolean }) {
@@ -48,6 +49,7 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
         },
         // Only ever `not(col, 'is', null)`.
         not(col: string) {
+          if (col === missingColumn) usesMissingColumn = true;
           filters.push((row) => row[col] != null);
           return builder;
         },
@@ -81,6 +83,15 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           if (inChars > MAX_IN_CLAUSE_CHARS) {
             return Promise.resolve(
               resolve({ data: null, count: null, error: { message: 'URI Too Long' } }),
+            );
+          }
+          if (usesMissingColumn) {
+            return Promise.resolve(
+              resolve({
+                data: null,
+                count: null,
+                error: { code: '42703', message: `column ${table}.${missingColumn} does not exist` },
+              }),
             );
           }
           let rows = (tables[table] ?? []).filter((row) =>
@@ -147,6 +158,12 @@ describe('resolveAudienceContacts', () => {
     expect(everyone.map((c) => c.id)).toEqual(kept);
     expect(tagged.map((c) => c.id)).toEqual(kept);
     expect(await countAudience(db, { type: 'all' })).toBe(4);
+  });
+
+  it('still sends when the opt-out column is not in the database yet', async () => {
+    const { db } = cappedPostgrest({ contacts: contacts(3) }, 'opted_out_at');
+    expect(await resolveAudienceContacts(db, { type: 'all' }, noCsv)).toHaveLength(3);
+    expect(await countAudience(db, { type: 'all' })).toBe(3);
   });
 
   it('returns every contact for "all" beyond the 1000-row cap', async () => {
