@@ -33,8 +33,8 @@ export function Pricing({ prices }: { prices: PublicPrices }) {
     ...(prices.extraNumber
       ? [
           {
-            name: 'Extra WhatsApp number',
-            about: 'One more number in the same inbox',
+            name: 'Extra WhatsApp Business account',
+            about: 'Keep using the phone app, or add another WhatsApp API',
             yearly: prices.extraNumber,
           },
         ]

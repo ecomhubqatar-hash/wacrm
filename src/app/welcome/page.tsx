@@ -113,9 +113,7 @@ export default async function WelcomePage() {
         <section className={s.hero}>
           <HeroDots className={s.heroDots} />
           <div className={s.heroText}>
-            <h1 className={s.display}>
-              Your whole team on one WhatsApp API
-            </h1>
+            <h1 className={s.display}>Your whole team on one WhatsApp API</h1>
             <p>
               Every customer chat lands in one shared inbox, with bots,
               broadcasts and your sales board around it. We are based in Doha,
