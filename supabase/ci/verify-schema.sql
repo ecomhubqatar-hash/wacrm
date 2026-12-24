@@ -235,6 +235,21 @@ BEGIN
     RAISE EXCEPTION 'the triggers that queue bot events are missing — migration 068 did not apply';
   END IF;
 
+  -- 071: rules and alerts are read-only for members, locked with the AI
+  -- add-on, and the timer's token and the counters are for the server only.
+  IF (SELECT count(*) FROM pg_policies
+       WHERE schemaname = 'public'
+         AND tablename IN ('alert_settings', 'ai_rules', 'ai_rule_events')
+         AND cmd = 'SELECT'
+         AND qual LIKE '%my_workspace_has_ai%') <> 3 THEN
+    RAISE EXCEPTION 'rules and alerts are not locked with the AI add-on — migration 071 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.alert_timer', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.claim_ai_read(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.due_no_reply_alerts(timestamptz)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can reach the alert timer — migration 071 grants are wrong';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

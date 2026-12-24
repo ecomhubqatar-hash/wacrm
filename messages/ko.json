@@ -132,6 +132,7 @@
     "accountMenu": "계정 메뉴",
     "deals": "거래",
     "clients": "고객사",
+    "rules": "규칙 및 알림",
     "broadcastLists": "브로드캐스트 목록"
   },
   "Header": {
@@ -2837,7 +2838,7 @@
     "unknownActor": "누군가",
     "unknownContact": "고객",
     "title": "알림",
-    "description": "다른 팀원이 나에게 배정한 대화가 여기에 표시됩니다.",
+    "description": "나에게 배정된 채팅과 고객 관련 알림이 여기에 표시됩니다.",
     "markAllRead": "모두 읽음으로 표시",
     "markReadFailed": "알림을 읽음으로 표시하지 못했습니다",
     "markAllFailed": "모두 읽음으로 표시하지 못했습니다",
@@ -2881,7 +2882,8 @@
       "tokensPerDay": "일별 토큰",
       "byModel": "모델별",
       "modelCalls": "{tokens} 토큰 · 호출 {count}회",
-      "partialWindow": "일부 기간만 표시 중 — 사용량이 많아 최근 기록만 요약되었습니다."
+      "partialWindow": "일부 기간만 표시 중 — 사용량이 많아 최근 기록만 요약되었습니다.",
+      "rules": "규칙"
     },
     "descriptionPack": "AI 에이전트를 설정하고 고객에게 답장하기 전에 테스트하세요.",
     "guideLink": "AI 크레딧 안내"
@@ -3771,8 +3773,6 @@
     "perYear": "연 금액",
     "paidFor": "결제 항목",
     "years": "{count, plural, =0 {추가 항목만} other {#년}}",
-    "extraOnlyHint": "갱신일 전에 추가한 번호용입니다. 고객의 종료일은 바뀌지 않습니다.",
-    "extraPaymentSaved": "{name}의 결제를 저장했습니다.",
     "chargeUntilRenewal": "{amount}을 청구하세요. {date} 갱신일까지 {months}개월분입니다.",
     "yearlyPrice": "연 요금",
     "addonPaymentSaved": "{name}의 결제를 저장했습니다.",
@@ -3791,6 +3791,8 @@
     "aiOption_free": "사용 가능, 무료",
     "aiOption_free_hint": "결제 없이 제공합니다.",
     "addonOnlyHint": "갱신일 전에 추가한 번호나 AI용입니다. 고객의 종료일은 바뀌지 않습니다.",
+    "extraOnlyHint": "갱신일 전에 추가한 번호용입니다. 고객의 종료일은 바뀌지 않습니다.",
+    "extraPaymentSaved": "{name}의 결제를 저장했습니다.",
     "aiPacks": "AI 가격",
     "aiPacksDescription": "고객이 받고 구매할 수 있는 항목입니다. 변경 사항은 모든 고객에게 적용됩니다.",
     "packsSaved": "AI 가격을 저장했습니다",
@@ -3915,6 +3917,178 @@
     "packLowBody": "이번 달 크레딧의 80% 이상을 사용했습니다. 모두 소진되면 AI 규칙이 대화 확인을 멈춥니다.",
     "packOutTitle": "AI 패키지 크레딧을 모두 사용했습니다",
     "packOutBody": "1일까지 AI 규칙이 대화 확인을 멈춥니다."
+  },
+  "AiRules": {
+    "title": "규칙 및 알림",
+    "description": "고객이 화가 났거나, 구매하려 하거나, 너무 오래 기다릴 때 어떻게 할지 정하세요.",
+    "loadFailed": "규칙을 불러올 수 없습니다.",
+    "retry": "다시 시도",
+    "locked": "이 워크스페이스에서는 규칙과 알림이 잠겨 있습니다.",
+    "needsUpdate": "규칙과 알림을 사용하려면 데이터베이스 업데이트가 필요합니다(마이그레이션 071).",
+    "saved": "저장됨",
+    "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+    "save": "저장",
+    "cancel": "취소",
+    "manager": "관리자",
+    "managerHint": "에스컬레이션된 채팅을 받고, 아무도 답하지 않으면 알림을 받습니다.",
+    "managerOwner": "워크스페이스 소유자",
+    "tabRules": "규칙",
+    "tabAlerts": "미응답 알림",
+    "tabEvents": "감지됨",
+    "tabEventsCount": "감지됨 ({count})",
+    "noteAi": "AI가 아직 설정되지 않아 규칙이 실행되지 않습니다. 미리 준비할 수는 있습니다. <link>AI 설정하기</link>",
+    "noteAiShared": "아직 AI를 사용할 수 없어 규칙이 실행되지 않습니다. 미리 준비할 수는 있습니다.",
+    "trialLeft": "규칙을 체험할 수 있는 무료 확인이 {count}회 남았습니다. 이후에는 AI 패키지가 필요합니다.",
+    "noteEmail": "이 CRM에 아직 이메일이 설정되지 않았습니다. 그때까지 알림은 알림 메뉴에 표시됩니다.",
+    "noteTimer": "대기 중인 고객을 확인하는 타이머가 실행되지 않아 알림이 전송되지 않습니다. CRM 운영자에게 문의하세요.",
+    "when": "조건",
+    "do": "동작",
+    "empty": "아직 규칙이 없습니다. 직접 작성하거나 준비된 규칙으로 시작하세요.",
+    "newRule": "새 규칙",
+    "adminsOnly": "관리자만 규칙을 변경할 수 있습니다.",
+    "statusOf": "{name} 작동 방식",
+    "more": "{name} 더보기",
+    "edit": "수정",
+    "delete": "삭제",
+    "deleteTitle": "{name} 규칙을 삭제할까요?",
+    "deleteDesc": "규칙이 즉시 중지됩니다. 이미 감지한 내용은 목록에 남습니다.",
+    "dailyLimit": "하루에 읽을 최대 채팅 수:",
+    "readToday": "오늘 {count}개 읽음",
+    "status": {
+      "paused": "일시 중지",
+      "suggest": "제안만",
+      "auto": "자동 실행"
+    },
+    "action": {
+      "manager": "관리자",
+      "owner": "소유자",
+      "gone": "(삭제됨)",
+      "assignTo": "{name}에게 배정",
+      "notifyTo": "{name}에게 알림",
+      "tagAs": "{name} 태그 추가",
+      "pauseAi": "채팅의 AI 답장 중지"
+    },
+    "starters": {
+      "angry": {
+        "name": "화난 고객",
+        "when": "고객이 화가 났거나 불만을 제기하거나, 환불을 요청하거나, 같은 요청을 여러 번 반복했을 때."
+      },
+      "person": {
+        "name": "상담원 요청",
+        "when": "고객이 사람, 관리자 또는 팀원과 이야기하고 싶다고 할 때."
+      },
+      "buy": {
+        "name": "구매 준비 완료",
+        "when": "고객이 지금 구매하려는 것이 분명할 때: 결제나 주문 방법을 묻거나 구매를 확정할 때."
+      }
+    },
+    "dialog": {
+      "newTitle": "새 규칙",
+      "editTitle": "규칙 수정",
+      "description": "AI가 새 메시지를 이 규칙과 비교합니다.",
+      "words": "원하는 내용을 직접 적어 보세요",
+      "wordsPlaceholder": "배송 지연으로 불만을 제기하면 채팅을 관리자에게 넘기고 긴급 태그를 붙여 주세요",
+      "write": "규칙으로 만들기",
+      "notPossible": "규칙으로 할 수 없는 부분:",
+      "name": "이름",
+      "when": "조건",
+      "whenPlaceholder": "고객이 배송이 늦는다고 불만을 제기할 때",
+      "do": "동작",
+      "kind": {
+        "assign": "채팅 배정",
+        "notify": "알림 보내기",
+        "tag": "고객 태그 추가",
+        "pause_ai": "채팅의 AI 답장 중지"
+      },
+      "theManager": "관리자",
+      "theOwner": "워크스페이스 소유자",
+      "actionLabel": "동작 {number}",
+      "targetLabel": "동작 {number}: 대상 또는 태그",
+      "removeAction": "동작 {number} 제거",
+      "addAction": "동작 추가",
+      "try": "이전 채팅으로 테스트",
+      "tryPlaceholder": "채팅 선택",
+      "tryButton": "테스트",
+      "tryYes": "네, 이 규칙이 적용됩니다",
+      "tryNo": "아니요, 이 규칙은 적용되지 않습니다",
+      "someone": "알 수 없는 고객",
+      "failed": "실패했습니다. 다시 시도하세요.",
+      "cancel": "취소",
+      "save": "저장",
+      "add": "규칙 추가",
+      "startsAsSuggest": "새 규칙은 제안만 합니다. 규칙을 신뢰할 수 있으면 목록에서 자동으로 바꾸세요."
+    },
+    "alerts": {
+      "on": "고객이 오래 기다리면 알림",
+      "onHint": "이메일과 CRM 알림을 보냅니다. AI를 사용하지 않습니다.",
+      "firstBefore": "첫 알림까지",
+      "firstAfter": "분 동안 답장이 없을 때",
+      "secondBefore": "그래도 답장이 없으면 관리자에게",
+      "secondAfter": "분 후 알림",
+      "secondLabel": "관리자에게 알리기까지의 시간(분)",
+      "who": "첫 알림은 채팅 담당자에게, 담당자가 없으면 관리자에게 갑니다. 관리자가 먼저 알림을 받았다면 두 번째는 워크스페이스 소유자에게 갑니다. 팀과 AI의 답장은 인정되지만 봇 메뉴는 인정되지 않습니다. 채팅을 닫으면 대기가 끝납니다.",
+      "hours": "근무 시간만 계산",
+      "hoursHint": "밤에 온 메시지는 영업 시작 시점부터 계산됩니다.",
+      "days": "근무일",
+      "pickDay": "하루 이상 선택하세요.",
+      "work_start": "시작",
+      "work_end": "종료",
+      "timezone": "시간대",
+      "save": "저장"
+    },
+    "events": {
+      "empty": "아직 없습니다. 채팅이 규칙과 일치하면 여기에 표시됩니다.",
+      "someone": "알 수 없는 고객",
+      "doIt": "실행",
+      "dismiss": "무시",
+      "partly": "일부를 실행하지 못했습니다. 채팅을 확인하세요.",
+      "failedToSave": "실패했습니다. 다시 시도하세요.",
+      "status": {
+        "suggested": "제안",
+        "done": "완료",
+        "failed": "일부 실패",
+        "dismissed": "무시됨"
+      }
+    },
+    "event": {
+      "title": "{rule}: {name}",
+      "suggestionTitle": "제안, {rule}: {name}",
+      "someone": "알 수 없는 고객"
+    },
+    "noReplyAlert": {
+      "title": "{name}님이 답장을 기다리고 있습니다",
+      "someone": "고객",
+      "body": "{waited} 동안 답장이 없습니다.",
+      "bodyManager": "{waited}이 지나도 답장이 없습니다. 첫 알림 후에도 처리되지 않았습니다.",
+      "minutes": "{count}분",
+      "hours": "{count}시간"
+    },
+    "trialEnded": {
+      "title": "무료 AI 확인을 모두 사용했습니다",
+      "body": "규칙과 미응답 알림이 중지되었습니다. 규칙은 저장되어 있습니다. AI 패키지를 선택하면 다시 켜집니다."
+    },
+    "email": {
+      "several": "채팅 {count}개에 확인이 필요합니다",
+      "openChat": "채팅 열기",
+      "why": "CRM의 규칙 및 알림 설정에 따라 전송된 메일입니다.",
+      "seePacks": "패키지 보기"
+    },
+    "errors": {
+      "unnamed": "이름 없는 팀원",
+      "invalidRule": "규칙에는 이름, 조건, 하나 이상의 동작이 필요합니다.",
+      "tooManyRules": "규칙은 20개까지 만들 수 있습니다. 먼저 하나를 삭제하세요.",
+      "ruleNotFound": "해당 규칙이 더 이상 없습니다.",
+      "invalidSettings": "시간과 요일을 확인한 후 다시 저장하세요.",
+      "describeRule": "규칙을 1,000자 이내로 설명하세요.",
+      "chatNotFound": "채팅을 찾을 수 없습니다.",
+      "chatEmpty": "이 채팅에는 고객이 보낸 텍스트 메시지가 없습니다.",
+      "noAi": "먼저 AI 에이전트에서 AI를 설정하세요.",
+      "setupLimit": "오늘 규칙 작성과 테스트에 쓸 수 있는 AI 도움을 모두 사용했습니다. 내일 다시 사용할 수 있습니다.",
+      "invalidDecision": "실행할지 무시할지 선택하세요.",
+      "suggestionNotFound": "해당 제안이 더 이상 없습니다.",
+      "alreadyDecided": "다른 사람이 이미 처리했습니다.",
+      "unclearAnswer": "AI의 답변이 명확하지 않습니다. 다시 시도하세요."
+    }
   },
   "BroadcastLists": {
     "title": "브로드캐스트 목록",
