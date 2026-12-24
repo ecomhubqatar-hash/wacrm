@@ -13,6 +13,8 @@ A **backup code** replaces both, once.
 
 1. Run `supabase/migrations/069_login_codes.sql`.
 2. Set `SMTP_USER` and `SMTP_PASS` (see `.env.local.example`) and redeploy.
+   On Vercel, tick **Production** for both; a saved variable only reaches
+   deployments made after it.
 3. In Settings → Login & security, add anyone who must log in without a
    code, then send yourself a test code and type it in. Codes only turn on
    once that code has arrived.
