@@ -45,7 +45,6 @@ export function RulesPage() {
 
 function RulesContent() {
   const t = useTranslations("AiRules");
-  const { info: billing } = useBilling();
   const [info, setInfo] = useState<AiRulesInfo | null>(
     () => recallView<AiRulesInfo>("ai-rules") ?? null,
   );
@@ -93,6 +92,7 @@ function RulesTabs({
   reload: () => Promise<void>;
 }) {
   const t = useTranslations("AiRules");
+  const { info: billing } = useBilling();
   const waiting = info.events.filter((e) => e.status === "suggested").length;
 
   async function saveSettings(settings: AlertSettings): Promise<boolean> {
