@@ -14,7 +14,8 @@
     "noAccount": "계정이 없으신가요?",
     "createAccount": "계정 만들기",
     "linkExpired": "링크가 만료되었습니다. 비밀번호를 재설정하려면 “비밀번호를 잊으셨나요?”에서 새 링크를 요청하세요. 이메일 인증 중이었다면 다시 가입해 주세요.",
-    "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요."
+    "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요.",
+    "loggedOutIdle": "CRM을 12시간 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인하세요."
   },
   "LoginCodes": {
     "verify": {
@@ -2453,7 +2454,8 @@
       "members": "팀원",
       "api": "API 키",
       "channels": "채널 관리",
-      "billing": "요금제 및 결제"
+      "billing": "요금제 및 결제",
+      "activity": "활동 기록"
     },
     "groups": {
       "account": "계정",
@@ -2741,7 +2743,42 @@
       "cancel": "취소",
       "save": "저장"
     },
-    "searchSettings": "설정 검색"
+    "searchSettings": "설정 검색",
+    "activity": {
+      "title": "활동 기록",
+      "description": "이 워크스페이스의 로그인과 중요한 변경 사항이며 1년간 보관됩니다. 소유자와 관리자만 볼 수 있습니다.",
+      "adminsOnly": "소유자와 관리자만 활동 기록을 볼 수 있습니다.",
+      "failed": "지금은 활동 기록을 불러올 수 없습니다.",
+      "loading": "불러오는 중",
+      "empty": "아직 기록이 없습니다.",
+      "more": "더 보기",
+      "system": "시스템",
+      "roles": {
+        "owner": "소유자",
+        "admin": "관리자",
+        "agent": "상담원",
+        "viewer": "뷰어"
+      },
+      "actions": {
+        "login": "로그인함 ({device})",
+        "login_new_device": "새 기기에서 로그인함 ({device})",
+        "member_joined": "{name} 님이 {role} 역할로 팀에 참여함",
+        "member_removed": "{name} 님이 팀에서 나감",
+        "role_changed": "{name} 님의 역할을 {role}(으)로 변경함",
+        "invite_created": "{role} 역할의 초대를 만듦",
+        "invite_removed": "초대를 취소함",
+        "api_key_created": "API 키 {name}을(를) 만듦",
+        "api_key_removed": "API 키 {name}을(를) 삭제함",
+        "number_added": "WhatsApp 번호 {name}을(를) 연결함",
+        "number_removed": "WhatsApp 번호 {name}을(를) 삭제함",
+        "page_added": "{name}을(를) 연결함",
+        "page_removed": "{name} 연결을 해제함",
+        "webhook_added": "{name}(으)로 보내는 웹훅을 추가함",
+        "webhook_removed": "{name}(으)로 보내는 웹훅을 삭제함",
+        "contacts_deleted": "연락처 {count}개를 삭제함",
+        "chats_deleted": "채팅 {count}개를 삭제함"
+      }
+    }
   },
   "SignupPage": {
     "passwordsMismatch": "비밀번호가 일치하지 않습니다",
@@ -4256,5 +4293,13 @@
     "packTrial": "체험용으로 무료 크레딧 {credits, number}개를 한 번 드립니다. 다 쓰면 패키지를 선택할 때까지 규칙과 알림이 일시 중지됩니다. 규칙은 그대로 저장됩니다.",
     "zeroAgent": "AI 에이전트: 추가 크레딧을 구매하세요.",
     "free5": "AI가 꺼져 있거나 담당자가 대화를 맡은 뒤 도착한 메시지."
+  },
+  "NewDevice": {
+    "email": {
+      "subject": "계정에 새 로그인이 있습니다",
+      "intro": "이전에 사용한 적 없는 브라우저에서 방금 계정에 로그인했습니다:",
+      "wasYou": "본인이라면 아무것도 하지 않아도 됩니다.",
+      "notYou": "본인이 아니라면 지금 설정의 로그인 및 보안에서 비밀번호를 변경하고 모든 기기에서 로그아웃하세요."
+    }
   }
 }

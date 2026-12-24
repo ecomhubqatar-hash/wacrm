@@ -12,7 +12,7 @@ import { engineSendLocation, engineSendText } from "./meta-send";
 import { formatDateValue } from "./format";
 import { DIAL_CODES, toInternationalPhone } from "@/lib/broadcast-lists/import-sheet";
 import { engineSendTemplate } from "@/lib/automations/meta-send";
-import { isDeliverableUrl } from "@/lib/webhooks/ssrf";
+import { isDeliverableUrl, publicOnly } from "@/lib/webhooks/ssrf";
 import { isWithinWorkingHours, parseWorkingHours } from "@/lib/inbox/working-hours";
 import { loadAiConfig } from "@/lib/ai/config";
 import { claimAiCredits, generateClaimedReply } from "@/lib/ai/credits";
@@ -347,6 +347,7 @@ async function httpRequest(db: SupabaseClient, run: FlowRunRow, cfg: HttpRequest
   let res: Response;
   try {
     res = await fetch(url, {
+      dispatcher: publicOnly,
       method,
       headers,
       body: hasBody ? fillTemplate(cfg.body!, scope, true) : undefined,

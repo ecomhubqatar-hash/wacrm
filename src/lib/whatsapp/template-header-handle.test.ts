@@ -9,6 +9,7 @@ vi.mock('./meta-api', () => ({
 // a `.test` hostname that would never resolve. Each test sets the verdict.
 vi.mock('@/lib/webhooks/ssrf', () => ({
   isDeliverableUrl: vi.fn(async () => true),
+  publicOnly: undefined,
 }));
 
 import { ensureMediaHeaderHandle } from './template-header-handle';

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { isPrivateOrReservedIp, isDeliverableUrl } from './ssrf';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { isPrivateOrReservedIp, isDeliverableUrl, publicOnly } from './ssrf';
 
 describe('isPrivateOrReservedIp', () => {
   it('flags loopback / private / link-local / CGNAT IPv4', () => {
@@ -152,3 +154,20 @@ describe('isDeliverableUrl private host allow-list', () => {
     ).toBe(false)
   })
 })
+
+describe('publicOnly', () => {
+  it('refuses when the connection itself would go to a private address', async () => {
+    const server = createServer((_req, res) => res.end('secret'));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      // Reachable, so the refusal below is the dispatcher's doing.
+      expect(await (await fetch(`http://localhost:${port}`)).text()).toBe('secret');
+      await expect(fetch(`http://localhost:${port}`, { dispatcher: publicOnly })).rejects.toMatchObject({
+        cause: { message: 'destination is not a public address' },
+      });
+    } finally {
+      server.close();
+    }
+  });
+});

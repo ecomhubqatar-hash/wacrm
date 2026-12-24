@@ -3,15 +3,22 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+/** For a Supabase that doesn't live on supabase.co, with its websocket. */
+const SUPABASE_ORIGIN = (() => {
+  try {
+    const { origin } = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return `${origin} ${origin.replace(/^http/, "ws")}`;
+  } catch {
+    return "";
+  }
+})();
+
 /**
  * Baseline security headers applied to every response.
  *
- * CSP ships as `Content-Security-Policy-Report-Only` so the browser
- * surfaces violations in the console without blocking anything — once
- * we have confidence nothing legit trips it (two deploys, a pass on
- * every route), flip the key to `Content-Security-Policy` to enforce.
- *
- * The rest of the headers are straight blocks, safe to enforce today:
+ * All of them are enforced:
+ *   - Content-Security-Policy: what a page may load and where it may send
+ *     data. A new outside service has to be added here first.
  *   - HSTS: only meaningful on HTTPS (no-op on http://localhost).
  *   - X-Content-Type-Options / X-Frame-Options / Referrer-Policy:
  *     baseline OWASP hardening, no behavioural cost.
@@ -36,13 +43,17 @@ const SECURITY_HEADERS = [
     value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
   },
   {
-    key: "Content-Security-Policy-Report-Only",
+    key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
       // Next.js needs 'unsafe-inline' for its inline hydration script
       // and 'unsafe-eval' in dev + some production optimisations.
       // Nonce-based CSP is a later project.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      // connect.facebook.net is Meta's window for connecting a number.
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://connect.facebook.net",
+      "worker-src 'self' blob:",
+      "frame-src https://*.facebook.com",
+      "object-src 'none'",
       // Tailwind + inline style attributes on lots of components.
       "style-src 'self' 'unsafe-inline'",
       // Supabase public-bucket avatars, contact avatars (arbitrary
@@ -51,11 +62,11 @@ const SECURITY_HEADERS = [
       "img-src 'self' data: blob: https:",
       // Outbound media previews (blob: from MediaRecorder + file picker)
       // and Supabase public-bucket audio/video the inbox renders.
-      "media-src 'self' blob: https://*.supabase.co",
+      "media-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      // Supabase REST + realtime (WSS). All Meta API calls happen
-      // server-side, so graph.facebook.com does not belong here.
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+      // Supabase REST + realtime (WSS), and Meta's connect window. All
+      // other Meta calls happen server-side.
+      `connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co ${SUPABASE_ORIGIN} https://*.facebook.com https://connect.facebook.net`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
