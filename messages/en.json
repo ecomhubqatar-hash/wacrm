@@ -4431,7 +4431,7 @@
     "title": "Last step: add your card for Meta fees",
     "description": "Meta charges its WhatsApp message fees straight to your card. You add it on Meta's website, so we never see it.",
     "step1": "Press the button below and log in with the Facebook account you used to connect this number.",
-    "step2": "On Overview, press Add payment method.",
+    "step2": "On the page that opens, press Add payment method. If you already see your card there, you're done.",
     "step3": "Enter your card, then come back here.",
     "later": "Until then, messages that cost money, such as broadcasts, won't be sent. You can also find this button at the bottom of the left menu.",
     "notNow": "Not now",

@@ -16,7 +16,7 @@ import { useMetaCard } from '@/hooks/use-meta-card';
 
 /**
  * Shown right after a number is connected: Meta only counts the set-up as
- * finished once the business has added its own card in WhatsApp Manager.
+ * finished once the business has added its own card on Meta's billing page.
  */
 export function MetaCardDialog({
   open,

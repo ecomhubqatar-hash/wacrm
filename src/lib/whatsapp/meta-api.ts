@@ -170,27 +170,34 @@ export async function getPhoneNumberHealth(
   return health
 }
 
+/** Meta's health check: "There is an error with the payment method." */
+const PAYMENT_METHOD_ERROR = 141006
+
 /**
- * Whether a WhatsApp account has a way to pay Meta's message fees.
+ * Whether Meta can charge its message fees for a number. Null when Meta
+ * leaves the health check out.
  *
- * Meta leaves `primary_funding_id` out when no card (or credit line) is
- * attached, and then refuses messages that cost money.
- * https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution/messaging/
+ * The account's `primary_funding_id` would say it directly, but Meta only
+ * shows that field to apps of Solution Partners. The health check is open to
+ * every app and carries an error when there is no working payment method.
+ * https://developers.facebook.com/docs/whatsapp/cloud-api/health-status
  */
-export async function hasPaymentMethod(args: {
-  wabaId: string
-  accessToken: string
-}): Promise<boolean> {
-  const { wabaId, accessToken } = args
-  const response = await fetch(`${META_API_BASE}/${wabaId}?fields=id,primary_funding_id`, {
+export async function hasPaymentMethod(args: VerifyPhoneNumberArgs): Promise<boolean | null> {
+  const { phoneNumberId, accessToken } = args
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}?fields=health_status`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(10_000),
   })
   if (!response.ok) {
     await throwMetaError(response, `Meta API error: ${response.status}`)
   }
-  const waba = (await response.json()) as { primary_funding_id?: string | number | null }
-  return !!waba.primary_funding_id && String(waba.primary_funding_id) !== '0'
+  const { health_status: health } = (await response.json()) as {
+    health_status?: { entities?: Array<{ errors?: Array<{ error_code?: number | string }> }> }
+  }
+  if (!health?.entities?.length) return null
+  return !health.entities.some((entity) =>
+    entity.errors?.some((e) => Number(e.error_code) === PAYMENT_METHOD_ERROR),
+  )
 }
 
 // ============================================================
