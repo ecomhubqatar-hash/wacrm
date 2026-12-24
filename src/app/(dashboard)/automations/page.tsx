@@ -23,6 +23,7 @@ import { useCan } from "@/hooks/use-can"
 import { useTranslations } from "next-intl"
 import type { Automation } from "@/types"
 import { recallView, useRememberView } from "@/lib/view-cache"
+import { warmFetch } from "@/lib/warm-fetch"
 import { Button } from "@/components/ui/button"
 import { GatedButton } from "@/components/ui/gated-button"
 import { Switch } from "@/components/ui/switch"
@@ -225,6 +226,10 @@ export default function AutomationsPage() {
               key={a.id}
               automation={a}
               onToggle={(next) => toggleActive(a, next)}
+              onIntent={() => {
+                router.prefetch(`/automations/${a.id}/edit`)
+                warmFetch(`/api/automations/${a.id}`)
+              }}
               onEdit={() => router.push(`/automations/${a.id}/edit`)}
               onDuplicate={() => duplicate(a)}
               onLogs={() => router.push(`/automations/${a.id}/logs`)}
@@ -269,6 +274,7 @@ export default function AutomationsPage() {
 function AutomationCard({
   automation,
   onToggle,
+  onIntent,
   onEdit,
   onDuplicate,
   onLogs,
@@ -277,6 +283,8 @@ function AutomationCard({
 }: {
   automation: Automation
   onToggle: (next: boolean) => void
+  /** The pointer reached the card: get the editor ready. */
+  onIntent: () => void
   onEdit: () => void
   onDuplicate: () => void
   onLogs: () => void
@@ -302,6 +310,8 @@ function AutomationCard({
         <button
           type="button"
           onClick={onEdit}
+          onPointerEnter={onIntent}
+          onFocus={onIntent}
           className="min-w-0 flex-1 text-left"
         >
           <div className="flex items-center gap-2">

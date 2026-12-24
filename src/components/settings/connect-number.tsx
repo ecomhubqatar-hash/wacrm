@@ -102,7 +102,11 @@ export function ConnectNumber({ mode, onConnected }: Props) {
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as { appId: string; configId: string };
-        if (!cancelled) setCfg(body);
+        if (cancelled) return;
+        setCfg(body);
+        // Ready before the click: browsers block a popup that opens too
+        // long after one. If this fails, the click tries again.
+        loadFacebookSdk(body.appId).catch(() => {});
       })
       .catch(() => {
         if (!cancelled) setUnavailable(true);
@@ -112,9 +116,17 @@ export function ConnectNumber({ mode, onConnected }: Props) {
     };
   }, []);
 
+  const stop = useCallback(() => {
+    sessionRef.current = {};
+    openedRef.current = false;
+    setBusy(false);
+  }, []);
+
   const finish = useCallback(async () => {
     const { wabaId, phoneNumberId, code } = sessionRef.current;
-    if (!wabaId || !phoneNumberId || !code || finishingRef.current) return;
+    // For a phone app number Meta may report only the WABA; the server
+    // then looks the number up.
+    if (!wabaId || !code || finishingRef.current) return;
     finishingRef.current = true;
     try {
       const res = await fetch('/api/whatsapp/embedded-signup', {
@@ -130,6 +142,7 @@ export function ConnectNumber({ mode, onConnected }: Props) {
       });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
+        phone_number_id?: string;
         sync_requested?: { contacts: boolean; history: boolean };
         registered?: boolean;
         registration_error?: string | null;
@@ -147,16 +160,14 @@ export function ConnectNumber({ mode, onConnected }: Props) {
         );
       }
       setPin('');
-      await onConnected(phoneNumberId);
+      await onConnected(body.phone_number_id ?? phoneNumberId ?? '');
     } catch {
       toast.error(t('failed'));
     } finally {
-      sessionRef.current = {};
       finishingRef.current = false;
-      openedRef.current = false;
-      setBusy(false);
+      stop();
     }
-  }, [apiOnly, mode, onConnected, pin, t]);
+  }, [apiOnly, mode, onConnected, pin, stop, t]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -172,28 +183,25 @@ export function ConnectNumber({ mode, onConnected }: Props) {
         return;
       }
       if (data?.type !== 'WA_EMBEDDED_SIGNUP') return;
-      if (data.event === 'FINISH' || data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+      if (data.event === 'FINISH_ONLY_WABA') {
+        // They finished without choosing a phone number.
+        stop();
+        toast.error(t('noNumber'));
+      } else if (data.event?.startsWith('FINISH')) {
         sessionRef.current.wabaId = data.data?.waba_id;
         sessionRef.current.phoneNumberId = data.data?.phone_number_id;
         void finish();
-      } else if (data.event === 'FINISH_ONLY_WABA') {
-        // They finished without choosing a phone number.
-        sessionRef.current = {};
-        openedRef.current = false;
-        setBusy(false);
-        toast.error(t('noNumber'));
-      } else if (data.event === 'CANCEL') {
-        sessionRef.current = {};
-        setBusy(false);
-      } else if (data.event === 'ERROR') {
-        sessionRef.current = {};
-        setBusy(false);
-        toast.error(data.data?.error_message || t('failed'));
+      } else if (data.event === 'CANCEL' || data.event === 'ERROR') {
+        // Meta reports its own errors as CANCEL with a message.
+        stop();
+        if (data.event === 'ERROR' || data.data?.error_message) {
+          toast.error(data.data?.error_message || t('failed'));
+        }
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [finish, t]);
+  }, [finish, stop, t]);
 
   const start = async () => {
     if (!cfg) return;
@@ -204,13 +212,22 @@ export function ConnectNumber({ mode, onConnected }: Props) {
       const fb = await loadFacebookSdk(cfg.appId);
       fb.login(
         (response) => {
+          // Stopped here while Meta's window was still open.
+          if (!openedRef.current) return;
           const code = response?.authResponse?.code;
           if (code) {
             sessionRef.current.code = code;
             void finish();
+            // The details normally arrive first. The code only lives for
+            // 30 seconds, so don't wait on them for long.
+            window.setTimeout(() => {
+              if (sessionRef.current.code !== code || finishingRef.current) return;
+              stop();
+              toast.error(t('failed'));
+            }, 15_000);
           } else {
             // Closed or cancelled before Finish.
-            setBusy(false);
+            stop();
           }
         },
         {
@@ -225,7 +242,7 @@ export function ConnectNumber({ mode, onConnected }: Props) {
         },
       );
     } catch {
-      setBusy(false);
+      stop();
       toast.error(t('sdkFailed'));
     }
   };
@@ -276,6 +293,19 @@ export function ConnectNumber({ mode, onConnected }: Props) {
           )}
           {busy ? t('connecting') : t('button')}
         </Button>
+        {busy && (
+          // A blocked popup reports nothing back, so always leave a way out.
+          <p role="status" className="text-sm text-muted-foreground">
+            {t('waiting')}{' '}
+            <button
+              type="button"
+              onClick={stop}
+              className="font-medium text-foreground underline underline-offset-2"
+            >
+              {t('stop')}
+            </button>
+          </p>
+        )}
       </CardContent>
     </Card>
   );

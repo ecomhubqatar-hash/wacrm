@@ -4,6 +4,7 @@ import { isNumericMetaId } from '@/lib/whatsapp/waba-pairing'
 import {
   embeddedSignupPublicConfig,
   exchangeSignupCode,
+  findSignupPhoneNumber,
   requestSmbAppData,
 } from '@/lib/whatsapp/embedded-signup'
 import { POST as saveWhatsAppConfig } from '../config/route'
@@ -28,7 +29,7 @@ export async function GET() {
 }
 
 /**
- * POST { code, waba_id, phone_number_id, label?, mode?, pin? }
+ * POST { code, waba_id, phone_number_id?, label?, mode?, pin? }
  *
  * mode 'api' connects a number that lives only on the API: it is
  * registered with the 6-digit `pin` the client chose. The default,
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const code = typeof body.code === 'string' ? body.code : ''
     const wabaId = typeof body.waba_id === 'string' ? body.waba_id : ''
-    const phoneNumberId = typeof body.phone_number_id === 'string' ? body.phone_number_id : ''
+    let phoneNumberId = typeof body.phone_number_id === 'string' ? body.phone_number_id : ''
     const label = typeof body.label === 'string' ? body.label : undefined
 
     const apiOnly = body.mode === 'api'
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!code || !isNumericMetaId(wabaId) || !isNumericMetaId(phoneNumberId)) {
+    if (!code || !isNumericMetaId(wabaId) || (phoneNumberId && !isNumericMetaId(phoneNumberId))) {
       return NextResponse.json({ error: t('embeddedSignup.missingData') }, { status: 400 })
     }
 
@@ -81,6 +82,29 @@ export async function POST(request: Request) {
     } catch (err) {
       console.error('[embedded-signup] code exchange failed:', err)
       return NextResponse.json({ error: t('embeddedSignup.exchangeFailed') }, { status: 502 })
+    }
+
+    if (!phoneNumberId) {
+      let found: string | null = null
+      try {
+        const { data: mine } = await supabase
+          .from('whatsapp_config')
+          .select('phone_number_id')
+          .eq('account_id', accountId)
+          .limit(1000)
+        found = await findSignupPhoneNumber({
+          wabaId,
+          accessToken,
+          businessApp: !apiOnly,
+          exclude: (mine ?? []).map((n) => n.phone_number_id),
+        })
+      } catch (err) {
+        console.error('[embedded-signup] phone number lookup failed:', err)
+      }
+      if (!found) {
+        return NextResponse.json({ error: t('embeddedSignup.numberNotFound') }, { status: 422 })
+      }
+      phoneNumberId = found
     }
 
     // Reuse the normal save. Without a PIN, registration is skipped.
@@ -100,7 +124,7 @@ export async function POST(request: Request) {
     )
     if (!saveResponse.ok) return saveResponse
     const saved = (await saveResponse.json()) as Record<string, unknown>
-    if (apiOnly) return NextResponse.json(saved)
+    if (apiOnly) return NextResponse.json({ ...saved, phone_number_id: phoneNumberId })
 
     const { error: typeError } = await supabase
       .from('whatsapp_config')
@@ -132,6 +156,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ...saved,
+      phone_number_id: phoneNumberId,
       registered: true,
       registration_skipped: false,
       coexistence: true,

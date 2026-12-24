@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageTemplate } from "@/types";
+import { recallView } from "@/lib/view-cache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -99,7 +100,12 @@ export function TemplatePicker({
 
     let cancelled = false;
     (async () => {
-      setLoading(true);
+      // Same rows the Templates screen holds, narrowed to the usable ones.
+      const seen = recallView<MessageTemplate[]>("templates")?.filter(
+        (tpl) => tpl.status === "APPROVED",
+      );
+      if (seen) setTemplates(seen);
+      setLoading(!seen);
       const supabase = createClient();
       const {
         data: { user },

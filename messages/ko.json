@@ -2080,6 +2080,7 @@
       "resetting": "초기화 중...",
       "resetConfig": "설정 초기화",
       "credentialsValid": "자격 증명이 유효합니다",
+      "checkingConnection": "연결 확인 중…",
       "notConnected": "연결되지 않음",
       "connectedDesc": "액세스 토큰으로 Meta 인증이 완료되었습니다. 웹훅이 실제로 연결되었는지는 아래 등록 상태를 확인하세요.",
       "notConnectedDesc": "아래에서 Meta API 자격 증명을 설정해 WhatsApp 비즈니스 계정을 연결하세요.",
@@ -2203,7 +2204,9 @@
         "connectedWithHistory": "번호가 연결되었습니다. 연락처와 대화 기록을 복사하는 중이며 시간이 걸릴 수 있습니다.",
         "failed": "번호를 연결하지 못했습니다. 다시 시도하세요.",
         "sdkFailed": "Meta 로그인 창을 열 수 없습니다. 이 사이트의 팝업을 허용하고 다시 시도하세요.",
-        "noNumber": "전화번호를 선택하지 않고 완료했습니다. 다시 시도하세요."
+        "noNumber": "전화번호를 선택하지 않고 완료했습니다. 다시 시도하세요.",
+        "waiting": "Meta 창에서 계속하세요. 창이 열리지 않았다면 이 사이트의 팝업을 허용한 후 다시 시도하세요.",
+        "stop": "중지"
       },
       "numberLimitReached": "요금제에 포함된 WhatsApp 번호 {limit}개를 모두 사용 중입니다.",
       "getMoreNumbers": "번호 추가 요청",
@@ -2220,7 +2223,9 @@
         "connected": "번호가 연결되었습니다.",
         "noNumber": "전화번호를 선택하지 않고 완료했습니다. 다시 시도하세요.",
         "failed": "번호를 연결하지 못했습니다. 다시 시도하세요.",
-        "sdkFailed": "Meta 로그인 창을 열 수 없습니다. 이 사이트의 팝업을 허용한 후 다시 시도하세요."
+        "sdkFailed": "Meta 로그인 창을 열 수 없습니다. 이 사이트의 팝업을 허용한 후 다시 시도하세요.",
+        "waiting": "Meta 창에서 계속하세요. 창이 열리지 않았다면 이 사이트의 팝업을 허용한 후 다시 시도하세요.",
+        "stop": "중지"
       },
       "addByHand": "Meta 액세스 토큰이 이미 있나요? 직접 입력하기"
     },
@@ -2732,6 +2737,11 @@
     "description": "직접 호스팅할 수 있는 WhatsApp용 CRM 템플릿입니다."
   },
   "Currency": {
+    "QAR": "카타르 리얄",
+    "SAR": "사우디 리얄",
+    "KWD": "쿠웨이트 디나르",
+    "BHD": "바레인 디나르",
+    "OMR": "오만 리알",
     "USD": "미국 달러",
     "EUR": "유로",
     "GBP": "영국 파운드",
@@ -3292,7 +3302,8 @@
       "notConfigured": "이 서버에는 기존 번호 연결이 설정되어 있지 않습니다.",
       "missingData": "Meta가 필요한 정보를 모두 보내지 않았습니다. 다시 시도하세요.",
       "exchangeFailed": "Meta가 로그인을 승인하지 않았습니다. 다시 시도하세요.",
-      "apiNumberFirst": "먼저 기본 API 번호를 연결하세요. 그다음 WhatsApp Business 앱 번호를 추가할 수 있습니다."
+      "apiNumberFirst": "먼저 기본 API 번호를 연결하세요. 그다음 WhatsApp Business 앱 번호를 추가할 수 있습니다.",
+      "numberNotFound": "Meta에서 선택한 번호를 알려주지 않았습니다. 다시 시도하거나 번호 정보를 직접 입력하세요."
     },
     "platform": {
       "loadFailed": "고객사를 불러오지 못했습니다",

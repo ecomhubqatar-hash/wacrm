@@ -2080,6 +2080,7 @@
       "resetting": "Resetting...",
       "resetConfig": "Reset Configuration",
       "credentialsValid": "Credentials valid",
+      "checkingConnection": "Checking the connection…",
       "notConnected": "Not Connected",
       "connectedDesc": "Your access token authenticates with Meta. See Registration status below for whether webhooks are actually wired.",
       "notConnectedDesc": "Configure your Meta API credentials below to connect your WhatsApp Business account.",
@@ -2203,7 +2204,9 @@
         "connectedWithHistory": "Number connected. Your contacts and chat history are being copied, which can take a while.",
         "failed": "Could not connect the number. Please try again.",
         "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again.",
-        "noNumber": "You finished without choosing a phone number. Please try again."
+        "noNumber": "You finished without choosing a phone number. Please try again.",
+        "waiting": "Continue in the Meta window. If it didn't open, allow pop-ups for this site and try again.",
+        "stop": "Stop"
       },
       "numberLimitReached": "You are using all {limit, plural, one {# WhatsApp number} other {# WhatsApp numbers}} in your plan.",
       "getMoreNumbers": "Get more numbers",
@@ -2220,7 +2223,9 @@
         "connected": "Number connected.",
         "noNumber": "You finished without choosing a phone number. Please try again.",
         "failed": "Could not connect the number. Please try again.",
-        "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again."
+        "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again.",
+        "waiting": "Continue in the Meta window. If it didn't open, allow pop-ups for this site and try again.",
+        "stop": "Stop"
       },
       "addByHand": "Already have an access token from Meta? Enter the details by hand"
     },
@@ -2732,6 +2737,11 @@
     "description": "Self-hostable CRM template for WhatsApp."
   },
   "Currency": {
+    "QAR": "Qatari Riyal",
+    "SAR": "Saudi Riyal",
+    "KWD": "Kuwaiti Dinar",
+    "BHD": "Bahraini Dinar",
+    "OMR": "Omani Rial",
     "USD": "US Dollar",
     "EUR": "Euro",
     "GBP": "British Pound",
@@ -3292,7 +3302,8 @@
       "notConfigured": "Connecting an existing number is not set up on this server.",
       "missingData": "Meta did not send all the details needed. Please try again.",
       "exchangeFailed": "Meta did not accept the sign-in. Please try again.",
-      "apiNumberFirst": "Connect your main API number first. After that you can add a number from the WhatsApp Business app."
+      "apiNumberFirst": "Connect your main API number first. After that you can add a number from the WhatsApp Business app.",
+      "numberNotFound": "Meta didn't say which number you chose. Try again, or enter the number's details by hand."
     },
     "platform": {
       "loadFailed": "Could not load clients",

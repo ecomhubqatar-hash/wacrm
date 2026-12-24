@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { QuickReply } from "@/types";
+import { recallView, rememberView } from "@/lib/view-cache";
 import { interactivePayloadPreviewText } from "@/lib/whatsapp/interactive";
 
 interface QuickReplyPickerProps {
@@ -30,19 +31,25 @@ export function QuickReplyPicker({
   onPick,
 }: QuickReplyPickerProps) {
   const t = useTranslations("Inbox.composer");
-  const [items, setItems] = useState<QuickReply[]>([]);
+  const [items, setItems] = useState<QuickReply[]>(
+    () => recallView<QuickReply[]>("settings:quick-replies") ?? [],
+  );
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setLoading(true);
+    const seen = recallView<QuickReply[]>("settings:quick-replies");
+    if (seen) setItems(seen);
+    setLoading(!seen);
     void (async () => {
       try {
         const res = await fetch("/api/quick-replies", { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
         if (!cancelled && res.ok) {
-          setItems((data.quick_replies as QuickReply[]) ?? []);
+          const fresh = (data.quick_replies as QuickReply[]) ?? [];
+          setItems(fresh);
+          rememberView("settings:quick-replies", fresh);
         }
       } finally {
         if (!cancelled) setLoading(false);

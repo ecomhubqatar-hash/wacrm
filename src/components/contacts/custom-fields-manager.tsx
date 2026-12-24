@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { recallView, useRememberView } from '@/lib/view-cache';
 import { toast } from 'sonner';
 import type { CustomField } from '@/types';
 import {
@@ -59,20 +60,28 @@ export function CustomFieldsPanel() {
   const supabase = createClient();
   const { user, accountId } = useAuth();
 
-  const [fields, setFields] = useState<CustomField[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [fields, setFields] = useState<CustomField[]>(
+    () => recallView<CustomField[]>('settings:custom-fields') ?? [],
+  );
+  const [loading, setLoading] = useState(
+    () => !recallView('settings:custom-fields'),
+  );
+  const [loaded, setLoaded] = useState(false);
+  useRememberView('settings:custom-fields', loaded ? fields : undefined);
   const [newName, setNewName] = useState('');
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const fetchFields = useCallback(async () => {
     if (!accountId) return;
-    setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('custom_fields')
       .select('*')
       .order('field_name');
-    setFields((data as CustomField[] | null) ?? []);
+    if (!error) {
+      setFields((data as CustomField[] | null) ?? []);
+      setLoaded(true);
+    }
     setLoading(false);
   }, [supabase, accountId]);
 

@@ -48,6 +48,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { FlowTriggerType } from "@/lib/flows/types";
 import { recallView, useRememberView } from "@/lib/view-cache";
+import { warmFetch } from "@/lib/warm-fetch";
 
 /**
  * Flows list page.
@@ -371,6 +372,10 @@ export default function FlowsPage() {
             <FlowCard
               key={flow.id}
               flow={flow}
+              onIntent={() => {
+                router.prefetch(`/flows/${flow.id}`);
+                warmFetch(`/api/flows/${flow.id}`);
+              }}
               onEdit={() => router.push(`/flows/${flow.id}`)}
               onDelete={() => handleDelete(flow)}
               onToggle={(on) => handleToggle(flow, on)}
@@ -500,6 +505,7 @@ function EmptyState({
 
 function FlowCard({
   flow,
+  onIntent,
   onEdit,
   onDelete,
   onToggle,
@@ -509,6 +515,8 @@ function FlowCard({
   t,
 }: {
   flow: FlowRow;
+  /** The pointer reached the row: get the builder ready. */
+  onIntent: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onToggle: (on: boolean) => void;
@@ -523,6 +531,8 @@ function FlowCard({
       <button
         type="button"
         onClick={onEdit}
+        onPointerEnter={onIntent}
+        onFocus={onIntent}
         className="min-w-0 flex-1 rounded text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <span className="flex items-center gap-2.5">

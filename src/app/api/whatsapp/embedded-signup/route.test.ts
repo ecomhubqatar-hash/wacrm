@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
     updates: [] as unknown[],
     syncCalls: [] as string[],
     apiNumbers: [{ id: 'n1' }] as unknown[],
+    found: null as string | null,
   },
 }))
 
@@ -56,6 +57,7 @@ vi.mock('@/lib/whatsapp/embedded-signup', () => ({
     if (h.state.exchangeFails) throw new Error('bad code')
     return 'token-xyz'
   },
+  findSignupPhoneNumber: async () => h.state.found,
   requestSmbAppData: async ({ syncType }: { syncType: string }) => {
     h.state.syncCalls.push(syncType)
     return 'req-' + syncType
@@ -80,7 +82,7 @@ function post(body: unknown) {
 }
 
 beforeEach(() => {
-  h.state = { role: 'admin', exchangeFails: false, saveStatus: 200, saveBody: null, updates: [], syncCalls: [], apiNumbers: [{ id: 'n1' }] }
+  h.state = { role: 'admin', exchangeFails: false, saveStatus: 200, saveBody: null, updates: [], syncCalls: [], apiNumbers: [{ id: 'n1' }], found: null }
 })
 
 describe('embedded signup', () => {
@@ -128,6 +130,20 @@ describe('embedded signup', () => {
     expect(h.state.saveBody).toMatchObject({ pin: '123456', new_number: true })
     expect(h.state.updates).toEqual([])
     expect(h.state.syncCalls).toEqual([])
+  })
+
+  it('POST looks the number up when Meta reports only the WABA', async () => {
+    const none = (await POST(post({ code: 'c', waba_id: '111' }))) as unknown as { status: number }
+    expect(none.status).toBe(422)
+    expect(h.state.saveBody).toBeNull()
+    h.state.found = '333'
+    const res = (await POST(post({ code: 'c', waba_id: '111' }))) as unknown as {
+      status: number
+      body: Record<string, unknown>
+    }
+    expect(res.status).toBe(200)
+    expect(res.body.phone_number_id).toBe('333')
+    expect(h.state.saveBody).toMatchObject({ phone_number_id: '333' })
   })
 
   it('POST rejects missing or non-numeric ids', async () => {
