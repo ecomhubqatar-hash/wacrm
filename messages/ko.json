@@ -3549,13 +3549,12 @@
   },
   "AuthShell": {
     "brand": "EcomHub CRM",
-    "msgCustomer": "안녕하세요! 검은색 아바야 M 사이즈 있나요?",
-    "msgAgent": "네, 재고 있습니다. 하나 예약해 두었어요.",
-    "orderTitle": "주문 #1048 · 검은색 아바야 (M)",
-    "orderMeta": "QAR 320 · 내일 배송",
-    "msgThanks": "감사합니다! 곧 또 주문할게요",
+    "scene1": "모든 고객 대화를 한곳에서.",
+    "scene2": "첫 메시지부터 문 앞 배송까지.",
+    "scene3": "모든 고객을 손님처럼.",
+    "pause": "애니메이션 일시정지",
+    "play": "애니메이션 재생",
     "officialApi": "공식 WhatsApp Business API",
-    "privateData": "고객 데이터는 팀에만 공개됩니다",
     "privacy": "개인정보 처리방침",
     "showPassword": "비밀번호 표시",
     "hidePassword": "비밀번호 숨기기"

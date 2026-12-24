@@ -13,7 +13,7 @@ export const authButton = 'h-12 w-full rounded-xl text-base font-semibold';
 export const authLink =
   'font-medium text-primary underline-offset-4 hover:underline';
 
-/** The form, shaped like an incoming chat message (tail at the top left). */
+/** Title, one line of help, then the form. */
 export function AuthCard({
   title,
   description,
@@ -24,8 +24,8 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <section className="auth-card page-enter bg-card text-card-foreground relative rounded-3xl rounded-tl-none px-6 py-8 sm:px-10 sm:py-10">
-      <h1 className="font-(family-name:--font-auth) text-[2rem] leading-tight font-semibold tracking-tight text-balance">
+    <section className="page-enter w-full">
+      <h1 className="font-(family-name:--font-auth) text-4xl leading-tight font-semibold tracking-tight text-balance">
         {title}
       </h1>
       <p
