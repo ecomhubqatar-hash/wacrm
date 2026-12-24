@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays,
   daysUntil,
+  extraNumbersUntilRenewal,
   formatDay,
   isOpen,
   isWorkspaceOpen,
-  monthlyAmount,
+  yearlyAmount,
   planState,
   type PlanAccess,
 } from './plan'
@@ -42,17 +43,25 @@ it('moves and shows dates without shifting the day', () => {
   expect(formatDay('2027-01-13', 'en')).toBe('Jan 13, 2027')
 })
 
-describe('monthlyAmount', () => {
-  const prices = { monthly_price: 200, extra_number_price: 50 }
+describe('yearlyAmount', () => {
+  const prices = { yearly_price: 200, extra_number_price: 50 }
   it('adds the paid extra numbers', () => {
-    expect(monthlyAmount(prices, 0)).toBe(200)
-    expect(monthlyAmount(prices, 2)).toBe(300)
+    expect(yearlyAmount(prices, 0)).toBe(200)
+    expect(yearlyAmount(prices, 2)).toBe(300)
   })
   it('is unknown while a needed price is missing', () => {
-    expect(monthlyAmount({ ...prices, monthly_price: null }, 0)).toBeNull()
-    expect(monthlyAmount({ ...prices, extra_number_price: null }, 0)).toBe(200)
-    expect(monthlyAmount({ ...prices, extra_number_price: null }, 1)).toBeNull()
+    expect(yearlyAmount({ ...prices, yearly_price: null }, 0)).toBeNull()
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, 0)).toBe(200)
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, 1)).toBeNull()
   })
+})
+
+it('charges numbers added mid-year for the months left', () => {
+  const left = (date: string) => extraNumbersUntilRenewal(2, 600, date, NOW)
+  expect(left('2028-01-10')).toEqual({ months: 12, amount: 1200 })
+  expect(left('2027-07-01')).toEqual({ months: 6, amount: 600 })
+  expect(left('2027-01-11')).toEqual({ months: 1, amount: 100 })
+  expect(left('2027-01-09')).toEqual({ months: 0, amount: 0 })
 })
 
 describe('isWorkspaceOpen', () => {

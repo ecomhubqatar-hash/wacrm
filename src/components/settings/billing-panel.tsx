@@ -51,10 +51,10 @@ function PlanSummary({ info }: { info: BillingInfo }) {
   const locale = useLocale();
   const rows = [
     [
-      t('perMonth'),
-      info.monthly_amount === null
+      t('perYear'),
+      info.yearly_amount === null
         ? t('priceNotSet')
-        : formatMoney(info.monthly_amount, info.settings.currency, locale),
+        : formatMoney(info.yearly_amount, info.settings.currency, locale),
     ],
     [t('paidUntil'), info.paid_until ? formatDay(info.paid_until, locale) : t('noEndDate')],
     [

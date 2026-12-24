@@ -36,7 +36,8 @@ import { MAX_EXTRA_NUMBERS } from "@/lib/platform/number-limit";
 import {
   formatDay,
   formatMoney,
-  monthlyAmount,
+  extraNumbersUntilRenewal,
+  yearlyAmount,
   planState,
   type PlanState,
   type PlatformSettings,
@@ -144,7 +145,7 @@ export function ClientsManager() {
         </Button>
       </div>
 
-      {settings.monthly_price === null && (
+      {settings.yearly_price === null && (
         <p className="text-sm text-muted-foreground">{t("noPrices")}</p>
       )}
 
@@ -180,7 +181,7 @@ export function ClientsManager() {
               <TableHead>{t("client")}</TableHead>
               <TableHead>{t("status")}</TableHead>
               <TableHead>{t("numbers")}</TableHead>
-              <TableHead className="text-right">{t("perMonth")}</TableHead>
+              <TableHead className="text-right">{t("perYear")}</TableHead>
               <TableHead className="text-right">{t("team")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
               <TableHead />
@@ -189,7 +190,7 @@ export function ClientsManager() {
           <TableBody>
             {visible.map((c) => {
               const state = planState(c);
-              const amount = monthlyAmount(settings, c.paid_extra_numbers);
+              const amount = yearlyAmount(settings, c.paid_extra_numbers);
               const extras = [
                 c.free_extra_numbers > 0 && t("freeCount", { count: c.free_extra_numbers }),
                 c.paid_extra_numbers > 0 && t("paidCount", { count: c.paid_extra_numbers }),
@@ -307,6 +308,7 @@ export function ClientsManager() {
       {dialog?.kind === "numbers" && (
         <EditNumbersDialog
           client={dialog.client}
+          settings={settings}
           onClose={() => setDialog(null)}
           onSaved={(changes) => applyChanges(dialog.client.id, changes)}
         />
@@ -342,18 +344,26 @@ export function ClientsManager() {
 
 function EditNumbersDialog({
   client,
+  settings,
   onClose,
   onSaved,
 }: {
   client: PlatformClient;
+  settings: PlatformSettings;
   onClose: () => void;
   onSaved: (changes: Partial<PlatformClient>) => void;
 }) {
   const t = useTranslations("Clients");
+  const locale = useLocale();
   const [free, setFree] = useState(client.free_extra_numbers);
   const [paid, setPaid] = useState(client.paid_extra_numbers);
   const [saving, setSaving] = useState(false);
   const total = client.included_numbers + paid + free;
+  const added = paid - client.paid_extra_numbers;
+  const charge =
+    added > 0 && client.paid_until && settings.extra_number_price
+      ? extraNumbersUntilRenewal(added, settings.extra_number_price, client.paid_until)
+      : null;
 
   async function save() {
     setSaving(true);
@@ -406,6 +416,15 @@ function EditNumbersDialog({
           <p className="border-t border-border pt-3 text-sm text-foreground">
             {t("newLimit", { included: client.included_numbers, total })}
           </p>
+          {charge && charge.months > 0 && client.paid_until && (
+            <p className="text-sm text-muted-foreground">
+              {t("chargeUntilRenewal", {
+                amount: formatMoney(charge.amount, settings.currency, locale),
+                months: charge.months,
+                date: formatDay(client.paid_until, locale),
+              })}
+            </p>
+          )}
           {total < client.numbers_used && (
             <p className="text-sm text-muted-foreground">
               {t("belowUsed", { used: client.numbers_used })}

@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const GRACE_DAYS = 7
 
 /** Show "payment due soon" this many days before paid_until. */
-export const DUE_SOON_DAYS = 3
+export const DUE_SOON_DAYS = 30
 
 export type PlanStatus = 'pending' | 'active' | 'locked'
 
@@ -76,24 +76,38 @@ export async function isWorkspaceOpen(db: SupabaseClient, accountId: string): Pr
 
 export interface PlatformSettings {
   currency: string
-  monthly_price: number | null
+  yearly_price: number | null
   extra_number_price: number | null
   contact_whatsapp: string | null
   payment_instructions: string | null
 }
 
 export const SETTINGS_COLUMNS =
-  'currency, monthly_price, extra_number_price, contact_whatsapp, payment_instructions'
+  'currency, yearly_price, extra_number_price, contact_whatsapp, payment_instructions'
 
-/** The monthly bill, or null while the prices it needs aren't set. */
-export function monthlyAmount(
-  settings: Pick<PlatformSettings, 'monthly_price' | 'extra_number_price'>,
+/** The yearly bill, or null while the prices it needs aren't set. */
+export function yearlyAmount(
+  settings: Pick<PlatformSettings, 'yearly_price' | 'extra_number_price'>,
   paidExtraNumbers: number,
 ): number | null {
-  if (settings.monthly_price === null) return null
-  if (paidExtraNumbers === 0) return settings.monthly_price
+  if (settings.yearly_price === null) return null
+  if (paidExtraNumbers === 0) return settings.yearly_price
   if (settings.extra_number_price === null) return null
-  return settings.monthly_price + paidExtraNumbers * settings.extra_number_price
+  return settings.yearly_price + paidExtraNumbers * settings.extra_number_price
+}
+
+/**
+ * What numbers added mid-year cost until paid_until, so that everything
+ * renews on one date. Counts a started month as a whole one.
+ */
+export function extraNumbersUntilRenewal(
+  count: number,
+  yearlyPrice: number,
+  paidUntil: string,
+  now: Date = new Date(),
+): { months: number; amount: number } {
+  const months = Math.max(0, Math.ceil(daysUntil(paidUntil, now) / (365.25 / 12)))
+  return { months, amount: Math.round(((count * yearlyPrice * months) / 12) * 100) / 100 }
 }
 
 export function formatMoney(amount: number, currency: string, locale: string): string {

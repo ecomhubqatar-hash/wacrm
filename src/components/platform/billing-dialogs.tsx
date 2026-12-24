@@ -29,7 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   addDays,
   formatMoney,
-  monthlyAmount,
+  yearlyAmount,
   type PlanAccess,
   type PlatformSettings,
 } from "@/lib/platform/plan";
@@ -106,6 +106,8 @@ function FormDialog({
   );
 }
 
+/** Years paid for; 0 is extra numbers added before the renewal date. */
+const YEARS = ["1", "2", "3", "0"] as const;
 const METHODS = ["bank_transfer", "cash", "other"] as const;
 
 export function PaymentDialog({
@@ -117,19 +119,21 @@ export function PaymentDialog({
   client: PlatformClient;
   settings: PlatformSettings;
   onClose: () => void;
-  onSaved: (changes: PlanAccess) => void;
+  onSaved: (changes: Partial<PlanAccess>) => void;
 }) {
   const t = useTranslations("Clients");
   const locale = useLocale();
   const { saving, save } = useSave(onSaved);
-  const monthly = monthlyAmount(settings, client.paid_extra_numbers);
-  const [months, setMonths] = useState("1");
+  const yearly = yearlyAmount(settings, client.paid_extra_numbers);
+  const [years, setYears] = useState<(typeof YEARS)[number]>("1");
   // Follows the price until the owner types their own amount.
   const [typedAmount, setTypedAmount] = useState<string | null>(null);
   const [method, setMethod] = useState<(typeof METHODS)[number]>("bank_transfer");
   const amount =
     typedAmount ??
-    (monthly === null ? "" : String(Math.round(monthly * Number(months) * 100) / 100));
+    (yearly === null || years === "0"
+      ? ""
+      : String(Math.round(yearly * Number(years) * 100) / 100));
 
   return (
     <FormDialog
@@ -142,24 +146,30 @@ export function PaymentDialog({
         save(
           "POST",
           `/api/platform/clients/${client.id}/payments`,
-          { months: Number(months), amount: Number(amount), method },
-          t("paymentSaved", { name: client.name }),
+          { years: Number(years), amount: Number(amount), method },
+          t(years === "0" ? "extraPaymentSaved" : "paymentSaved", { name: client.name }),
         )
       }
     >
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="payment-months">{t("months")}</Label>
-          <Input
-            id="payment-months"
-            type="number"
-            min={1}
-            max={36}
-            step={1}
-            required
-            value={months}
-            onChange={(e) => setMonths(e.target.value)}
-          />
+          <Label htmlFor="payment-years">{t("paidFor")}</Label>
+          <Select
+            items={YEARS.map((y) => ({ value: y, label: t("years", { count: Number(y) }) }))}
+            value={years}
+            onValueChange={(v) => setYears(v as (typeof YEARS)[number])}
+          >
+            <SelectTrigger id="payment-years" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {YEARS.map((y) => (
+                <SelectItem key={y} value={y}>
+                  {t("years", { count: Number(y) })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="payment-amount">
@@ -195,10 +205,12 @@ export function PaymentDialog({
           </SelectContent>
         </Select>
       </div>
-      {monthly !== null && (
+      {years === "0" ? (
+        <p className="text-sm text-muted-foreground">{t("extraOnlyHint")}</p>
+      ) : yearly !== null && (
         <p className="text-sm text-muted-foreground">
           {t("billHint", {
-            amount: formatMoney(monthly, settings.currency, locale),
+            amount: formatMoney(yearly, settings.currency, locale),
             count: client.paid_extra_numbers,
           })}
         </p>
@@ -300,7 +312,7 @@ export function PricesDialog({
   const { saving, save } = useSave(onSaved);
   const [form, setForm] = useState({
     currency: settings.currency,
-    monthly: settings.monthly_price?.toString() ?? "",
+    yearly: settings.yearly_price?.toString() ?? "",
     extra: settings.extra_number_price?.toString() ?? "",
     phone: settings.contact_whatsapp ? `+${settings.contact_whatsapp}` : "",
     instructions: settings.payment_instructions ?? "",
@@ -322,7 +334,7 @@ export function PricesDialog({
           "/api/platform/settings",
           {
             currency: form.currency,
-            monthly_price: price(form.monthly),
+            yearly_price: price(form.yearly),
             extra_number_price: price(form.extra),
             contact_whatsapp: form.phone,
             payment_instructions: form.instructions,
@@ -333,14 +345,14 @@ export function PricesDialog({
     >
       <div className="grid grid-cols-3 items-end gap-4">
         <div className="space-y-2">
-          <Label htmlFor="price-monthly">{t("monthlyPrice")}</Label>
+          <Label htmlFor="price-yearly">{t("yearlyPrice")}</Label>
           <Input
-            id="price-monthly"
+            id="price-yearly"
             type="number"
             min={0}
             step="0.01"
-            value={form.monthly}
-            onChange={set("monthly")}
+            value={form.yearly}
+            onChange={set("yearly")}
           />
         </div>
         <div className="space-y-2">

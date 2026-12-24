@@ -7,7 +7,7 @@ import { getT } from '@/lib/i18n/translate'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 import {
   SETTINGS_COLUMNS,
-  monthlyAmount,
+  yearlyAmount,
   planState,
   type PlanAccess,
   type PlanState,
@@ -24,7 +24,7 @@ export interface BillingInfo extends NumberPlan {
   requested_extra_numbers: number
   number_limit: number
   numbers_used: number
-  monthly_amount: number | null
+  yearly_amount: number | null
   settings: PlatformSettings
   can_manage: boolean
 }
@@ -72,7 +72,7 @@ export async function GET() {
       free_extra_numbers: numberPlan.free_extra_numbers,
       number_limit: numberLimit(numberPlan),
       numbers_used: numbers.count ?? 0,
-      monthly_amount: monthlyAmount(prices, numberPlan.paid_extra_numbers),
+      yearly_amount: yearlyAmount(prices, numberPlan.paid_extra_numbers),
       settings: prices,
       can_manage: hasMinRole(role, 'admin'),
     }
