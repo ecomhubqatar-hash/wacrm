@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
@@ -61,12 +61,20 @@ import {
   contactSearchFilter,
   contactSearchPattern,
 } from '@/lib/contacts/search-filter';
+import { recallView, useRememberView } from '@/lib/view-cache';
 import { pageAfterRangeError, pageAfterShrink } from '@/lib/contacts/page-bounds';
 
 const PAGE_SIZE = 25;
+const UNFILTERED_FIRST_PAGE = JSON.stringify([0, '', []]);
 
 interface ContactWithTags extends Contact {
-  tags?: Tag[];
+  tagIds?: string[];
+}
+
+/** The unfiltered first page, as last shown. */
+interface ContactsView {
+  contacts: ContactWithTags[];
+  totalCount: number;
 }
 
 export default function ContactsPage() {
@@ -77,11 +85,17 @@ export default function ContactsPage() {
   const canEdit = useCan('send-messages');
   const canEditSettings = useCan('edit-settings');
 
-  const [contacts, setContacts] = useState<ContactWithTags[]>([]);
+  const [contacts, setContacts] = useState<ContactWithTags[]>(
+    () => recallView<ContactsView>('contacts')?.contacts ?? [],
+  );
   const [loading, setLoading] = useState(true);
+  // The query the visible rows came from; null until the first load.
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(
+    () => recallView<ContactsView>('contacts')?.totalCount ?? 0,
+  );
   // Tag filter — contacts shown must have ANY of these tags (OR).
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 
@@ -102,7 +116,20 @@ export default function ContactsPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   // All tags for display
-  const [tagsMap, setTagsMap] = useState<Record<string, Tag>>({});
+  const [tagsMap, setTagsMap] = useState<Record<string, Tag>>(
+    () => recallView<Record<string, Tag>>('contacts:tags') ?? {},
+  );
+  useRememberView('contacts:tags', tagsMap);
+
+  const queryKey = JSON.stringify([page, search.trim(), selectedTagIds]);
+  const firstPageView = useMemo<ContactsView | undefined>(
+    () =>
+      loadedQuery === UNFILTERED_FIRST_PAGE
+        ? { contacts, totalCount }
+        : undefined,
+    [loadedQuery, contacts, totalCount],
+  );
+  useRememberView('contacts', firstPageView);
 
   // Guards against out-of-order fetch responses: each fetchContacts run
   // claims a sequence number and only the latest is allowed to commit its
@@ -200,6 +227,8 @@ export default function ContactsPage() {
 
     if (contactRows.length === 0) {
       setContacts([]);
+      setSelected(new Set());
+      setLoadedQuery(queryKey);
       setLoading(false);
       return;
     }
@@ -220,14 +249,16 @@ export default function ContactsPage() {
 
     const enriched: ContactWithTags[] = contactRows.map((c) => ({
       ...c,
-      tags: (tagsByContact[c.id] ?? [])
-        .map((tid) => tagsMap[tid])
-        .filter(Boolean),
+      tagIds: tagsByContact[c.id] ?? [],
     }));
 
     setContacts(enriched);
+    // Rows stay clickable while the next set loads; anything ticked in the
+    // meantime belonged to the old one.
+    setSelected(new Set());
+    setLoadedQuery(queryKey);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, tagsMap, t]);
+  }, [supabase, page, search, selectedTagIds, queryKey, t]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -343,6 +374,12 @@ export default function ContactsPage() {
   const allTags = Object.values(tagsMap).sort((a, b) =>
     a.name.localeCompare(b.name)
   );
+  // Tags are matched up here rather than in the fetch, so the tag list
+  // arriving doesn't make the page load its contacts a second time.
+  const rows = contacts.map((c) => ({
+    ...c,
+    tags: (c.tagIds ?? []).map((id) => tagsMap[id]).filter(Boolean),
+  }));
   const hasActiveFilters = search.trim().length > 0 || selectedTagIds.length > 0;
 
   function toggleTagFilter(tagId: string) {
@@ -570,8 +607,11 @@ export default function ContactsPage() {
               <TableHead className="text-muted-foreground w-12" />
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {loading ? (
+          <TableBody
+            aria-busy={loading}
+            className={loading && loadedQuery !== null && loadedQuery !== queryKey ? 'opacity-60' : undefined}
+          >
+            {loading && contacts.length === 0 ? (
               <TableRow className="border-border">
                 <TableCell colSpan={8} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
@@ -607,7 +647,7 @@ export default function ContactsPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              contacts.map((contact) => (
+              rows.map((contact) => (
                 <TableRow
                   key={contact.id}
                   className="border-border hover:bg-muted/50 cursor-pointer"

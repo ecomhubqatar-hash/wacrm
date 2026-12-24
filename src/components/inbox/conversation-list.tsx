@@ -99,7 +99,8 @@ export function ConversationList({
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(id);
   }, []);
-  const [loading, setLoading] = useState(true);
+  // The parent may already hold the list from an earlier visit.
+  const [loading, setLoading] = useState(conversations.length === 0);
   // Contact-based filters (issue #272). Tags use OR logic (a conversation
   // matches if its contact carries any selected tag), consistent with
   // Broadcast audience filtering. Company is an exact match on the field.

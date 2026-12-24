@@ -39,6 +39,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChannelIcon } from '@/components/inbox/channel-icon';
 import { cn } from '@/lib/utils';
+import { recallView, useRememberView } from '@/lib/view-cache';
 import { BUSINESS_VERTICALS, PROFILE_LIMITS, type BusinessProfile } from '@/lib/channels/meta-channel';
 import type { ChannelRow } from '@/app/api/channels/route';
 import type { SettingsSection } from './settings-sections';
@@ -52,6 +53,13 @@ interface Member {
   full_name: string | null;
   email: string | null;
   account_role: string;
+}
+
+/** The list as last shown. */
+interface ChannelsView {
+  channels: ChannelRow[];
+  canManage: boolean;
+  members: Member[];
 }
 
 const QUALITY: Record<string, { key: string; cls: string }> = {
@@ -71,11 +79,23 @@ export function limitPerDay(tier: string | null): number | 'unlimited' | null {
 
 export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) => void }) {
   const t = useTranslations('Channels');
-  const [channels, setChannels] = useState<ChannelRow[] | null>(null);
-  const [canManage, setCanManage] = useState(false);
+  const [channels, setChannels] = useState<ChannelRow[] | null>(
+    () => recallView<ChannelsView>('settings:channels')?.channels ?? null,
+  );
+  const [canManage, setCanManage] = useState(
+    () => recallView<ChannelsView>('settings:channels')?.canManage ?? false,
+  );
   const [needsMigration, setNeedsMigration] = useState(false);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<Member[]>(
+    () => recallView<ChannelsView>('settings:channels')?.members ?? [],
+  );
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const view = useMemo<ChannelsView | undefined>(
+    () => (channels && !loading && !failed ? { channels, canManage, members } : undefined),
+    [channels, canManage, members, loading, failed],
+  );
+  useRememberView('settings:channels', view);
   const [type, setType] = useState<TypeFilter>('all');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
@@ -91,6 +111,7 @@ export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) 
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || t('loadFailed'));
       setChannels(json.channels);
+      setFailed(false);
       setCanManage(!!json.canManage);
       setNeedsMigration(!!json.needsMigration);
       if (mem?.ok) {
@@ -99,7 +120,8 @@ export function ChannelsManager({ onSelect }: { onSelect?: (s: SettingsSection) 
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('loadFailed'));
-      setChannels([]);
+      setChannels((prev) => prev ?? []);
+      setFailed(true);
     } finally {
       setLoading(false);
     }

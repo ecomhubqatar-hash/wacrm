@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Pipeline, PipelineStage, Deal } from "@/types";
 import { PipelineBoard } from "@/components/pipelines/pipeline-board";
@@ -30,6 +30,7 @@ import { useCan } from "@/hooks/use-can";
 import { useAuth } from "@/hooks/use-auth";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useTranslations } from "next-intl";
+import { recallView, useRememberView } from "@/lib/view-cache";
 
 // Pipeline creation is admin-class (settings-tier write under
 // the new RLS); deal creation is operational and only requires
@@ -47,6 +48,15 @@ const SPEC_DEFAULT_STAGES = [
   { nameKey: "won", color: "#22c55e", position: 4 }, // green
 ] as const;
 
+/** Stages + deals of one pipeline, as last shown. */
+interface BoardView {
+  pipelineId: string;
+  stages: PipelineStage[];
+  deals: Deal[];
+}
+
+const boardKey = (pipelineId: string) => `pipelines:board:${pipelineId}`;
+
 export default function PipelinesPage() {
   const t = useTranslations("Pipelines.page");
   const tGate = useTranslations("GatedButton");
@@ -55,11 +65,36 @@ export default function PipelinesPage() {
   const canCreateDeals = useCan("send-messages");
   const { accountId } = useAuth();
 
-  const [pipelines, setPipelines] = useState<Pipeline[]>([]);
-  const [selectedPipelineId, setSelectedPipelineId] = useState<string>("");
-  const [stages, setStages] = useState<PipelineStage[]>([]);
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [pipelines, setPipelines] = useState<Pipeline[]>(
+    () => recallView<Pipeline[]>("pipelines") ?? [],
+  );
+  const [selectedPipelineId, setSelectedPipelineId] = useState<string>(
+    () => recallView<string>("pipelines:selected") ?? "",
+  );
+  const [stages, setStages] = useState<PipelineStage[]>(
+    () => recallView<BoardView>(boardKey(selectedPipelineId))?.stages ?? [],
+  );
+  const [deals, setDeals] = useState<Deal[]>(
+    () => recallView<BoardView>(boardKey(selectedPipelineId))?.deals ?? [],
+  );
+  const [loading, setLoading] = useState(
+    () => !recallView<Pipeline[]>("pipelines")?.length,
+  );
+  // Which pipeline `stages` / `deals` belong to. Lags the selection while
+  // the next board loads, so one board is never remembered as another.
+  const [boardFor, setBoardFor] = useState(() =>
+    recallView(boardKey(selectedPipelineId)) ? selectedPipelineId : "",
+  );
+  useRememberView("pipelines", loading ? undefined : pipelines);
+  useRememberView("pipelines:selected", selectedPipelineId || undefined);
+  const board = useMemo<BoardView | undefined>(
+    () =>
+      boardFor && boardFor === selectedPipelineId
+        ? { pipelineId: boardFor, stages, deals }
+        : undefined,
+    [boardFor, selectedPipelineId, stages, deals],
+  );
+  useRememberView(boardKey(boardFor), board);
 
   // Dialog / sheet state
   const [newPipelineOpen, setNewPipelineOpen] = useState(false);
@@ -147,7 +182,7 @@ export default function PipelinesPage() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
+      if (!recallView<Pipeline[]>("pipelines")?.length) setLoading(true);
       let list = await loadPipelines();
 
       if (list.length === 0 && accountId && !seedAttempted.current) {
@@ -185,6 +220,12 @@ export default function PipelinesPage() {
       return;
     }
     let cancelled = false;
+    const seen = recallView<BoardView>(boardKey(selectedPipelineId));
+    if (seen) {
+      setStages(seen.stages);
+      setDeals(seen.deals);
+      setBoardFor(selectedPipelineId);
+    }
     (async () => {
       const [s, d] = await Promise.all([
         loadStages(selectedPipelineId),
@@ -193,6 +234,7 @@ export default function PipelinesPage() {
       if (cancelled) return;
       setStages(s);
       setDeals(d);
+      setBoardFor(selectedPipelineId);
     })();
     return () => {
       cancelled = true;

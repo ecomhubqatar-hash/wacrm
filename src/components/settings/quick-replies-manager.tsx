@@ -25,6 +25,7 @@ import {
   type InteractiveMessagePayload,
 } from "@/lib/whatsapp/interactive";
 import type { QuickReply, QuickReplyKind } from "@/types";
+import { recallView, useRememberView } from "@/lib/view-cache";
 
 interface DraftState {
   id?: string;
@@ -45,7 +46,11 @@ function emptyDraft(): DraftState {
 
 export function QuickRepliesManager() {
   const t = useTranslations("Settings.quickReplies");
-  const [items, setItems] = useState<QuickReply[]>([]);
+  const [items, setItems] = useState<QuickReply[]>(
+    () => recallView<QuickReply[]>("settings:quick-replies") ?? [],
+  );
+  const [loaded, setLoaded] = useState(false);
+  useRememberView("settings:quick-replies", loaded ? items : undefined);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,7 +60,10 @@ export function QuickRepliesManager() {
     try {
       const res = await fetch("/api/quick-replies", { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) setItems((data.quick_replies as QuickReply[]) ?? []);
+      if (res.ok) {
+        setItems((data.quick_replies as QuickReply[]) ?? []);
+        setLoaded(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -138,7 +146,7 @@ export function QuickRepliesManager() {
         }
       />
 
-      {loading ? (
+      {loading && items.length === 0 ? (
         <div className="flex justify-center py-10">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
