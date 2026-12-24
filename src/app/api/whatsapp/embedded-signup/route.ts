@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { isNumericMetaId } from '@/lib/whatsapp/waba-pairing'
 import {
   embeddedSignupPublicConfig,
@@ -126,7 +127,7 @@ export async function POST(request: Request) {
     const saved = (await saveResponse.json()) as Record<string, unknown>
     if (apiOnly) return NextResponse.json({ ...saved, phone_number_id: phoneNumberId })
 
-    const { error: typeError } = await supabase
+    const { error: typeError } = await supabaseAdmin()
       .from('whatsapp_config')
       .update({ connection_type: 'business_app' })
       .eq('account_id', accountId)
@@ -135,7 +136,7 @@ export async function POST(request: Request) {
 
     // The number is already registered (it is live in the phone app), so
     // record that instead of leaving the "not registered" banner up.
-    const { error: markError } = await supabase
+    const { error: markError } = await supabaseAdmin()
       .from('whatsapp_config')
       .update({ registered_at: new Date().toISOString(), status: 'connected' })
       .eq('account_id', accountId)

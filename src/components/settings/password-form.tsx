@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Loader2, KeyRound } from 'lucide-react';
 import { createClient as createStandaloneClient } from '@supabase/supabase-js';
 
+import { MIN_PASSWORD_LENGTH } from '@/lib/auth/password';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
@@ -18,8 +19,6 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
-
-const MIN_PASSWORD = 8;
 
 export function PasswordForm() {
   const t = useTranslations('Settings.profile');
@@ -38,8 +37,8 @@ export function PasswordForm() {
       toast.error(t('cannotChangeNoEmail'));
       return;
     }
-    if (next.length < MIN_PASSWORD) {
-      setConfirmError(t('passwordTooShort', { min: MIN_PASSWORD }));
+    if (next.length < MIN_PASSWORD_LENGTH) {
+      setConfirmError(t('passwordTooShort', { min: MIN_PASSWORD_LENGTH }));
       return;
     }
     if (next !== confirm) {
@@ -104,7 +103,7 @@ export function PasswordForm() {
           {t('passwordTitle')}
         </CardTitle>
         <CardDescription className="text-muted-foreground">
-          {t('passwordDesc', { min: MIN_PASSWORD })}
+          {t('passwordDesc', { min: MIN_PASSWORD_LENGTH })}
         </CardDescription>
       </CardHeader>
 
@@ -136,7 +135,7 @@ export function PasswordForm() {
                 value={next}
                 onChange={(e) => setNext(e.target.value)}
                 autoComplete="new-password"
-                minLength={MIN_PASSWORD}
+                minLength={MIN_PASSWORD_LENGTH}
                 disabled={saving}
                 required
               />
@@ -151,7 +150,7 @@ export function PasswordForm() {
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 autoComplete="new-password"
-                minLength={MIN_PASSWORD}
+                minLength={MIN_PASSWORD_LENGTH}
                 disabled={saving}
                 required
               />

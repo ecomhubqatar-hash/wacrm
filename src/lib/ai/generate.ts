@@ -5,7 +5,7 @@ import {
   type ChatMessage,
   type GenerateResult,
 } from './types'
-import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults'
+import { HANDOFF_SENTINEL, MANAGED_MAX_CHAT_CHARS, aiRequestTimeoutMs } from './defaults'
 import { generateOpenAi } from './providers/openai'
 import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
@@ -18,13 +18,29 @@ export interface GenerateArgs {
   messages: ChatMessage[]
 }
 
+/** The end of the chat that fits in `maxChars`. */
+export function newestWithin(messages: ChatMessage[], maxChars: number): ChatMessage[] {
+  const kept: ChatMessage[] = []
+  let left = maxChars
+  for (const message of [...messages].reverse()) {
+    if (left <= 0) break
+    const content = message.content.slice(0, left)
+    left -= content.length
+    kept.unshift({ ...message, content })
+  }
+  return kept
+}
+
 /**
  * Generate the next reply from the account's configured provider.
  * Dispatches to the right adapter, then parses the handoff sentinel out
  * of the raw text. Throws `AiError` on any provider/network failure.
  */
 export async function generateReply(args: GenerateArgs): Promise<GenerateResult> {
-  const { config, systemPrompt, messages } = args
+  const { config, systemPrompt } = args
+  const messages = config.managed
+    ? newestWithin(args.messages, MANAGED_MAX_CHAT_CHARS)
+    : args.messages
   const timeoutMs = aiRequestTimeoutMs()
   const providerArgs = {
     apiKey: config.apiKey,

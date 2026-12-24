@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { loadAiAccess } from '@/lib/platform/plan'
 import { loadPlatformAi } from './platform-key'
+import { MANAGED_MAX_PROMPT_CHARS } from './defaults'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
@@ -96,7 +97,12 @@ export async function loadAiConfig(
   return {
     ...ai,
     managed: access.managed,
-    systemPrompt: row?.system_prompt ?? null,
+    // Members can write this column directly, so the save route's check
+    // isn't enough.
+    systemPrompt:
+      (access.managed
+        ? row?.system_prompt?.slice(0, MANAGED_MAX_PROMPT_CHARS)
+        : row?.system_prompt) ?? null,
     isActive: row?.is_active ?? false,
     autoReplyEnabled: row?.auto_reply_enabled ?? false,
     autoReplyMaxPerConversation: row?.auto_reply_max_per_conversation ?? 0,

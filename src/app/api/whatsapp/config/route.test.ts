@@ -94,6 +94,10 @@ vi.mock('@supabase/supabase-js', () => ({
       const b: Record<string, unknown> = {}
       for (const m of ['select', 'eq', 'neq']) b[m] = vi.fn(() => b)
       b.maybeSingle = vi.fn(async () => ({ data: null, error: null }))
+      // Numbers are written with the service role (migration 073).
+      const own = supabaseMock.from('whatsapp_config') as Record<string, unknown>
+      b.insert = own.insert
+      b.update = own.update
       return b
     }),
   })),

@@ -250,6 +250,21 @@ BEGIN
     RAISE EXCEPTION 'authenticated can reach the alert timer — migration 071 grants are wrong';
   END IF;
 
+  -- 073: only the server connects numbers and Pages, and members can't
+  -- link their rows to another workspace's.
+  IF has_table_privilege('authenticated', 'public.whatsapp_config', 'INSERT')
+     OR has_column_privilege('authenticated', 'public.whatsapp_config', 'phone_number_id', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.whatsapp_config', 'mirror_inbound_media', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.social_channels', 'INSERT, UPDATE') THEN
+    RAISE EXCEPTION 'write access to connected numbers or Pages is wrong — migration 073 did not apply';
+  END IF;
+  IF (SELECT count(*) FROM pg_trigger WHERE tgname = 'enforce_same_workspace') <> 14 THEN
+    RAISE EXCEPTION 'links between workspaces are not refused everywhere — migration 073 did not apply';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.workspace_of(text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can look up workspaces — migration 073 grants are wrong';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;
