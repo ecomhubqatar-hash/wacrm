@@ -275,53 +275,15 @@ html[data-mode="light"][data-theme="emerald"] {
     to { opacity: 1; transform: none; }
   }
 
-  /* Signed-out pages: the inbox wallpaper, tinted with the accent. */
-  .auth-wall {
-    background-color: color-mix(in oklab, var(--primary) 11%, var(--background));
-  }
-  /* Dark cards need to stand clear of the tinted wallpaper. */
-  html[data-mode="dark"] .auth-wall {
-    --card: oklch(0.235 0.014 190);
-  }
-  .auth-wall::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-color: var(--primary);
-    opacity: 0.6;
-    /* Faded out at the top and bottom, where the logo and footer sit. */
-    mask:
-      url("/inbox-doodle.svg") 0 0 / 300px,
-      linear-gradient(transparent 5rem, #000 11rem calc(100% - 13rem), transparent calc(100% - 7rem));
-    mask-composite: intersect;
-  }
-  .auth-card {
-    box-shadow: 0 1px 2px oklch(0.2 0.03 168 / 0.08), 0 16px 40px -16px oklch(0.2 0.03 168 / 0.22);
-  }
-  .auth-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: calc(100% - 1px);
-    width: 14px;
-    height: 18px;
-    background: var(--card);
-    clip-path: path("M14 0 H3 C0 0 -1 2.5 1 4.5 L14 18 Z");
-  }
-  .auth-bubble {
-    box-shadow: 0 1px 2px oklch(0.2 0.03 168 / 0.12);
-    animation: auth-bubble 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .auth-bubble-out {
-    background: color-mix(in oklab, var(--primary) 24%, var(--card));
-  }
-  @keyframes auth-bubble {
-    from { opacity: 0; transform: translateY(10px); }
+  /* Signed-out pages: also the colour shown if the dot picture can't run. */
+  .auth-showcase { background: #06211f; }
+  .auth-line { animation: auth-line 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes auth-line {
+    from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .page-enter, .auth-bubble { animation: none; }
+    .page-enter, .auth-line { animation: none; }
   }
 }

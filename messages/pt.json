@@ -3547,13 +3547,12 @@
   },
   "AuthShell": {
     "brand": "EcomHub CRM",
-    "msgCustomer": "Oi! A abaya preta tem no tamanho M?",
-    "msgAgent": "Sim, temos em estoque. Já reservei uma para você.",
-    "orderTitle": "Pedido #1048 · Abaya preta (M)",
-    "orderMeta": "QAR 320 · Entrega amanhã",
-    "msgThanks": "Obrigada! Logo faço outro pedido",
+    "scene1": "Todas as conversas num só lugar.",
+    "scene2": "Da primeira mensagem até a porta.",
+    "scene3": "Cada cliente recebido como convidado.",
+    "pause": "Pausar animação",
+    "play": "Reproduzir animação",
     "officialApi": "API oficial do WhatsApp Business",
-    "privateData": "Os dados dos clientes são privados para a sua equipe",
     "privacy": "Política de privacidade",
     "showPassword": "Mostrar senha",
     "hidePassword": "Ocultar senha"
