@@ -33,8 +33,9 @@ vi.mock('@/lib/flows/admin-client', () => ({
       let id = ''
       const q = {
         select: () => q,
+        match: () => q,
         order: () => q,
-        range: async () => ({ data: TABLES[table], error: null }),
+        range: async () => ({ data: TABLES[table] ?? [], error: null }),
         eq: (_: string, value: string) => ((id = value), q),
         maybeSingle: async () => ({
           data: admins.includes(id) ? { user_id: id, account_id: 'own' } : null,
@@ -118,12 +119,26 @@ describe('platform clients', () => {
     ])
   })
 
-  it('unlocks AI and answers the request for it', async () => {
+  it('unlocks AI with a pack, answers the request, and adds credits', async () => {
     expect((await patch({ ai_addon: 'yes' })).status).toBe(400)
-    expect((await patch({ ai_addon: 'free' })).status).toBe(200)
+    expect((await patch({ ai_addon: 'paid' })).status).toBe(400)
+    expect((await patch({ add_ai_credits: -5 })).status).toBe(400)
+    expect((await patch({ ai_addon: 'free' }, 'own')).status).toBe(400)
+    expect(upserted).toEqual([])
+    expect((await patch({ ai_addon: 'paid', ai_pack_id: 'p1' })).status).toBe(200)
+    expect((await patch({ ai_addon: 'off' })).status).toBe(200)
+    const answered = {
+      ai_requested: false,
+      ai_requested_pack_id: null,
+      ai_topup_requested: false,
+    }
     expect(upserted).toEqual([
-      { account_id: 'a1', ai_addon: 'free', ai_requested: false, updated_by: 'boss' },
+      { account_id: 'a1', ai_addon: 'paid', ai_pack_id: 'p1', ...answered, updated_by: 'boss' },
+      { account_id: 'a1', ai_addon: 'off', ...answered, updated_by: 'boss' },
     ])
+    expect(rpcCalls).toEqual([])
+    expect((await patch({ add_ai_credits: 1000 })).status).toBe(200)
+    expect(rpcCalls).toHaveLength(1)
   })
 
   it('rejects bad values and unknown clients', async () => {
@@ -167,7 +182,6 @@ describe('platform clients', () => {
       currency: 'qar',
       yearly_price: 199.999,
       extra_number_price: null,
-      ai_addon_price: 500,
       contact_whatsapp: '+974 5555-5555',
       payment_instructions: ' ',
     }
@@ -176,7 +190,6 @@ describe('platform clients', () => {
       currency: 'QAR',
       yearly_price: 200,
       extra_number_price: null,
-      ai_addon_price: 500,
       contact_whatsapp: '97455555555',
       payment_instructions: null,
     })

@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server'
 import { requireAi, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { loadAiConfig } from '@/lib/ai/config'
+import { claimAiCredits, generateClaimedReply } from '@/lib/ai/credits'
 import { buildConversationContext } from '@/lib/ai/context'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
-import { generateReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
 import { logAiUsage } from '@/lib/ai/usage'
@@ -92,6 +92,13 @@ export async function POST(request: Request) {
       )
     }
 
+    if (!(await claimAiCredits(accountId, config.managed))) {
+      return NextResponse.json(
+        { error: t('ai.noCredits'), code: 'no_ai_credits' },
+        { status: 402 },
+      )
+    }
+
     // Ground the draft in the account's knowledge base (best-effort —
     // returns [] when there's no KB or retrieval fails).
     const knowledge = await retrieveKnowledge(
@@ -107,7 +114,14 @@ export async function POST(request: Request) {
       knowledge,
     })
 
-    const { text, usage } = await generateReply({ config, systemPrompt, messages })
+    const { text, usage } = await generateClaimedReply(accountId, { config, systemPrompt, messages }).catch(
+      (err) => {
+        if (!config.managed) throw err
+        // Provider errors can describe the platform owner's key.
+        console.error('[ai/draft] shared key call failed:', err)
+        throw new AiError(t('ai.temporarilyUnavailable'), { code: 'unavailable', status: 503 })
+      },
+    )
 
     // Record spend on the account's BYO key. Best-effort + via the
     // service role (the log has no `authenticated` INSERT policy). This

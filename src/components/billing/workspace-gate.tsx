@@ -15,6 +15,7 @@ import {
   DUE_SOON_DAYS,
   GRACE_DAYS,
   addDays,
+  creditLevel,
   daysUntil,
   formatDay,
   formatMoney,
@@ -32,8 +33,36 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
   return (
     <>
       {info && <PaymentReminder info={info} />}
+      {info && <CreditsReminder info={info} />}
       {children}
     </>
+  );
+}
+
+const REMINDER =
+  "mb-4 sm:mb-6 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200";
+
+/** AI credits running low, or gone. Everyone needs to know the AI stopped. */
+function CreditsReminder({ info }: { info: BillingInfo }) {
+  const t = useTranslations("Billing");
+  const level = info.has_ai && info.ai_credits ? creditLevel(info.ai_credits) : "ok";
+  if (level === "ok" || (level === "low" && !info.can_manage)) return null;
+
+  return (
+    <Alert className={REMINDER}>
+      <AlertTitle>{t(level === "out" ? "creditsOutTitle" : "creditsLowTitle")}</AlertTitle>
+      <AlertDescription className="text-amber-900 dark:text-amber-200">
+        {t(level === "out" ? "creditsOutBody" : "creditsLowBody")}{" "}
+        {info.can_manage && (
+          <Link
+            href="/settings?tab=billing"
+            className="font-medium underline underline-offset-2"
+          >
+            {t("moreCredits")}
+          </Link>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -45,7 +74,7 @@ function PaymentReminder({ info }: { info: BillingInfo }) {
   if (!late && daysUntil(info.paid_until) > DUE_SOON_DAYS) return null;
 
   return (
-    <Alert className="mb-4 sm:mb-6 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+    <Alert className={REMINDER}>
       <AlertTitle>
         {t(late ? "lateTitle" : "dueSoonTitle", { date: formatDay(info.paid_until, locale) })}
       </AlertTitle>

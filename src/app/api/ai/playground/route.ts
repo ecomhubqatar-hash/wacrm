@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireAi, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { loadAiConfig } from '@/lib/ai/config'
+import { claimAiCredits, generateClaimedReply } from '@/lib/ai/credits'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
-import { generateReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
 import { AiError, type ChatMessage } from '@/lib/ai/types'
@@ -75,6 +75,13 @@ export async function POST(request: Request) {
       )
     }
 
+    if (!(await claimAiCredits(accountId, config.managed))) {
+      return NextResponse.json(
+        { error: t('ai.noCredits'), code: 'no_ai_credits' },
+        { status: 402 },
+      )
+    }
+
     const knowledge = await retrieveKnowledge(
       supabase,
       accountId,
@@ -87,7 +94,14 @@ export async function POST(request: Request) {
       knowledge,
     })
 
-    const { text, handoff } = await generateReply({ config, systemPrompt, messages })
+    const { text, handoff } = await generateClaimedReply(accountId, { config, systemPrompt, messages }).catch(
+      (err) => {
+        if (!config.managed) throw err
+        // Provider errors can describe the platform owner's key.
+        console.error('[ai/playground] shared key call failed:', err)
+        throw new AiError(t('ai.temporarilyUnavailable'), { code: 'unavailable', status: 503 })
+      },
+    )
     return NextResponse.json({ reply: text, handoff })
   } catch (err) {
     if (err instanceof AiError) {

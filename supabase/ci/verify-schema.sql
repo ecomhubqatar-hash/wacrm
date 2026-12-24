@@ -212,6 +212,13 @@ BEGIN
        WHERE policyname = 'ai_addon' AND permissive = 'RESTRICTIVE') < 3 THEN
     RAISE EXCEPTION 'ai_addon policies are missing or permissive — migration 070 did not apply';
   END IF;
+  IF has_table_privilege('authenticated', 'public.ai_packs', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.ai_credit_usage', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.use_ai_credits(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.give_back_ai_credits(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.add_ai_credits(uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can reach AI packs or credits — migration 070 grants are wrong';
+  END IF;
 
   RAISE NOTICE 'schema verification passed';
 END

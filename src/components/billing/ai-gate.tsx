@@ -27,9 +27,14 @@ export function AiGate({ children }: { children: ReactNode }) {
       <LockKeyhole className="size-6 text-muted-foreground" aria-hidden />
       <h2 className="mt-4 text-lg font-semibold text-foreground">{t("aiLockedTitle")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("aiDesc")}</p>
-      <Link href="/settings?tab=billing" className={buttonVariants({ className: "mt-5" })}>
-        {t("aiSee")}
-      </Link>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Link href="/settings?tab=billing" className={buttonVariants()}>
+          {t("aiSee")}
+        </Link>
+        <Link href="/agents/guide" className={buttonVariants({ variant: "outline" })}>
+          {t("aiGuideLink")}
+        </Link>
+      </div>
     </div>
   );
 }

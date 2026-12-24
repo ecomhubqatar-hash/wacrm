@@ -19,11 +19,13 @@ function isDate(value: unknown): value is string {
 
 /**
  * PATCH { paid_extra_numbers?, free_extra_numbers?, status?, paid_until?,
- *         ai_addon? }
+ *         ai_addon?, ai_pack_id?, add_ai_credits? }
  *
  * Changes how many extra WhatsApp numbers a client may connect, whether
  * the client is open, and whether its AI features are unlocked. Lowering the numbers never disconnects one,
  * it only blocks adding more. `paid_until: null` means no end date.
+ * `ai_pack_id: null` means the client uses their own AI key, so a paid
+ * AI add-on needs a pack. `add_ai_credits` adds to the extra credits left.
  */
 export async function PATCH(
   request: Request,
@@ -38,6 +40,9 @@ export async function PATCH(
       requested_extra_numbers?: number
       ai_addon?: AiAddon
       ai_requested?: boolean
+      ai_requested_pack_id?: null
+      ai_topup_requested?: boolean
+      ai_pack_id?: string | null
     } = {}
     for (const field of ['paid_extra_numbers', 'free_extra_numbers'] as const) {
       if (body?.[field] === undefined) continue
@@ -66,15 +71,34 @@ export async function PATCH(
       if (!aiAddon) {
         return NextResponse.json({ error: t('platform.invalidPlan') }, { status: 400 })
       }
+      const packId = body.ai_pack_id ?? null
+      if ((packId !== null && typeof packId !== 'string') || (aiAddon === 'paid' && !packId)) {
+        return NextResponse.json({ error: t('platform.choosePack') }, { status: 400 })
+      }
       changes.ai_addon = aiAddon
+      // Saving the AI settings answers whatever they asked for.
       changes.ai_requested = false
+      changes.ai_requested_pack_id = null
+      changes.ai_topup_requested = false
+      // Locking keeps the pack, so unlocking again picks up where it was.
+      if (aiAddon !== 'off') changes.ai_pack_id = packId
     }
-    if (Object.keys(changes).length === 0) {
+    const addCredits = body?.add_ai_credits ?? 0
+    if (
+      typeof addCredits !== 'number' ||
+      !Number.isInteger(addCredits) ||
+      addCredits < 0 ||
+      addCredits > 1_000_000
+    ) {
+      return NextResponse.json({ error: t('platform.invalidCredits') }, { status: 400 })
+    }
+    if (Object.keys(changes).length === 0 && !addCredits) {
       return NextResponse.json({ error: t('platform.invalidNumber') }, { status: 400 })
     }
 
-    // Locking yourself out would leave nobody able to undo it here.
-    if (changes.status === 'locked' || changes.paid_until) {
+    // Locking yourself out would leave nobody able to undo it here, and
+    // clients' AI runs on the owner's own setup.
+    if (changes.status === 'locked' || changes.paid_until || changes.ai_addon) {
       const { data: me } = await supabaseAdmin()
         .from('profiles')
         .select('account_id')
@@ -94,7 +118,7 @@ export async function PATCH(
         { onConflict: 'account_id' },
       )
       .select(
-        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_addon, ai_requested',
+        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
       )
       .single()
     if (error) {
@@ -106,7 +130,18 @@ export async function PATCH(
       return NextResponse.json({ error: t('platform.saveFailed') }, { status: 500 })
     }
 
-    const plan = data as NumberPlan
+    const plan = data as unknown as NumberPlan & { ai_extra_credits: number }
+    if (addCredits) {
+      const { data: left, error: creditError } = await supabaseAdmin().rpc('add_ai_credits', {
+        p_account_id: accountId,
+        p_credits: addCredits,
+      })
+      if (creditError) {
+        console.error('[platform/clients] adding credits failed:', creditError)
+        return NextResponse.json({ error: t('platform.creditsNotAdded') }, { status: 500 })
+      }
+      plan.ai_extra_credits = left as number
+    }
     return NextResponse.json({ ...plan, number_limit: numberLimit(plan) })
   } catch (error) {
     return toErrorResponse(error)

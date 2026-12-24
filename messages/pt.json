@@ -2565,7 +2565,8 @@
       "providerOpenAiCompatible": "API compatível com OpenAI",
       "baseUrl": "URL base",
       "baseUrlHint": "URL base da API compatível com OpenAI, por exemplo https://api.groq.com/openai/v1. O caminho /chat/completions é adicionado automaticamente, a menos que você informe esse caminho.",
-      "missingBaseUrl": "Informe a URL base da API compatível com OpenAI."
+      "missingBaseUrl": "Informe a URL base da API compatível com OpenAI.",
+      "descriptionPack": "Conte à IA sobre o seu negócio e escolha quando ela responde."
     },
     "aiKnowledge": {
       "loadFailed": "Falha ao carregar a base de conhecimento",
@@ -2760,7 +2761,9 @@
       "byModel": "Por modelo",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# chamada} other {# chamadas}}",
       "partialWindow": "Exibindo uma janela parcial — o uso é alto o suficiente para que apenas os registros mais recentes sejam resumidos aqui."
-    }
+    },
+    "descriptionPack": "Configure seu agente de IA e teste antes que ele responda aos clientes.",
+    "guideLink": "Como funcionam os créditos de IA"
   },
   "Interactive": {
     "replyButtons": "Botões de resposta",
@@ -3274,7 +3277,9 @@
         "savedIndexFailed": "Salvo, mas a indexação semântica falhou ({message}). A busca por palavras-chave continua funcionando; use Reindexar para tentar novamente.",
         "savedNotIndexed": "Salvo, mas a indexação falhou ({message}). O documento ainda não pode ser encontrado na busca; use Reindexar para tentar novamente.",
         "savedKeywordOnly": "Salvo apenas com busca por palavras-chave — não foi possível descriptografar sua chave de embeddings (verifique a ENCRYPTION_KEY e informe a chave novamente)."
-      }
+      },
+      "noCredits": "Seus créditos de IA deste mês acabaram.",
+      "temporarilyUnavailable": "A IA não está disponível agora. Tente em breve."
     },
     "automations": {
       "copyName": "{name} (Cópia)",
@@ -3401,7 +3406,12 @@
       "invalidSettings": "Confira os preços, a moeda de 3 letras e o número do WhatsApp.",
       "invalidPayment": "Informe um valor e de 0 a 3 anos.",
       "invalidPlan": "Escolha um status e uma data válidos.",
-      "ownWorkspace": "Você não pode bloquear seu próprio espaço."
+      "ownWorkspace": "Você não pode bloquear seu próprio espaço.",
+      "choosePack": "Escolha um pacote de IA.",
+      "invalidCredits": "Informe um número inteiro de créditos, até 1.000.000.",
+      "creditsNotAdded": "O plano foi salvo, mas os créditos extras não foram adicionados. Tente novamente.",
+      "invalidPacks": "Cada pacote precisa de nome, créditos e preço. Os créditos extras precisam de quantidade e preço.",
+      "packInUse": "Um cliente ainda tem este pacote. Mude-o para outro primeiro."
     },
     "billing": {
       "loadFailed": "Não foi possível carregar seu plano"
@@ -3658,11 +3668,32 @@
     "aiOption_off": "Bloqueados",
     "aiOption_off_hint": "Eles veem como pedir. O que já configuraram é mantido.",
     "aiOption_paid": "Desbloqueados, pagos",
-    "aiOption_paid_hint": "Somados ao preço anual.",
+    "aiOption_paid_hint": "O pacote é somado ao preço anual.",
     "aiOption_free": "Desbloqueados, grátis",
     "aiOption_free_hint": "Dados por você, sem pagamento.",
-    "aiPrice": "Recursos de IA por ano",
-    "addonOnlyHint": "Para números ou IA adicionados antes da renovação. A data final do cliente não muda."
+    "addonOnlyHint": "Para números ou IA adicionados antes da renovação. A data final do cliente não muda.",
+    "aiPacks": "Pacotes de IA",
+    "aiPacksDescription": "O que os clientes podem comprar. Mudar um pacote muda para todos os clientes que o têm.",
+    "packsSaved": "Pacotes de IA salvos",
+    "packName": "Nome",
+    "packCredits": "Créditos por mês",
+    "packPrice": "{currency} por ano",
+    "addPack": "Adicionar pacote",
+    "removePack": "Remover {name}",
+    "topupCredits": "Créditos extras, uma vez",
+    "topupPrice": "Preço em {currency}",
+    "creditMeaning": "1 crédito é uma mensagem que a IA lê ou uma resposta que ela escreve. Clientes com pacote usam a sua chave de IA e nunca a veem.",
+    "pack": "Pacote de IA",
+    "packOption": "{name}: {credits, number} créditos por mês, {price}",
+    "ownKey": "Sem pacote, usam a própria chave de IA",
+    "noPacks": "Adicione primeiro um pacote de IA.",
+    "addCredits": "Adicionar créditos extras",
+    "creditsNow": "{used, number} de {monthly, number} usados neste mês, restam {extra, number} extras.",
+    "topupOffer": "Seu preço: {credits, number} por {price}.",
+    "creditsUsed": "{used, number} de {monthly, number} créditos",
+    "extraCredits": "{count, number} extras",
+    "asksForPack": "Pede o pacote de IA {name}",
+    "asksForCredits": "Pede créditos de IA extras"
   },
   "Billing": {
     "title": "Plano e cobrança",
@@ -3702,12 +3733,66 @@
     "perYear": "Pagamento anual",
     "ai": "Recursos de IA",
     "aiDesc": "Um agente de IA que responde aos seus clientes e sugere respostas à sua equipe.",
-    "aiPrice": "Custa {price} por ano. Se você adicionar antes da data de renovação, paga só pelos meses restantes.",
     "aiUnlocked": "Desbloqueado",
     "aiAdminsOnly": "Peça a um administrador do seu espaço para desbloquear.",
     "aiRequested": "Você pediu para desbloquear a IA. Entraremos em contato.",
     "aiRequest": "Pedir desbloqueio",
     "aiLockedTitle": "Os recursos de IA estão bloqueados",
-    "aiSee": "Ver como desbloquear"
+    "aiSee": "Ver como desbloquear",
+    "creditsUsed": "{used, number} de {monthly, number} créditos de IA usados neste mês",
+    "extraLeft": "e restam {count, number} extras",
+    "creditMeaning": "1 crédito é uma mensagem que a IA lê ou uma resposta que ela escreve. Os créditos recomeçam no dia 1 de cada mês.",
+    "noCreditsLeft": "A IA parou até o dia 1, ou até você fazer upgrade ou adicionar créditos. Sua equipe ainda pode responder.",
+    "creditsPerMonth": "{count, number} créditos de IA por mês",
+    "aiGuideLink": "Como funcionam os créditos de IA",
+    "yourPack": "Seu pacote",
+    "choose": "Escolher",
+    "upgrade": "Fazer upgrade",
+    "extraCredits": "{count, number} créditos extras",
+    "extraCreditsDesc": "Usados depois dos mensais. Não acabam com o mês.",
+    "paidOnce": "{price} uma vez",
+    "addCredits": "Adicionar créditos",
+    "packRequested": "Você pediu o pacote {name}. Entraremos em contato.",
+    "topupRequested": "Você pediu créditos extras. Entraremos em contato.",
+    "creditsLowTitle": "Seus créditos de IA estão acabando",
+    "creditsLowBody": "Você usou mais de 80% dos créditos deste mês. Quando acabarem, a IA para de responder.",
+    "creditsOutTitle": "Seus créditos de IA acabaram",
+    "creditsOutBody": "A IA parou de responder até o dia 1. As mensagens continuam chegando e sua equipe pode respondê-las.",
+    "moreCredits": "Fazer upgrade ou adicionar créditos",
+    "pricePerMonth": "{price} por mês",
+    "billedYearly": "{price} cobrados por ano"
+  },
+  "AiGuide": {
+    "title": "Como funcionam os créditos de IA",
+    "intro": "O que a IA faz por você, o que ela usa e como conseguir mais.",
+    "creditTitle": "O que é um crédito?",
+    "creditBody": "1 crédito é uma mensagem que a IA lê ou uma resposta que ela escreve. Quando a IA responde a um cliente, ela lê a mensagem e escreve uma resposta, então usa 2 créditos.",
+    "creditExample": "Exemplo: um cliente envia {messages} mensagens e a IA responde a cada uma. Essa conversa usa {credits} créditos.",
+    "packsTitle": "O que cada pacote cobre",
+    "pack": "Pacote",
+    "credits": "Créditos por mês",
+    "chatsOf": "Conversas de {count} mensagens",
+    "price": "Preço",
+    "about": "cerca de {count, number}",
+    "packsNote": "As conversas contam mensagens do cliente, cada uma respondida pela IA. São exemplos para ajudar você a escolher. Você paga o ano e recebe os créditos todo mês.",
+    "usesTitle": "O que usa créditos",
+    "uses1": "A IA respondendo sozinha a um cliente, ou dentro de um bot.",
+    "uses2": "Uma resposta que a IA sugere à sua equipe, mesmo que você a mude ou não a envie.",
+    "uses3": "Mensagens de teste que você envia ao seu agente de IA.",
+    "freeTitle": "O que não usa créditos",
+    "free1": "Mensagens escritas pela sua equipe.",
+    "free2": "Bots, automações e respostas rápidas com texto escrito por você.",
+    "free3": "Transmissões.",
+    "free4": "Mensagens que chegam com a IA desligada ou depois que uma pessoa assume a conversa.",
+    "zeroTitle": "Quando os créditos acabam",
+    "zeroBody": "Mostramos um aviso quando você usou 80%. No zero a IA para, mas nada se perde: as mensagens continuam chegando e sua equipe pode respondê-las. Para manter a IA funcionando, você pode:",
+    "zeroUpgrade": "Mudar para um pacote maior. Você recebe mais créditos todo mês e paga só a diferença pelos meses que restam do seu ano.",
+    "zeroTopup": "Adicionar {credits, number} créditos extras por {price}, pagos uma vez. São usados depois dos mensais e não acabam com o mês.",
+    "resetBody": "Os créditos mensais recomeçam no dia 1. Os que não forem usados não se acumulam.",
+    "metaTitle": "As tarifas do WhatsApp são separadas",
+    "metaBody": "Os créditos de IA não incluem as tarifas de mensagens do WhatsApp. A Meta define e cobra essas tarifas diretamente de você.",
+    "seePlan": "Ver meu plano",
+    "perMonth": "{price} por mês",
+    "billedYearly": "{price} cobrados por ano"
   }
 }

@@ -4,7 +4,7 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import type { AiAddon, PlanAccess } from '@/lib/platform/plan'
+import { creditMonth, type AiAddon, type PlanAccess } from '@/lib/platform/plan'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
@@ -15,6 +15,14 @@ export interface PlatformClient extends NumberPlan, PlanAccess {
   requested_extra_numbers: number
   ai_addon: AiAddon
   ai_requested: boolean
+  /** The pack they asked for, if they picked one. */
+  ai_requested_pack_id: string | null
+  ai_topup_requested: boolean
+  ai_pack_id: string | null
+  /** Extra credits left. */
+  ai_extra_credits: number
+  /** Credits used this month. */
+  ai_used: number
   id: string
   name: string
   owner_email: string | null
@@ -25,7 +33,15 @@ export interface PlatformClient extends NumberPlan, PlanAccess {
 }
 
 type PlanRow = NumberPlan &
-  PlanAccess & { requested_extra_numbers: number; ai_addon: AiAddon; ai_requested: boolean }
+  PlanAccess & {
+    requested_extra_numbers: number
+    ai_addon: AiAddon
+    ai_requested: boolean
+    ai_requested_pack_id: string | null
+    ai_topup_requested: boolean
+    ai_pack_id: string | null
+    ai_extra_credits: number
+  }
 
 const NO_PLAN: PlanRow = {
   ...DEFAULT_PLAN,
@@ -34,17 +50,27 @@ const NO_PLAN: PlanRow = {
   requested_extra_numbers: 0,
   ai_addon: 'off',
   ai_requested: false,
+  ai_requested_pack_id: null,
+  ai_topup_requested: false,
+  ai_pack_id: null,
+  ai_extra_credits: 0,
 }
 
 const PAGE = 1000
 
 /** PostgREST returns at most 1000 rows a request, so read in pages. */
-async function readAll<T>(table: string, columns: string, orderBy: string): Promise<T[]> {
+async function readAll<T>(
+  table: string,
+  columns: string,
+  orderBy: string,
+  match: Record<string, string> = {},
+): Promise<T[]> {
   const rows: T[] = []
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabaseAdmin()
       .from(table)
       .select(columns)
+      .match(match)
       .order(orderBy, { ascending: true })
       .range(from, from + PAGE - 1)
     if (error) throw new Error(`${table}: ${error.message}`)
@@ -59,7 +85,7 @@ export async function GET() {
     const adminId = await requirePlatformAdmin()
 
     try {
-      const [accounts, profiles, numbers, plans] = await Promise.all([
+      const [accounts, profiles, numbers, plans, credits] = await Promise.all([
         readAll<{ id: string; name: string; owner_user_id: string; created_at: string }>(
           'accounts', 'id, name, owner_user_id, created_at', 'id',
         ),
@@ -69,13 +95,17 @@ export async function GET() {
         readAll<{ account_id: string }>('whatsapp_config', 'account_id', 'id'),
         readAll<PlanRow & { account_id: string }>(
           'account_plans',
-          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_addon, ai_requested',
+          'account_id, included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
           'account_id',
+        ),
+        readAll<{ account_id: string; used: number }>(
+          'ai_credit_usage', 'account_id, used', 'account_id', { month: creditMonth() },
         ),
       ])
 
       const ownAccountId = profiles.find((p) => p.user_id === adminId)?.account_id
       const emails = new Map(profiles.map((p) => [p.user_id, p.email]))
+      const aiUsed = new Map(credits.map((c) => [c.account_id, c.used]))
       const planOf = new Map(plans.map((p) => [p.account_id, p]))
       const tally = (rows: { account_id: string | null }[]) => {
         const counts = new Map<string, number>()
@@ -107,6 +137,11 @@ export async function GET() {
             requested_extra_numbers: plan.requested_extra_numbers,
             ai_addon: plan.ai_addon,
             ai_requested: plan.ai_requested,
+            ai_requested_pack_id: plan.ai_requested_pack_id,
+            ai_topup_requested: plan.ai_topup_requested,
+            ai_pack_id: plan.ai_pack_id,
+            ai_extra_credits: plan.ai_extra_credits,
+            ai_used: aiUsed.get(a.id) ?? 0,
           }
         })
         .sort((a, b) => b.created_at.localeCompare(a.created_at))

@@ -78,48 +78,101 @@ export async function isWorkspaceOpen(db: SupabaseClient, accountId: string): Pr
 export const AI_ADDON = ['off', 'paid', 'free'] as const
 export type AiAddon = (typeof AI_ADDON)[number]
 
+/** An AI pack the platform owner sells. */
+export interface AiPack {
+  id: string
+  name: string
+  monthly_credits: number
+  yearly_price: number
+}
+
+export const AI_PACK_COLUMNS = 'id, name, monthly_credits, yearly_price'
+
+/** A client's AI credits. Null instead of this when nothing is counted. */
+export interface AiCredits {
+  monthly: number
+  used: number
+  /** Extra credits left, used after the monthly ones. */
+  extra: number
+}
+
+/** What one AI answer uses: 1 to read the message, 1 to write the reply. */
+export const AI_ANSWER_CREDITS = 2
+
+/** Tell the client once this share of the month's credits is used. */
+const LOW_CREDITS_AT = 0.8
+
+export function creditLevel(credits: AiCredits): 'ok' | 'low' | 'out' {
+  const left = Math.max(0, credits.monthly - credits.used) + credits.extra
+  if (left < AI_ANSWER_CREDITS) return 'out'
+  return credits.extra === 0 && credits.used >= credits.monthly * LOW_CREDITS_AT ? 'low' : 'ok'
+}
+
+/** The month `ai_credit_usage` counts in, like the database: UTC. */
+export function creditMonth(now: Date = new Date()): string {
+  return `${now.toISOString().slice(0, 7)}-01`
+}
+
 /**
- * Whether AI features may be used by or run for a workspace: it is open
- * and has the add-on. Same rule as my_workspace_has_ai() in migration 070.
+ * `unlocked`: AI features may be used by or run for a workspace, because
+ * it is open and has the add-on. Same rule as my_workspace_has_ai() in
+ * migration 070. `managed`: it runs on the platform owner's AI key and
+ * uses credits.
  *
- * Like isWorkspaceOpen, a failed read counts as yes.
+ * Like isWorkspaceOpen, a failed read counts as unlocked.
  */
-export async function hasAiAddon(db: SupabaseClient, accountId: string): Promise<boolean> {
+export async function loadAiAccess(
+  db: SupabaseClient,
+  accountId: string,
+): Promise<{ unlocked: boolean; managed: boolean }> {
   try {
     const { data, error } = await db
       .from('account_plans')
-      .select('status, paid_until, ai_addon')
+      .select('status, paid_until, ai_addon, ai_pack_id')
       .eq('account_id', accountId)
       .maybeSingle()
-    if (error) return true
-    const plan = data as (PlanAccess & { ai_addon: AiAddon }) | null
-    return !!plan && plan.ai_addon !== 'off' && isOpen(planState(plan))
+    if (error) return { unlocked: true, managed: false }
+    const plan = data as (PlanAccess & { ai_addon: AiAddon; ai_pack_id: string | null }) | null
+    return {
+      unlocked: !!plan && plan.ai_addon !== 'off' && isOpen(planState(plan)),
+      managed: !!plan?.ai_pack_id,
+    }
   } catch {
-    return true
+    return { unlocked: true, managed: false }
   }
+}
+
+/** `loadAiAccess`, for callers that only need to know if AI may run. */
+export async function hasAiAddon(db: SupabaseClient, accountId: string): Promise<boolean> {
+  return (await loadAiAccess(db, accountId)).unlocked
 }
 
 export interface PlatformSettings {
   currency: string
   yearly_price: number | null
   extra_number_price: number | null
-  ai_addon_price: number | null
+  ai_topup_credits: number | null
+  ai_topup_price: number | null
   contact_whatsapp: string | null
   payment_instructions: string | null
 }
 
 export const SETTINGS_COLUMNS =
-  'currency, yearly_price, extra_number_price, ai_addon_price, contact_whatsapp, payment_instructions'
+  'currency, yearly_price, extra_number_price, ai_topup_credits, ai_topup_price, contact_whatsapp, payment_instructions'
 
 /** The yearly bill, or null while the prices it needs aren't set. */
 export function yearlyAmount(
-  settings: Pick<PlatformSettings, 'yearly_price' | 'extra_number_price' | 'ai_addon_price'>,
-  plan: { paid_extra_numbers: number; ai_addon: AiAddon },
+  settings: Pick<PlatformSettings, 'yearly_price' | 'extra_number_price'>,
+  packs: AiPack[],
+  plan: { paid_extra_numbers: number; ai_addon: AiAddon; ai_pack_id: string | null },
 ): number | null {
   if (settings.yearly_price === null) return null
   const numbers =
     plan.paid_extra_numbers === 0 ? 0 : settings.extra_number_price
-  const ai = plan.ai_addon === 'paid' ? settings.ai_addon_price : 0
+  const ai =
+    plan.ai_addon === 'paid'
+      ? (packs.find((p) => p.id === plan.ai_pack_id)?.yearly_price ?? null)
+      : 0
   if (numbers === null || ai === null) return null
   return settings.yearly_price + plan.paid_extra_numbers * numbers + ai
 }
