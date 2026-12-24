@@ -239,6 +239,7 @@ export default async function WelcomePage() {
         <span className="flex flex-wrap gap-x-6 gap-y-2">
           <Link href="/login">Sign in</Link>
           <Link href="/privacy">{t('privacy')}</Link>
+          <Link href="/terms">Terms</Link>
         </span>
         <small>WhatsApp, Instagram and Facebook are trademarks of Meta.</small>
       </footer>
