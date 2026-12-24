@@ -18,6 +18,7 @@ import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
 import { getBroadcastStatus } from '@/lib/broadcast-status';
 import { useTranslations } from 'next-intl';
+import { recallView, useRememberView } from '@/lib/view-cache';
 
 /**
  * Poll cadence while any broadcast is sending. Kept modest so we don't
@@ -63,9 +64,13 @@ export default function BroadcastsPage() {
   const tStatus = useTranslations('Broadcasts.status');
   const tGate = useTranslations('GatedButton');
   const canCreate = useCan('send-messages');
-  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [broadcasts, setBroadcasts] = useState<Broadcast[]>(
+    () => recallView<Broadcast[]>('broadcasts') ?? [],
+  );
+  const [loading, setLoading] = useState(() => !recallView('broadcasts'));
   const [error, setError] = useState<string | null>(null);
+
+  useRememberView('broadcasts', loading || error ? undefined : broadcasts);
 
   // Used to kick off polling only while something is actively sending.
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);

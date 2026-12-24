@@ -11,6 +11,7 @@ import { CURRENCIES } from '@/lib/currency';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { recallView, useRememberView } from '@/lib/view-cache';
 
 import { SECTION_META, type SettingsSection } from './settings-sections';
 import { SettingsChip, StatusDot } from './settings-chip';
@@ -43,14 +44,24 @@ export function SettingsOverview({
   const tSections = useTranslations('Settings.sections');
   const tAppearance = useTranslations('Settings.appearance');
 
-  const [counts, setCounts] = useState<OverviewCounts | null>(null);
-  const [countsLoading, setCountsLoading] = useState(true);
+  const [counts, setCounts] = useState<OverviewCounts | null>(
+    () => recallView<OverviewCounts>('settings:counts') ?? null,
+  );
+  const [countsLoading, setCountsLoading] = useState(
+    () => !recallView('settings:counts'),
+  );
+  useRememberView('settings:counts', counts ?? undefined);
   // WhatsApp status is tracked separately: its health check decrypts the
   // token and pings Meta, which is far slower than the cheap count
   // queries. Gating it independently keeps a slow/flaky Meta round-trip
   // from blanking the rest of the landing.
-  const [whatsapp, setWhatsapp] = useState<WhatsAppStatus | null>(null);
-  const [whatsappLoading, setWhatsappLoading] = useState(true);
+  const [whatsapp, setWhatsapp] = useState<WhatsAppStatus | null>(
+    () => recallView<WhatsAppStatus>('settings:whatsapp-status') ?? null,
+  );
+  const [whatsappLoading, setWhatsappLoading] = useState(
+    () => !recallView('settings:whatsapp-status'),
+  );
+  useRememberView('settings:whatsapp-status', whatsapp ?? undefined);
 
   useEffect(() => {
     if (!user || !accountId) return;
@@ -60,7 +71,6 @@ export function SettingsOverview({
 
     // Cheap counts — resolve fast, render immediately.
     (async () => {
-      setCountsLoading(true);
       const [membersRes, invitesRes, templatesTotal, templatesPending, tagsRes, fieldsRes] =
         await Promise.allSettled([
           fetch('/api/account/members', { cache: 'no-store' }).then((r) => r.json()),
@@ -118,7 +128,6 @@ export function SettingsOverview({
 
     // WhatsApp connection status — slower, independent.
     (async () => {
-      setWhatsappLoading(true);
       const [row, health] = await Promise.allSettled([
         supabase
           .from('whatsapp_config')

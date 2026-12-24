@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
 import { cn } from '@/lib/utils'
+import { recallView, useRememberView } from '@/lib/view-cache'
 
 const DOT_CLASS = {
   GREEN: 'bg-status-good',
@@ -17,7 +18,10 @@ const DOT_CLASS = {
 export function WhatsAppHealthChip() {
   const t = useTranslations('Dashboard.overview.health')
   const format = useFormatter()
-  const [health, setHealth] = useState<PhoneHealth | null>(null)
+  const [health, setHealth] = useState<PhoneHealth | null>(
+    () => recallView<PhoneHealth>('dashboard:whatsapp-health') ?? null,
+  )
+  useRememberView('dashboard:whatsapp-health', health ?? undefined)
 
   useEffect(() => {
     let cancelled = false

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useCallback, useEffect, useRef } from "react";
+import { Suspense, useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
@@ -23,10 +23,16 @@ import { WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   applyMessageUpdate,
+  isTempMessage,
   applyRealtimeInsert,
   mergeFetchedPage,
   prependOlderMessages,
 } from "@/lib/inbox/optimistic-messages";
+import { recallView, useRememberView } from "@/lib/view-cache";
+
+/** How much of a chat is kept for an instant repaint when it's reopened. */
+const REMEMBERED_MESSAGES = 50;
+const messagesKey = (conversationId: string) => `inbox:messages:${conversationId}`;
 
 // Remembers the agent's show/hide choice for the desktop contact panel
 // across reloads and sessions (device-scoped, like the theme prefs).
@@ -59,11 +65,34 @@ function InboxPageInner() {
    */
   const deepLinkConvId = searchParams.get("c");
 
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>(
+    () => recallView<Conversation[]>("inbox:conversations") ?? [],
+  );
+  const [listLoaded, setListLoaded] = useState(false);
+  useRememberView("inbox:conversations", listLoaded ? conversations : undefined);
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  // Ids painted from the cache. The first fetch replaces them, so a message
+  // deleted since the last visit can't linger.
+  const recalledIdsRef = useRef<Set<string>>(new Set());
+  // `messages` always belong to one chat; an empty list is not remembered
+  // because it is also what a chat looks like before it loads.
+  const messagesFor = messages[0]?.conversation_id ?? "";
+  const rememberedMessages = useMemo(
+    () =>
+      messages.length > 0
+        ? messages.filter((m) => !isTempMessage(m)).slice(-REMEMBERED_MESSAGES)
+        : undefined,
+    [messages],
+  );
+  useRememberView(messagesKey(messagesFor), rememberedMessages);
+  const showRecalledMessages = useCallback((conversationId: string) => {
+    const recalled = recallView<Message[]>(messagesKey(conversationId)) ?? [];
+    recalledIdsRef.current = new Set(recalled.map((m) => m.id));
+    setMessages(recalled);
+  }, []);
   const tThread = useTranslations("Inbox.messageThread");
   const [waNumbers, setWaNumbers] = useState<WaNumber[]>([]);
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
@@ -440,6 +469,7 @@ function InboxPageInner() {
   const handleConversationsLoaded = useCallback(
     (loaded: Conversation[]) => {
       setConversations(loaded);
+      setListLoaded(true);
       // Resolve a pending deep-link here rather than in an effect — this
       // is an event handler, so the setState calls below are allowed by
       // react-hooks/set-state-in-effect. Runs once per ?c=<id> URL value
@@ -465,7 +495,7 @@ function InboxPageInner() {
         if (match) {
           setActiveConversation(match);
           setActiveContact(match.contact ?? null);
-          setMessages([]);
+          showRecalledMessages(match.id);
           // Mirror the optimistic unread reset that handleSelectConversation
           // does — the user just deep-linked into this conv, treat that the
           // same as a click. Leaves activeConversation.unread_count alone so
@@ -480,7 +510,7 @@ function InboxPageInner() {
         }
       }
     },
-    [deepLinkConvId, activeConversation?.id]
+    [deepLinkConvId, activeConversation?.id, showRecalledMessages]
   );
 
   const handleSelectConversation = useCallback(
@@ -492,7 +522,7 @@ function InboxPageInner() {
       if (activeConversation?.id === conv.id) return;
       setActiveConversation(conv);
       setActiveContact(conv.contact ?? null);
-      setMessages([]);
+      showRecalledMessages(conv.id);
       // Optimistically clear the unread badge for this conv. The
       // server-side reset is fired by the unread-reset effect inside
       // MessageThread (which reads activeConversation.unread_count, not
@@ -522,7 +552,7 @@ function InboxPageInner() {
       // replace() to avoid polluting browser history with every click.
       router.replace(`/inbox?c=${conv.id}`, { scroll: false });
     },
-    [activeConversation?.id, router]
+    [activeConversation?.id, router, showRecalledMessages]
   );
 
   // Mobile "back" — deselect the conversation so the list pane comes
@@ -570,7 +600,16 @@ function InboxPageInner() {
 
   const handleMessagesLoaded = useCallback(
     (loaded: Message[], conversationId: string) => {
-      setMessages((prev) => mergeFetchedPage(prev, loaded, conversationId));
+      const recalled = recalledIdsRef.current;
+      recalledIdsRef.current = new Set();
+      const fetchedIds = new Set(loaded.map((m) => m.id));
+      setMessages((prev) =>
+        mergeFetchedPage(
+          prev.filter((m) => !recalled.has(m.id) || fetchedIds.has(m.id)),
+          loaded,
+          conversationId,
+        ),
+      );
     },
     [],
   );
@@ -654,8 +693,11 @@ function InboxPageInner() {
   // before, unchanged.
   const hasActiveConv = !!activeConversation;
 
+  // Height = viewport minus the header (h-16); the negative margins cancel
+  // <main>'s padding at each breakpoint. If either drifts, the whole inbox
+  // scrolls a few pixels behind its own panels.
   return (
-    <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+    <div className="-m-4 flex h-[calc(100vh-4rem)] flex-col overflow-hidden sm:-m-6 lg:-m-8">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappConnected === false && (

@@ -39,6 +39,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { FlowTriggerType } from "@/lib/flows/types";
+import { recallView, useRememberView } from "@/lib/view-cache";
 
 /**
  * Flows list page.
@@ -95,8 +96,12 @@ export default function FlowsPage() {
   const canCreate = useCan("send-messages");
   const t = useTranslations("Flows.list");
   const tGate = useTranslations("GatedButton");
-  const [flows, setFlows] = useState<FlowRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [flows, setFlows] = useState<FlowRow[]>(
+    () => recallView<FlowRow[]>("flows") ?? [],
+  );
+  const [loading, setLoading] = useState(() => !recallView("flows"));
+  const [loadFailed, setLoadFailed] = useState(false);
+  useRememberView("flows", loading || loadFailed ? undefined : flows);
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -126,6 +131,7 @@ export default function FlowsPage() {
       } catch (err) {
         if (!cancelled) {
           console.error(err);
+          setLoadFailed(true);
           toast.error(t("loadError"));
         }
       } finally {

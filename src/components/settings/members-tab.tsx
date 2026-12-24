@@ -68,6 +68,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { usePresence } from '@/hooks/use-presence';
 import type { AccountRole } from '@/lib/auth/roles';
 import { presenceLabel, summarize } from '@/lib/presence';
+import { recallView, useRememberView } from '@/lib/view-cache';
 import {
   PRESENCE_DOT_CLASS,
   PresenceDot,
@@ -130,9 +131,12 @@ export function MembersTab() {
   const { user, canManageMembers } = useAuth();
   const { getPresence, getRow, now } = usePresence();
 
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<Member[]>(
+    () => recallView<Member[]>('settings:members') ?? [],
+  );
+  useRememberView('settings:members', members.length > 0 ? members : undefined);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !recallView('settings:members'));
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [removingMember, setRemovingMember] = useState<Member | null>(null);
