@@ -110,7 +110,7 @@ export const DETAILS: { title: string; items: string[] }[] = [
   {
     title: 'Connect your other systems',
     items: [
-      'Link your website, online shop or other software to the CRM',
+      'Link your website, online shop or other software',
       'Your shop can send an order update on WhatsApp by itself',
       'New messages and new chats can show up in your other software',
       'You choose what each link may do, and you can switch it off any time',
@@ -153,7 +153,7 @@ export const startLabel = (trialDays: number) =>
 const TRIAL_QUESTIONS = (trialDays: number) => [
   {
     q: `What can I do in the ${trialDays} free days?`,
-    a: 'Look around the whole CRM and try it with your team. The AI agent and AI Supervision are not part of the free days. They open when you pay.',
+    a: 'Look around the whole platform and try it with your team. The AI agent and AI Supervision are not part of the free days. They open when you pay.',
   },
   {
     q: 'What happens after that?',
@@ -163,8 +163,12 @@ const TRIAL_QUESTIONS = (trialDays: number) => [
 
 const QUESTIONS = [
   {
+    q: 'Is this a general CRM?',
+    a: 'No. It is a WhatsApp API platform for answering customers, sending broadcasts and running bots. It keeps your WhatsApp customers, tags and deals beside the chats. If your company already uses a CRM, you can keep it.',
+  },
+  {
     q: 'Do I need a new WhatsApp number?',
-    a: 'Your main number runs only in the CRM, so it can’t also be active in the WhatsApp phone app. Use a new number, or remove WhatsApp from the one you have. Extra numbers can keep working in the WhatsApp Business app.',
+    a: 'Your main number runs only on our platform, so it can’t also be active in the WhatsApp phone app. Use a new number, or remove WhatsApp from the one you have. Extra numbers can keep working in the WhatsApp Business app.',
   },
   {
     q: 'Does it work with Instagram and Facebook?',

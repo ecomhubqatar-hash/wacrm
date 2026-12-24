@@ -34,7 +34,7 @@ const displayFont = Familjen_Grotesk({
 export const revalidate = 60;
 
 const DESCRIPTION =
-  'A shared WhatsApp inbox for your whole team, with bots, broadcasts and a sales board. Based in Doha, priced in Qatari riyals.';
+  'A WhatsApp API platform for your whole team: one shared inbox, broadcasts and bots. Based in Doha, priced in Qatari riyals.';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('AuthShell');
@@ -117,9 +117,9 @@ export default async function WelcomePage() {
           <div className={s.heroText}>
             <h1 className={s.display}>Your whole team on one WhatsApp API</h1>
             <p>
-              Every customer chat lands in one shared inbox, with bots,
-              broadcasts and your sales board around it. We are based in Doha,
-              and you pay in riyals.
+              Answer every customer from one shared inbox, send broadcasts, and
+              let bots handle the common questions. We are based in Doha, and
+              you pay in riyals.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={signupHref()} className={cn(s.button, s.buttonMint)}>
@@ -143,19 +143,20 @@ export default async function WelcomePage() {
           </h2>
           <p className={cn(s.quiet, 'mt-4 max-w-[60ch] text-lg')}>
             Maryam is an example customer. The screens are drawn from the real
-            CRM.
+            app.
           </p>
           <Story />
         </section>
 
         <section id="pricing" className={cn(s.section, s.pricing)}>
           <h2 className={cn(s.display, s.h2)}>
-            One plan with the whole CRM in it
+            One plan with everything in it
           </h2>
           {trialDays > 0 && (
             <p className={cn(s.quiet, 'mt-4 max-w-[60ch] text-lg')}>
-              Look around free for {trialDays} days. After that the CRM closes
-              until you choose how to pay, and what you set up stays saved.
+              Look around free for {trialDays} days. After that your account
+              closes until you choose how to pay, and what you set up stays
+              saved.
             </p>
           )}
           <Pricing prices={prices} />

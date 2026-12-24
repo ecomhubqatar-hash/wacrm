@@ -50,7 +50,7 @@ export function Pricing({ prices }: { prices: PublicPrices }) {
     <>
       <div className={s.plan}>
         <div className={s.planPrice}>
-          <h3 className="text-xl font-semibold">Full CRM</h3>
+          <h3 className="text-xl font-semibold">Full plan</h3>
           {monthly !== null && yearly !== null && (
             <div role="group" aria-label="How you pay" className={s.toggle}>
               {(['yearly', 'monthly'] as const).map((value) => (
@@ -121,7 +121,7 @@ export function Pricing({ prices }: { prices: PublicPrices }) {
             Add only what you need
           </h3>
           <p className={cn(s.quiet, 'mt-3 max-w-[60ch]')}>
-            Add-ons go on top of the Full CRM plan and are{' '}
+            Add-ons go on top of the Full plan and are{' '}
             {monthly === null
               ? 'billed yearly'
               : 'billed the way you pay for the plan'}
