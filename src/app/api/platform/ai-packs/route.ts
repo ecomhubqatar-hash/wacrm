@@ -4,7 +4,7 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import { AI_PACK_COLUMNS, type AiPack } from '@/lib/platform/plan'
+import { AI_PACK_COLUMNS, type AgentTopup, type AiPack } from '@/lib/platform/plan'
 import { parsePrice } from '@/lib/platform/price'
 
 const t = getT('Api')
@@ -39,6 +39,7 @@ export async function GET() {
 
 /**
  * PUT { packs: { id?, name, monthly_credits, yearly_price }[],
+ *       included_credits, agent_topups: { credits, price }[], trial_credits,
  *       topup_credits, topup_price }
  *
  * Replaces the list: packs left out are deleted, which is refused while a
@@ -64,9 +65,26 @@ export async function PUT(request: Request) {
       if (typeof raw.id === 'string') kept.push({ id: raw.id, ...pack })
       else added.push(pack)
     }
+    if (!Array.isArray(body.agent_topups) || body.agent_topups.length > MAX_PACKS) return invalid()
+    const agentTopups: AgentTopup[] = []
+    for (const raw of body.agent_topups as Record<string, unknown>[]) {
+      const price = parsePrice(raw?.price)
+      const credits = raw?.credits
+      // Clients ask for a size by its credits, so each one appears once.
+      if (!isCredits(credits) || price == null || agentTopups.some((o) => o.credits === credits)) {
+        return invalid()
+      }
+      agentTopups.push({ credits, price })
+    }
+    agentTopups.sort((a, b) => a.credits - b.credits)
+
+    const includedCredits = body.included_credits
+    const trialCredits = body.trial_credits
     const topupPrice = parsePrice(body.topup_price)
     const topupCredits = body.topup_credits
     if (
+      !isCredits(includedCredits) ||
+      (trialCredits !== 0 && !isCredits(trialCredits)) ||
       topupPrice === undefined ||
       (topupCredits !== null && !isCredits(topupCredits)) ||
       (topupCredits === null) !== (topupPrice === null)
@@ -102,15 +120,21 @@ export async function PUT(request: Request) {
       const { error } = await db.from('ai_packs').insert(added)
       if (error) return failed(error)
     }
-    const topup = { ai_topup_credits: topupCredits, ai_topup_price: topupPrice }
+    const credits = {
+      ai_included_credits: includedCredits,
+      agent_topups: agentTopups,
+      ai_trial_credits: trialCredits,
+      ai_topup_credits: topupCredits,
+      ai_topup_price: topupPrice,
+    }
     const { error: topupError } = await db
       .from('platform_settings')
-      .upsert({ id: true, ...topup, updated_at: new Date().toISOString() })
+      .upsert({ id: true, ...credits, updated_at: new Date().toISOString() })
     if (topupError) return failed(topupError)
 
     const { data, error } = await listPacks()
     if (error) return failed(error)
-    return NextResponse.json({ packs: data, ...topup })
+    return NextResponse.json({ packs: data, ...credits })
   } catch (error) {
     return toErrorResponse(error)
   }

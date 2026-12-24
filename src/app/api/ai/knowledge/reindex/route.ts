@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAi, toErrorResponse } from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { loadEmbeddingsKey } from '@/lib/ai/config'
 import { ingestDocument } from '@/lib/ai/knowledge'
@@ -18,7 +18,7 @@ const t = getT('Api')
  */
 export async function POST() {
   try {
-    const { supabase, accountId, userId } = await requireAi('admin')
+    const { supabase, accountId, userId } = await requireRole('admin')
     const limit = checkRateLimit(`ai-kb-reindex:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 

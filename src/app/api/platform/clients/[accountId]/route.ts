@@ -4,7 +4,7 @@ import { toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { requirePlatformAdmin } from '@/lib/platform/admin'
-import { AI_ADDON, type AiAddon, type PlanAccess } from '@/lib/platform/plan'
+import { AI_ADDON, AI_AGENT, type AiAddon, type AiAgent, type PlanAccess } from '@/lib/platform/plan'
 import { numberLimit, parseExtraNumbers, type NumberPlan } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
@@ -17,15 +17,23 @@ function isDate(value: unknown): value is string {
   )
 }
 
+function isCreditCount(value: unknown): value is number {
+  return (
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1_000_000
+  )
+}
+
 /**
  * PATCH { paid_extra_numbers?, free_extra_numbers?, status?, paid_until?,
+ *         ai_agent?, add_agent_credits?,
  *         ai_addon?, ai_pack_id?, add_ai_credits? }
  *
  * Changes how many extra WhatsApp numbers a client may connect, whether
- * the client is open, and whether its AI features are unlocked. Lowering the numbers never disconnects one,
- * it only blocks adding more. `paid_until: null` means no end date.
- * `ai_pack_id: null` means the client uses their own AI key, so a paid
- * AI add-on needs a pack. `add_ai_credits` adds to the extra credits left.
+ * the client is open, and what AI they have. Lowering the numbers never
+ * disconnects one, it only blocks adding more. `paid_until: null` means no
+ * end date. `ai_pack_id: null` means they use their own AI key, so a paid
+ * AI pack needs one. `add_agent_credits` and `add_ai_credits` add to the
+ * extra credits left, for the AI agent and the AI pack.
  */
 export async function PATCH(
   request: Request,
@@ -38,6 +46,8 @@ export async function PATCH(
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     const changes: Partial<NumberPlan & PlanAccess> & {
       requested_extra_numbers?: number
+      ai_agent?: AiAgent
+      agent_topup_requested?: null
       ai_addon?: AiAddon
       ai_requested?: boolean
       ai_requested_pack_id?: null
@@ -66,6 +76,14 @@ export async function PATCH(
       }
       changes.paid_until = body.paid_until as string | null
     }
+    if (body?.ai_agent !== undefined) {
+      const aiAgent = AI_AGENT.find((a) => a === body.ai_agent)
+      if (!aiAgent) {
+        return NextResponse.json({ error: t('platform.invalidPlan') }, { status: 400 })
+      }
+      changes.ai_agent = aiAgent
+      changes.agent_topup_requested = null
+    }
     if (body?.ai_addon !== undefined) {
       const aiAddon = AI_ADDON.find((a) => a === body.ai_addon)
       if (!aiAddon) {
@@ -81,24 +99,19 @@ export async function PATCH(
       changes.ai_requested_pack_id = null
       changes.ai_topup_requested = false
       // Locking keeps the pack, so unlocking again picks up where it was.
-      if (aiAddon !== 'off') changes.ai_pack_id = packId
+      if (aiAddon !== 'off') changes.ai_pack_id = aiAddon === 'trial' ? null : packId
     }
-    const addCredits = body?.add_ai_credits ?? 0
-    if (
-      typeof addCredits !== 'number' ||
-      !Number.isInteger(addCredits) ||
-      addCredits < 0 ||
-      addCredits > 1_000_000
-    ) {
+    const add = { agent: body?.add_agent_credits ?? 0, pack: body?.add_ai_credits ?? 0 }
+    if (!isCreditCount(add.agent) || !isCreditCount(add.pack)) {
       return NextResponse.json({ error: t('platform.invalidCredits') }, { status: 400 })
     }
-    if (Object.keys(changes).length === 0 && !addCredits) {
+    if (Object.keys(changes).length === 0 && !add.agent && !add.pack) {
       return NextResponse.json({ error: t('platform.invalidNumber') }, { status: 400 })
     }
 
     // Locking yourself out would leave nobody able to undo it here, and
     // clients' AI runs on the owner's own setup.
-    if (changes.status === 'locked' || changes.paid_until || changes.ai_addon) {
+    if (changes.status === 'locked' || changes.paid_until || changes.ai_agent || changes.ai_addon) {
       const { data: me } = await supabaseAdmin()
         .from('profiles')
         .select('account_id')
@@ -118,7 +131,7 @@ export async function PATCH(
         { onConflict: 'account_id' },
       )
       .select(
-        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
+        'included_numbers, paid_extra_numbers, free_extra_numbers, status, paid_until, requested_extra_numbers, ai_agent, agent_extra_credits, agent_topup_requested, ai_addon, ai_requested, ai_requested_pack_id, ai_topup_requested, ai_pack_id, ai_extra_credits',
       )
       .single()
     if (error) {
@@ -130,17 +143,25 @@ export async function PATCH(
       return NextResponse.json({ error: t('platform.saveFailed') }, { status: 500 })
     }
 
-    const plan = data as unknown as NumberPlan & { ai_extra_credits: number }
-    if (addCredits) {
+    const plan = data as unknown as NumberPlan & {
+      agent_extra_credits: number
+      ai_extra_credits: number
+    }
+    for (const [balance, column] of [
+      ['agent', 'agent_extra_credits'],
+      ['pack', 'ai_extra_credits'],
+    ] as const) {
+      if (!add[balance]) continue
       const { data: left, error: creditError } = await supabaseAdmin().rpc('add_ai_credits', {
         p_account_id: accountId,
-        p_credits: addCredits,
+        p_credits: add[balance],
+        p_balance: balance,
       })
       if (creditError) {
         console.error('[platform/clients] adding credits failed:', creditError)
         return NextResponse.json({ error: t('platform.creditsNotAdded') }, { status: 500 })
       }
-      plan.ai_extra_credits = left as number
+      plan[column] = left as number
     }
     return NextResponse.json({ ...plan, number_limit: numberLimit(plan) })
   } catch (error) {

@@ -9,8 +9,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { useBilling } from "@/hooks/use-billing";
 
 /**
- * Shows how to unlock the AI features instead of the page while the
- * workspace doesn't have them. This is only what people see: the database
+ * For pages of the AI pack: shows how to unlock it instead of the page
+ * while the workspace has neither a pack nor trial credits. This is only what people see: the database
  * and the API routes do the actual locking.
  */
 export function AiGate({ children }: { children: ReactNode }) {
@@ -22,11 +22,16 @@ export function AiGate({ children }: { children: ReactNode }) {
   // No info: billing isn't set up here, so nothing is locked.
   if (!info || info.has_ai) return children;
 
+  const trialEnded = info.ai_addon === "trial";
   return (
     <div className="mt-6 max-w-lg rounded-lg border border-border bg-card p-6">
       <LockKeyhole className="size-6 text-muted-foreground" aria-hidden />
-      <h2 className="mt-4 text-lg font-semibold text-foreground">{t("aiLockedTitle")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t("aiDesc")}</p>
+      <h2 className="mt-4 text-lg font-semibold text-foreground">
+        {t(trialEnded ? "trialEndedTitle" : "aiLockedTitle")}
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {t(trialEnded ? "trialEndedBody" : "aiDesc")}
+      </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <Link href="/settings?tab=billing" className={buttonVariants()}>
           {t("aiSee")}

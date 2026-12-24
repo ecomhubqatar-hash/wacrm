@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAi, toErrorResponse } from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { loadAiConfig } from '@/lib/ai/config'
 import { claimAiCredits, generateClaimedReply } from '@/lib/ai/credits'
@@ -26,7 +26,7 @@ const MAX_TURNS = 20
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireAi('agent')
+    const { supabase, accountId, userId } = await requireRole('agent')
 
     const limit = checkRateLimit(`ai-playground:${userId}`, RATE_LIMITS.aiDraft)
     if (!limit.success) return rateLimitResponse(limit)
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
       )
     }
 
-    if (!(await claimAiCredits(accountId, config.managed))) {
+    if (!(await claimAiCredits(accountId, config.managed, 'agent'))) {
       return NextResponse.json(
         { error: t('ai.noCredits'), code: 'no_ai_credits' },
         { status: 402 },

@@ -16,7 +16,7 @@ vi.mock('next/server', () => ({
 }))
 
 vi.mock('@/lib/auth/account', () => ({
-  requireAi: async () => ({
+  requireRole: async () => ({
     accountId: 'acc-1',
     userId: 'user-1',
     role: 'admin',

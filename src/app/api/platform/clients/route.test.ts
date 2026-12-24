@@ -139,6 +139,17 @@ describe('platform clients', () => {
     expect(rpcCalls).toEqual([])
     expect((await patch({ add_ai_credits: 1000 })).status).toBe(200)
     expect(rpcCalls).toHaveLength(1)
+    upserted = []
+    expect((await patch({ ai_agent: 'none' })).status).toBe(400)
+    expect((await patch({ add_agent_credits: 1.5 })).status).toBe(400)
+    expect((await patch({ ai_agent: 'included', add_agent_credits: 700 })).status).toBe(200)
+    expect(upserted).toEqual([
+      { account_id: 'a1', ai_agent: 'included', agent_topup_requested: null, updated_by: 'boss' },
+    ])
+    expect(rpcCalls.map((call) => (call as [string, object])[1])).toEqual([
+      { p_account_id: 'a1', p_credits: 1000, p_balance: 'pack' },
+      { p_account_id: 'a1', p_credits: 700, p_balance: 'agent' },
+    ])
   })
 
   it('rejects bad values and unknown clients', async () => {

@@ -223,7 +223,7 @@ export async function requireRole(min: AccountRole): Promise<AccountContext> {
   return ctx;
 }
 
-/** `requireRole`, for routes that use AI: also needs the AI add-on. */
+/** `requireRole`, for AI rules and alerts: also needs the AI pack, or its trial. */
 export async function requireAi(min: AccountRole): Promise<AccountContext> {
   const ctx = await requireRole(min);
   if (!(await hasAiAddon(ctx.supabase, ctx.accountId))) throw new AiLockedError();

@@ -54,7 +54,10 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: t('platform.invalidSettings') }, { status: 400 })
     }
 
-    const settings: Omit<PlatformSettings, 'ai_topup_credits' | 'ai_topup_price'> = {
+    const settings: Omit<
+      PlatformSettings,
+      'ai_included_credits' | 'agent_topups' | 'ai_trial_credits' | 'ai_topup_credits' | 'ai_topup_price'
+    > = {
       currency,
       yearly_price: yearly,
       extra_number_price: extra,

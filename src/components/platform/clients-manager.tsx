@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { PlatformClient } from "@/app/api/platform/clients/route";
 import {
   AccessDialog,
+  AgentDialog,
   AiDialog,
   AiPacksDialog,
   ChargeHint,
@@ -58,7 +59,7 @@ const STATE_STYLE: Record<PlanState, string> = {
   locked: "bg-red-500",
 };
 
-type OpenDialog = { kind: "numbers" | "payment" | "access" | "ai"; client: PlatformClient };
+type OpenDialog = { kind: "numbers" | "payment" | "access" | "agent" | "ai"; client: PlatformClient };
 
 export function ClientsManager() {
   const t = useTranslations("Clients");
@@ -209,6 +210,7 @@ export function ClientsManager() {
               const state = planState(c);
               const amount = yearlyAmount(settings, packs, c);
               const pack = packs.find((p) => p.id === c.ai_pack_id);
+              const hasPack = c.ai_addon === "paid" || c.ai_addon === "free";
               const asked = packs.find((p) => p.id === c.ai_requested_pack_id);
               const extras = [
                 c.free_extra_numbers > 0 && t("freeCount", { count: c.free_extra_numbers }),
@@ -256,13 +258,34 @@ export function ClientsManager() {
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    <p className="text-foreground">{t(`ai_${c.ai_addon}`)}</p>
-                    {c.ai_addon !== "off" && pack && (
-                      <p className="text-xs tabular-nums text-muted-foreground">
-                        {t("creditsUsed", { used: c.ai_used, monthly: pack.monthly_credits })}
-                        {c.ai_extra_credits > 0 &&
-                          `, ${t("extraCredits", { count: c.ai_extra_credits })}`}
-                      </p>
+                    <p className="text-xs tabular-nums text-foreground">
+                      {t("agent")}:{" "}
+                      {c.ai_agent === "own_key"
+                        ? t("agent_own_key")
+                        : t("creditsUsed", {
+                            used: c.agent_used,
+                            monthly: settings.ai_included_credits,
+                          })}
+                      {c.ai_agent === "included" &&
+                        c.agent_extra_credits > 0 &&
+                        `, ${t("extraCredits", { count: c.agent_extra_credits })}`}
+                    </p>
+                    <p className="text-xs tabular-nums text-foreground">
+                      {t("changeAi")}: {pack && hasPack ? pack.name : t(`ai_${c.ai_addon}`)}
+                      {hasPack &&
+                        pack &&
+                        `, ${t("creditsUsed", { used: c.pack_used, monthly: pack.monthly_credits })}`}
+                      {(c.ai_addon === "trial" || (hasPack && pack && c.ai_extra_credits > 0)) &&
+                        `, ${t(c.ai_addon === "trial" ? "creditsLeft" : "extraCredits", { count: c.ai_extra_credits })}`}
+                    </p>
+                    {c.agent_topup_requested !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "agent", client: c })}
+                        className="block text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        {t("asksForAgentCredits", { count: c.agent_topup_requested })}
+                      </button>
                     )}
                     {(c.ai_requested || c.ai_topup_requested) && (
                       <button
@@ -321,6 +344,13 @@ export function ClientsManager() {
                           </DropdownMenuItem>
                           {!c.is_own && (
                             <DropdownMenuItem
+                              onClick={() => setDialog({ kind: "agent", client: c })}
+                            >
+                              {t("agent")}
+                            </DropdownMenuItem>
+                          )}
+                          {!c.is_own && (
+                            <DropdownMenuItem
                               onClick={() => setDialog({ kind: "ai", client: c })}
                             >
                               {t("changeAi")}
@@ -367,6 +397,14 @@ export function ClientsManager() {
           client={dialog.client}
           settings={settings}
           packs={packs}
+          onClose={() => setDialog(null)}
+          onSaved={(changes) => applyChanges(dialog.client.id, changes)}
+        />
+      )}
+      {dialog?.kind === "agent" && (
+        <AgentDialog
+          client={dialog.client}
+          settings={settings}
           onClose={() => setDialog(null)}
           onSaved={(changes) => applyChanges(dialog.client.id, changes)}
         />

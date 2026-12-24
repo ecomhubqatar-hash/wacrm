@@ -30,7 +30,8 @@ export function BillingPanel() {
         <div className="max-w-2xl space-y-6">
           <PlanSummary info={info} />
           <RequestNumbers info={info} />
-          <AiAddonCard info={info} />
+          <AiAgentCard info={info} />
+          <AiPackCard info={info} />
           <Card>
             <CardHeader>
               <CardTitle>{t('howToPay')}</CardTitle>
@@ -160,20 +161,15 @@ function RequestNumbers({ info }: { info: BillingInfo }) {
   );
 }
 
-function AiAddonCard({ info }: { info: BillingInfo }) {
+type AiWish = { agent_topup: number } | { ai: boolean; pack_id?: string } | { ai_topup: boolean };
+
+/** Sends a wish to the platform owner, or takes it back (0 or false). */
+function useAiRequest() {
   const t = useTranslations('Billing');
-  const locale = useLocale();
   const { refresh } = useBilling();
   const [sending, setSending] = useState(false);
-  const { ai_topup_credits: topupCredits, ai_topup_price: topupPrice, currency } = info.settings;
-  const money = (amount: number) => formatMoney(amount, currency, locale);
-  const locked = info.ai_addon === 'off';
-  const current = locked ? undefined : info.ai_packs.find((p) => p.id === info.ai_pack_id);
-  const asked = info.ai_packs.find((p) => p.id === info.ai_requested_pack_id);
-  // Unlocked without a pack means their own AI key: nothing to buy.
-  const offers = locked || current ? info.ai_packs : [];
 
-  async function send(wish: { ai: boolean; pack_id?: string } | { ai_topup: boolean }) {
+  async function send(wish: AiWish) {
     setSending(true);
     try {
       const res = await fetch('/api/billing/request', {
@@ -183,7 +179,8 @@ function AiAddonCard({ info }: { info: BillingInfo }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error);
-      const asking = 'ai' in wish ? wish.ai : wish.ai_topup;
+      const asking =
+        'ai' in wish ? wish.ai : 'ai_topup' in wish ? wish.ai_topup : wish.agent_topup > 0;
       toast.success(t(asking ? 'requestSent' : 'requestCancelled'));
       await refresh();
     } catch (err) {
@@ -192,24 +189,107 @@ function AiAddonCard({ info }: { info: BillingInfo }) {
       setSending(false);
     }
   }
+  return { sending, send };
+}
+
+/** The AI agent, which every plan has: credits used, and extra ones to buy. */
+function AiAgentCard({ info }: { info: BillingInfo }) {
+  const t = useTranslations('Billing');
+  const locale = useLocale();
+  const { sending, send } = useAiRequest();
+  const { agent_topups: topups, currency } = info.settings;
+  const asked = info.agent_topup_requested;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('agent')}</CardTitle>
+        <CardDescription>
+          {t('agentDesc')} <GuideLink />
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {info.agent_credits ? (
+          <>
+            <AiCreditsLine balance="agent" credits={info.agent_credits} />
+            {topups.length > 0 && (
+              <ul className="divide-y divide-border rounded-lg border border-border">
+                {topups.map((offer) => (
+                  <OfferRow
+                    key={offer.credits}
+                    title={t('extraCredits', { count: offer.credits })}
+                    price={t('paidOnce', { price: formatMoney(offer.price, currency, locale) })}
+                  >
+                    {info.can_manage && !asked && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={sending}
+                        aria-label={`${t('add')}: ${t('extraCredits', { count: offer.credits })}`}
+                        onClick={() => send({ agent_topup: offer.credits })}
+                      >
+                        {t('add')}
+                      </Button>
+                    )}
+                  </OfferRow>
+                ))}
+              </ul>
+            )}
+            {topups.length > 0 && (
+              <p className="text-xs text-muted-foreground">{t('extraCreditsDesc')}</p>
+            )}
+            {info.can_manage && asked !== null && (
+              <PendingRequest
+                text={t('agentTopupRequested', { count: asked })}
+                disabled={sending}
+                onCancel={() => send({ agent_topup: 0 })}
+              />
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-foreground">{t('agentOwnKey')}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function GuideLink() {
+  const t = useTranslations('Billing');
+  return (
+    <Link
+      href="/agents/guide"
+      className="font-medium text-primary underline-offset-2 hover:underline"
+    >
+      {t('aiGuideLink')}
+    </Link>
+  );
+}
+
+/** The AI pack for rules and alerts: a free trial, then packs to choose from. */
+function AiPackCard({ info }: { info: BillingInfo }) {
+  const t = useTranslations('Billing');
+  const locale = useLocale();
+  const { sending, send } = useAiRequest();
+  const { ai_topup_credits: topupCredits, ai_topup_price: topupPrice, currency } = info.settings;
+  const money = (amount: number) => formatMoney(amount, currency, locale);
+  const onPack = info.ai_addon === 'paid' || info.ai_addon === 'free';
+  const current = !onPack ? undefined : info.ai_packs.find((p) => p.id === info.ai_pack_id);
+  const asked = info.ai_packs.find((p) => p.id === info.ai_requested_pack_id);
+  // Unlocked without a pack means their own AI key: nothing to buy.
+  const offers = !onPack || current ? info.ai_packs : [];
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t('ai')}</CardTitle>
         <CardDescription>
-          {t('aiDesc')}{' '}
-          <Link
-            href="/agents/guide"
-            className="font-medium text-primary underline-offset-2 hover:underline"
-          >
-            {t('aiGuideLink')}
-          </Link>
+          {t('aiDesc')} <GuideLink />
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {info.ai_credits && <AiCreditsLine credits={info.ai_credits} />}
-        {!locked && !current && (
+        {info.pack_credits && <AiCreditsLine balance="pack" credits={info.pack_credits} />}
+        {onPack && !current && (
           <p className="text-sm font-medium text-foreground">{t('aiUnlocked')}</p>
         )}
         {offers.length > 0 && (
@@ -276,7 +356,7 @@ function AiAddonCard({ info }: { info: BillingInfo }) {
                 onCancel={() => send({ ai_topup: false })}
               />
             )}
-            {locked && offers.length === 0 && !info.ai_requested && (
+            {!onPack && offers.length === 0 && !info.ai_requested && (
               <Button onClick={() => send({ ai: true })} disabled={sending}>
                 {sending && <Loader2 className="size-4 animate-spin" />}
                 {t('aiRequest')}
@@ -284,7 +364,7 @@ function AiAddonCard({ info }: { info: BillingInfo }) {
             )}
           </>
         ) : (
-          locked && <p className="text-sm text-muted-foreground">{t('aiAdminsOnly')}</p>
+          !onPack && <p className="text-sm text-muted-foreground">{t('aiAdminsOnly')}</p>
         )}
       </CardContent>
     </Card>
@@ -299,7 +379,7 @@ function OfferRow({
   children,
 }: {
   title: string;
-  detail: string;
+  detail?: string;
   price: string;
   billing?: string;
   children: ReactNode;
@@ -308,7 +388,7 @@ function OfferRow({
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
       <div className="min-w-40 flex-1">
         <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className="text-xs text-muted-foreground">{detail}</p>
+        {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
       </div>
       <p className="text-right text-sm tabular-nums text-foreground">
         {price}

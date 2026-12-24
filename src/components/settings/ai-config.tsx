@@ -56,7 +56,7 @@ export function AiConfig() {
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
   const t = useTranslations('Settings.aiConfig');
   // On an AI pack the provider and key are the platform owner's.
-  const managed = !!useBilling().info?.ai_credits;
+  const managed = !!useBilling().info?.agent_credits;
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
