@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig } from './types'
-import { chunkText } from './chunk'
+import { CHUNK_MAX_CHARS, chunkText } from './chunk'
 import { embedTexts, toVectorLiteral } from './embeddings'
 
 // ============================================================
@@ -151,5 +151,6 @@ export async function retrieveKnowledge(
     }
   }
 
-  return Array.from(picked.values()).slice(0, k)
+  // Chunks can also be written straight to the table, at any size.
+  return Array.from(picked.values(), (text) => text.slice(0, CHUNK_MAX_CHARS)).slice(0, k)
 }

@@ -8,13 +8,13 @@
 // testable and produces stable chunk boundaries across re-ingests.
 // ============================================================
 
-const DEFAULT_MAX_CHARS = 1200
+export const CHUNK_MAX_CHARS = 1200
 
 export function chunkText(
   content: string,
   opts: { maxChars?: number } = {},
 ): string[] {
-  const maxChars = opts.maxChars ?? DEFAULT_MAX_CHARS
+  const maxChars = opts.maxChars ?? CHUNK_MAX_CHARS
   const text = content.replace(/\r\n/g, '\n').trim()
   if (!text) return []
 

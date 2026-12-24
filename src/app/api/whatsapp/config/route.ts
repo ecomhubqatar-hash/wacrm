@@ -64,10 +64,10 @@ async function resolveAccountId(
   return data.account_id as string
 }
 
-// Lazy-initialised service-role client. We need it to detect a
-// phone_number_id already claimed by a *different* user — under RLS,
-// the user's own session can't see other users' rows, so the conflict
-// would be invisible without the service role.
+// Lazy-initialised service-role client. It detects a phone_number_id
+// already claimed by a *different* account, which RLS hides from the
+// caller, and it writes the numbers: since migration 073 a signed-in user
+// can't. So every write here must filter on the caller's account_id.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _adminClient: any = null
 function supabaseAdmin() {
@@ -561,7 +561,7 @@ export async function POST(request: Request) {
     }
 
     if (existing) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await supabaseAdmin()
         .from('whatsapp_config')
         .update(baseRow)
         .eq('account_id', accountId)
@@ -579,7 +579,7 @@ export async function POST(request: Request) {
       // (NOT NULL post-017, UNIQUE so duplicates trip the constraint
       // up-front), `user_id` is the audit column identifying which
       // member of the account saved the config.
-      const { error: insertError } = await supabase
+      const { error: insertError } = await supabaseAdmin()
         .from('whatsapp_config')
         .insert({
           account_id: accountId,
@@ -702,7 +702,7 @@ export async function PATCH(request: Request) {
 
     if (typeof body.label === 'string') {
       const label = body.label.trim().slice(0, 60) || null
-      const { error } = await supabase
+      const { error } = await supabaseAdmin()
         .from('whatsapp_config')
         .update({ label })
         .eq('account_id', accountId)
@@ -723,14 +723,14 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: t('whatsappConfig.mainMustBeApi') }, { status: 400 })
       }
       // Unset first: the partial unique index allows one default.
-      const { error: unsetError } = await supabase
+      const { error: unsetError } = await supabaseAdmin()
         .from('whatsapp_config')
         .update({ is_default: false })
         .eq('account_id', accountId)
         .neq('id', configId)
       const { error: setError } = unsetError
         ? { error: unsetError }
-        : await supabase
+        : await supabaseAdmin()
             .from('whatsapp_config')
             .update({ is_default: true })
             .eq('account_id', accountId)

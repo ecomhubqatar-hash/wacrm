@@ -7,7 +7,9 @@ let rpcCalls: unknown[]
 let upsertError: { code: string } | null
 
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ auth: { getUser: async () => ({ data: { user } }) } }),
+  createClient: async () => ({ auth: { getUser: async () => ({ data: { user } }) },
+    rpc: async () => ({ data: true, error: null }),
+  }),
 }))
 
 const TABLES: Record<string, unknown[]> = {

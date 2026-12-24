@@ -25,6 +25,22 @@ vi.mock('next/server', () => ({
 }))
 vi.mock('@/lib/i18n/translate', () => ({ getT: () => (k: string) => k }))
 
+vi.mock('@/lib/flows/admin-client', () => ({
+  supabaseAdmin: () => ({
+    from: () => {
+      const q = {
+        update: (p: unknown) => {
+          h.state.updates.push(p)
+          return q
+        },
+        eq: () => q,
+        then: (r: (v: unknown) => void) => r({ error: null }),
+      }
+      return q
+    },
+  }),
+}))
+
 vi.mock('@/lib/auth/account', () => ({
   requireRole: async (min: string) => {
     if (min === 'admin' && h.state.role !== 'admin') throw Object.assign(new Error('forbidden'), { status: 403 })
@@ -34,10 +50,6 @@ vi.mock('@/lib/auth/account', () => ({
       supabase: {
         from: () => {
           const q = {
-            update: (p: unknown) => {
-              h.state.updates.push(p)
-              return q
-            },
             select: () => q,
             limit: async () => ({ data: h.state.apiNumbers, error: null }),
             eq: () => q,

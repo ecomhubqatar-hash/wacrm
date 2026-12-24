@@ -52,7 +52,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 // Imported after the mock is registered.
-const { middleware } = await import("./middleware");
+const { config, middleware } = await import("./middleware");
 
 beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
@@ -195,6 +195,14 @@ describe("middleware — an unfinished login only reaches /verify", () => {
     expect((await go("/api/login/send")).status).toBe(200);
     expect((await go("/api/login/verify")).status).toBe(200);
     expect((await go("/verify")).status).toBe(200);
+  });
+
+  it("covers API paths that end like a picture", () => {
+    const covered = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
+    expect(covered("/api/platform/clients/a.png")).toBe(true);
+    expect(covered("/dashboard")).toBe(true);
+    expect(covered("/logo.png")).toBe(false);
+    expect(covered("/_next/static/a.js")).toBe(false);
   });
 
   it("remembers a finished login instead of asking on every request", async () => {

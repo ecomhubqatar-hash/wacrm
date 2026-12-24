@@ -27,6 +27,11 @@ export const HANDOFF_SENTINEL = '[[HANDOFF]]'
  *  bounds token spend on the caller's own key. */
 export const MAX_OUTPUT_TOKENS = 1024
 
+/** On the platform owner's key an answer costs the client the same
+ *  credits however long the question is, so what they send is capped. */
+export const MANAGED_MAX_PROMPT_CHARS = 8_000
+export const MANAGED_MAX_CHAT_CHARS = 24_000
+
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
 const DEFAULT_CONTEXT_MESSAGE_LIMIT = 12
 

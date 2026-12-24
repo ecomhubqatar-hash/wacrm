@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { generateReply, parseGeneration } from './generate'
+import { generateReply, newestWithin, parseGeneration } from './generate'
 import { AiError, type AiConfig } from './types'
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
@@ -38,6 +38,17 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn())
 })
 afterEach(() => vi.unstubAllGlobals())
+
+describe('newestWithin', () => {
+  const turn = (content: string) => ({ role: 'user' as const, content })
+
+  it('keeps a chat that fits as it is', () => {
+    expect(newestWithin([turn('ab'), turn('cd')], 4)).toEqual([turn('ab'), turn('cd')])
+  })
+  it('drops the oldest and cuts the one that crosses the limit', () => {
+    expect(newestWithin([turn('old'), turn('middle'), turn('new')], 5)).toEqual([turn('mi'), turn('new')])
+  })
+})
 
 describe('parseGeneration', () => {
   it('returns text with no handoff', () => {

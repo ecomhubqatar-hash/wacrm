@@ -11,6 +11,7 @@ import { embedTexts } from '@/lib/ai/embeddings'
 import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
+import { MANAGED_MAX_PROMPT_CHARS } from '@/lib/ai/defaults'
 import { getT } from '@/lib/i18n/translate'
 import { loadAiAccess } from '@/lib/platform/plan'
 
@@ -101,6 +102,9 @@ export async function POST(request: Request) {
       typeof body.system_prompt === 'string' && body.system_prompt.trim()
         ? body.system_prompt.trim()
         : null
+    if (managed && systemPrompt && systemPrompt.length > MANAGED_MAX_PROMPT_CHARS) {
+      return bad(t('ai.promptTooLong', { max: MANAGED_MAX_PROMPT_CHARS }))
+    }
     const isActive = body.is_active === true
     const autoReplyEnabled = body.auto_reply_enabled === true
 
