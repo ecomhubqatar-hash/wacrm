@@ -207,6 +207,12 @@ BEGIN
     RAISE EXCEPTION 'authenticated can reach prices or payments — migration 066 grants are wrong';
   END IF;
 
+  -- 070: locked AI must stay hidden, on top of the workspace_open policies.
+  IF (SELECT count(*) FROM pg_policies
+       WHERE policyname = 'ai_addon' AND permissive = 'RESTRICTIVE') < 3 THEN
+    RAISE EXCEPTION 'ai_addon policies are missing or permissive — migration 070 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

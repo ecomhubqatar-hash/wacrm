@@ -7,8 +7,10 @@ import { getT } from '@/lib/i18n/translate'
 import { DEFAULT_PLAN, numberLimit, type NumberPlan } from '@/lib/platform/number-limit'
 import {
   SETTINGS_COLUMNS,
+  isOpen,
   yearlyAmount,
   planState,
+  type AiAddon,
   type PlanAccess,
   type PlanState,
   type PlatformSettings,
@@ -22,6 +24,10 @@ export interface BillingInfo extends NumberPlan {
   state: PlanState
   paid_until: string | null
   requested_extra_numbers: number
+  ai_addon: AiAddon
+  ai_requested: boolean
+  /** AI features may be used now: unlocked, and the workspace is open. */
+  has_ai: boolean
   number_limit: number
   numbers_used: number
   yearly_amount: number | null
@@ -40,7 +46,7 @@ export async function GET() {
       db
         .from('account_plans')
         .select(
-          'status, paid_until, requested_extra_numbers, included_numbers, paid_extra_numbers, free_extra_numbers',
+          'status, paid_until, requested_extra_numbers, ai_addon, ai_requested, included_numbers, paid_extra_numbers, free_extra_numbers',
         )
         .eq('account_id', accountId)
         .maybeSingle(),
@@ -59,20 +65,31 @@ export async function GET() {
       return NextResponse.json({ enabled: false })
     }
 
-    const row = plan.data as (NumberPlan & PlanAccess & { requested_extra_numbers: number }) | null
+    const row = plan.data as
+      | (NumberPlan &
+          PlanAccess & { requested_extra_numbers: number; ai_addon: AiAddon; ai_requested: boolean })
+      | null
     const numberPlan = row ?? DEFAULT_PLAN
+    const state = planState(row)
+    const aiAddon = row?.ai_addon ?? 'off'
     const prices = settings.data as unknown as PlatformSettings
     const info: BillingInfo = {
       enabled: true,
-      state: planState(row),
+      state,
       paid_until: row?.paid_until ?? null,
       requested_extra_numbers: row?.requested_extra_numbers ?? 0,
+      ai_addon: aiAddon,
+      ai_requested: row?.ai_requested ?? false,
+      has_ai: aiAddon !== 'off' && isOpen(state),
       included_numbers: numberPlan.included_numbers,
       paid_extra_numbers: numberPlan.paid_extra_numbers,
       free_extra_numbers: numberPlan.free_extra_numbers,
       number_limit: numberLimit(numberPlan),
       numbers_used: numbers.count ?? 0,
-      yearly_amount: yearlyAmount(prices, numberPlan.paid_extra_numbers),
+      yearly_amount: yearlyAmount(prices, {
+        paid_extra_numbers: numberPlan.paid_extra_numbers,
+        ai_addon: aiAddon,
+      }),
       settings: prices,
       can_manage: hasMinRole(role, 'admin'),
     }

@@ -6,7 +6,13 @@ import { Ellipsis, Loader2, Minus, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import type { PlatformClient } from "@/app/api/platform/clients/route";
-import { AccessDialog, PaymentDialog, PricesDialog } from "@/components/platform/billing-dialogs";
+import {
+  AccessDialog,
+  AiDialog,
+  ChargeHint,
+  PaymentDialog,
+  PricesDialog,
+} from "@/components/platform/billing-dialogs";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,7 +42,6 @@ import { MAX_EXTRA_NUMBERS } from "@/lib/platform/number-limit";
 import {
   formatDay,
   formatMoney,
-  extraNumbersUntilRenewal,
   yearlyAmount,
   planState,
   type PlanState,
@@ -51,7 +56,7 @@ const STATE_STYLE: Record<PlanState, string> = {
   locked: "bg-red-500",
 };
 
-type OpenDialog = { kind: "numbers" | "payment" | "access"; client: PlatformClient };
+type OpenDialog = { kind: "numbers" | "payment" | "access" | "ai"; client: PlatformClient };
 
 export function ClientsManager() {
   const t = useTranslations("Clients");
@@ -181,6 +186,7 @@ export function ClientsManager() {
               <TableHead>{t("client")}</TableHead>
               <TableHead>{t("status")}</TableHead>
               <TableHead>{t("numbers")}</TableHead>
+              <TableHead>{t("ai")}</TableHead>
               <TableHead className="text-right">{t("perYear")}</TableHead>
               <TableHead className="text-right">{t("team")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
@@ -190,7 +196,7 @@ export function ClientsManager() {
           <TableBody>
             {visible.map((c) => {
               const state = planState(c);
-              const amount = yearlyAmount(settings, c.paid_extra_numbers);
+              const amount = yearlyAmount(settings, c);
               const extras = [
                 c.free_extra_numbers > 0 && t("freeCount", { count: c.free_extra_numbers }),
                 c.paid_extra_numbers > 0 && t("paidCount", { count: c.paid_extra_numbers }),
@@ -233,6 +239,18 @@ export function ClientsManager() {
                         className="text-xs font-medium text-primary underline-offset-2 hover:underline"
                       >
                         {t("asksFor", { count: c.requested_extra_numbers })}
+                      </button>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <p className="text-foreground">{t(`ai_${c.ai_addon}`)}</p>
+                    {c.ai_requested && (
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "ai", client: c })}
+                        className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        {t("asksForAi")}
                       </button>
                     )}
                   </TableCell>
@@ -279,6 +297,13 @@ export function ClientsManager() {
                           </DropdownMenuItem>
                           {!c.is_own && (
                             <DropdownMenuItem
+                              onClick={() => setDialog({ kind: "ai", client: c })}
+                            >
+                              {t("changeAi")}
+                            </DropdownMenuItem>
+                          )}
+                          {!c.is_own && (
+                            <DropdownMenuItem
                               onClick={() => setDialog({ kind: "access", client: c })}
                             >
                               {t("changeAccess")}
@@ -294,7 +319,7 @@ export function ClientsManager() {
             {visible.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="py-8 text-center text-muted-foreground"
                 >
                   {t("noMatch")}
@@ -315,6 +340,14 @@ export function ClientsManager() {
       )}
       {dialog?.kind === "payment" && (
         <PaymentDialog
+          client={dialog.client}
+          settings={settings}
+          onClose={() => setDialog(null)}
+          onSaved={(changes) => applyChanges(dialog.client.id, changes)}
+        />
+      )}
+      {dialog?.kind === "ai" && (
+        <AiDialog
           client={dialog.client}
           settings={settings}
           onClose={() => setDialog(null)}
@@ -354,16 +387,10 @@ function EditNumbersDialog({
   onSaved: (changes: Partial<PlatformClient>) => void;
 }) {
   const t = useTranslations("Clients");
-  const locale = useLocale();
   const [free, setFree] = useState(client.free_extra_numbers);
   const [paid, setPaid] = useState(client.paid_extra_numbers);
   const [saving, setSaving] = useState(false);
   const total = client.included_numbers + paid + free;
-  const added = paid - client.paid_extra_numbers;
-  const charge =
-    added > 0 && client.paid_until && settings.extra_number_price
-      ? extraNumbersUntilRenewal(added, settings.extra_number_price, client.paid_until)
-      : null;
 
   async function save() {
     setSaving(true);
@@ -416,15 +443,11 @@ function EditNumbersDialog({
           <p className="border-t border-border pt-3 text-sm text-foreground">
             {t("newLimit", { included: client.included_numbers, total })}
           </p>
-          {charge && charge.months > 0 && client.paid_until && (
-            <p className="text-sm text-muted-foreground">
-              {t("chargeUntilRenewal", {
-                amount: formatMoney(charge.amount, settings.currency, locale),
-                months: charge.months,
-                date: formatDay(client.paid_until, locale),
-              })}
-            </p>
-          )}
+          <ChargeHint
+            yearlyPrice={(paid - client.paid_extra_numbers) * (settings.extra_number_price ?? 0)}
+            paidUntil={client.paid_until}
+            currency={settings.currency}
+          />
           {total < client.numbers_used && (
             <p className="text-sm text-muted-foreground">
               {t("belowUsed", { used: client.numbers_used })}

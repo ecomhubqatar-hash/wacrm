@@ -2976,7 +2976,8 @@
         "agent": "상담원",
         "viewer": "뷰어"
       },
-      "workspaceLocked": "요금제 결제가 완료될 때까지 이 워크스페이스는 닫혀 있습니다."
+      "workspaceLocked": "요금제 결제가 완료될 때까지 이 워크스페이스는 닫혀 있습니다.",
+      "aiLocked": "AI 기능이 요금제에 포함되어 있지 않습니다. 관리자가 설정의 요금제 페이지에서 잠금 해제할 수 있습니다."
     },
     "rateLimitExceeded": "요청 한도를 초과했습니다",
     "send": {
@@ -3623,7 +3624,7 @@
     "method_bank_transfer": "계좌 이체",
     "method_cash": "현금",
     "method_other": "기타",
-    "billHint": "{count, plural, =0 {요금제는 연 {amount}입니다.} other {유료 추가 번호 #개를 포함해 연 {amount}입니다.}}",
+    "billHint": "유료 추가 항목을 포함해 연 {amount}입니다.",
     "accessTitle": "{name} 이용 상태",
     "accessDescription": "무료 이용, 체험 제공 또는 고객사 잠금에 사용하세요.",
     "access_until": "날짜까지 열기",
@@ -3642,11 +3643,26 @@
     "instructionsPlaceholder": "예: 은행명과 계좌 번호",
     "perYear": "연 금액",
     "paidFor": "결제 항목",
-    "years": "{count, plural, =0 {추가 번호만} other {#년}}",
-    "extraOnlyHint": "갱신일 전에 추가한 번호용입니다. 고객의 종료일은 바뀌지 않습니다.",
-    "extraPaymentSaved": "{name}의 결제를 저장했습니다.",
+    "years": "{count, plural, =0 {추가 항목만} other {#년}}",
     "chargeUntilRenewal": "{amount}을 청구하세요. {date} 갱신일까지 {months}개월분입니다.",
-    "yearlyPrice": "연 요금"
+    "yearlyPrice": "연 요금",
+    "addonPaymentSaved": "{name}의 결제를 저장했습니다.",
+    "ai": "AI",
+    "ai_off": "잠김",
+    "ai_paid": "유료",
+    "ai_free": "무료",
+    "asksForAi": "AI 기능 요청",
+    "changeAi": "AI 기능",
+    "aiTitle": "{name}의 AI 기능",
+    "aiDescription": "AI 에이전트와 AI 답장 제안입니다.",
+    "aiOption_off": "잠김",
+    "aiOption_off_hint": "고객에게 요청 방법이 표시됩니다. 기존 설정은 유지됩니다.",
+    "aiOption_paid": "사용 가능, 유료",
+    "aiOption_paid_hint": "연 금액에 추가됩니다.",
+    "aiOption_free": "사용 가능, 무료",
+    "aiOption_free_hint": "결제 없이 제공합니다.",
+    "aiPrice": "AI 기능 연 요금",
+    "addonOnlyHint": "갱신일 전에 추가한 번호나 AI용입니다. 고객의 종료일은 바뀌지 않습니다."
   },
   "Billing": {
     "title": "요금제 및 결제",
@@ -3683,6 +3699,15 @@
     "askAdmin": "워크스페이스 소유자에게 요금제 결제를 요청하세요.",
     "checkAgain": "결제했습니다. 다시 확인",
     "signOut": "로그아웃",
-    "perYear": "연간 결제 금액"
+    "perYear": "연간 결제 금액",
+    "ai": "AI 기능",
+    "aiDesc": "고객에게 답변하고 팀에 답장을 제안하는 AI 에이전트입니다.",
+    "aiPrice": "연 {price}입니다. 갱신일 전에 추가하면 남은 개월 수만큼만 결제합니다.",
+    "aiUnlocked": "사용 가능",
+    "aiAdminsOnly": "워크스페이스 관리자에게 잠금 해제를 요청하세요.",
+    "aiRequested": "AI 잠금 해제를 요청했습니다. 곧 연락드리겠습니다.",
+    "aiRequest": "잠금 해제 요청",
+    "aiLockedTitle": "AI 기능이 잠겨 있습니다",
+    "aiSee": "잠금 해제 방법 보기"
   }
 }

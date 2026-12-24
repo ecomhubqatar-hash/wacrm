@@ -2976,7 +2976,8 @@
         "agent": "Agente",
         "viewer": "Visualizador"
       },
-      "workspaceLocked": "Este espaço está fechado até o pagamento do plano."
+      "workspaceLocked": "Este espaço está fechado até o pagamento do plano.",
+      "aiLocked": "Os recursos de IA não fazem parte do seu plano. Um administrador pode desbloqueá-los em Configurações, na página do plano."
     },
     "rateLimitExceeded": "Limite de requisições excedido",
     "send": {
@@ -3623,7 +3624,7 @@
     "method_bank_transfer": "Transferência bancária",
     "method_cash": "Dinheiro",
     "method_other": "Outro",
-    "billHint": "{count, plural, =0 {O plano custa {amount} por ano.} one {O plano com # número extra pago custa {amount} por ano.} other {O plano com # números extras pagos custa {amount} por ano.}}",
+    "billHint": "O preço anual é {amount}, com os extras pagos.",
     "accessTitle": "Acesso de {name}",
     "accessDescription": "Use para acesso grátis, um teste ou para fechar um cliente.",
     "access_until": "Aberto até uma data",
@@ -3642,11 +3643,26 @@
     "instructionsPlaceholder": "Por exemplo, seu banco e IBAN",
     "perYear": "Por ano",
     "paidFor": "Pagamento de",
-    "years": "{count, plural, =0 {Só números extras} one {# ano} other {# anos}}",
-    "extraOnlyHint": "Para números adicionados antes da renovação. A data final do cliente não muda.",
-    "extraPaymentSaved": "Pagamento de {name} salvo.",
+    "years": "{count, plural, =0 {Só extras} one {# ano} other {# anos}}",
     "chargeUntilRenewal": "Peça {amount}. Cobre {months, plural, one {# mês} other {# meses}}, até a renovação em {date}.",
-    "yearlyPrice": "Plano por ano"
+    "yearlyPrice": "Plano por ano",
+    "addonPaymentSaved": "Pagamento de {name} salvo.",
+    "ai": "IA",
+    "ai_off": "Bloqueada",
+    "ai_paid": "Paga",
+    "ai_free": "Grátis",
+    "asksForAi": "Pede recursos de IA",
+    "changeAi": "Recursos de IA",
+    "aiTitle": "Recursos de IA de {name}",
+    "aiDescription": "O agente de IA e as sugestões de resposta.",
+    "aiOption_off": "Bloqueados",
+    "aiOption_off_hint": "Eles veem como pedir. O que já configuraram é mantido.",
+    "aiOption_paid": "Desbloqueados, pagos",
+    "aiOption_paid_hint": "Somados ao preço anual.",
+    "aiOption_free": "Desbloqueados, grátis",
+    "aiOption_free_hint": "Dados por você, sem pagamento.",
+    "aiPrice": "Recursos de IA por ano",
+    "addonOnlyHint": "Para números ou IA adicionados antes da renovação. A data final do cliente não muda."
   },
   "Billing": {
     "title": "Plano e cobrança",
@@ -3683,6 +3699,15 @@
     "askAdmin": "Peça ao proprietário do seu espaço para pagar o plano.",
     "checkAgain": "Já paguei, verificar de novo",
     "signOut": "Sair",
-    "perYear": "Pagamento anual"
+    "perYear": "Pagamento anual",
+    "ai": "Recursos de IA",
+    "aiDesc": "Um agente de IA que responde aos seus clientes e sugere respostas à sua equipe.",
+    "aiPrice": "Custa {price} por ano. Se você adicionar antes da data de renovação, paga só pelos meses restantes.",
+    "aiUnlocked": "Desbloqueado",
+    "aiAdminsOnly": "Peça a um administrador do seu espaço para desbloquear.",
+    "aiRequested": "Você pediu para desbloquear a IA. Entraremos em contato.",
+    "aiRequest": "Pedir desbloqueio",
+    "aiLockedTitle": "Os recursos de IA estão bloqueados",
+    "aiSee": "Ver como desbloquear"
   }
 }

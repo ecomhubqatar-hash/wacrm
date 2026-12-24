@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import {
   addDays,
+  addonUntilRenewal,
   daysUntil,
-  extraNumbersUntilRenewal,
   formatDay,
+  hasAiAddon,
   isOpen,
   isWorkspaceOpen,
   yearlyAmount,
   planState,
+  type AiAddon,
   type PlanAccess,
 } from './plan'
 
@@ -44,20 +46,24 @@ it('moves and shows dates without shifting the day', () => {
 })
 
 describe('yearlyAmount', () => {
-  const prices = { yearly_price: 200, extra_number_price: 50 }
-  it('adds the paid extra numbers', () => {
-    expect(yearlyAmount(prices, 0)).toBe(200)
-    expect(yearlyAmount(prices, 2)).toBe(300)
+  const prices = { yearly_price: 200, extra_number_price: 50, ai_addon_price: 100 }
+  const plan = (paid_extra_numbers: number, ai_addon: AiAddon = 'off') => ({ paid_extra_numbers, ai_addon })
+  it('adds the paid extra numbers and paid AI, but not free AI', () => {
+    expect(yearlyAmount(prices, plan(0))).toBe(200)
+    expect(yearlyAmount(prices, plan(2))).toBe(300)
+    expect(yearlyAmount(prices, plan(2, 'paid'))).toBe(400)
+    expect(yearlyAmount(prices, plan(2, 'free'))).toBe(300)
   })
   it('is unknown while a needed price is missing', () => {
-    expect(yearlyAmount({ ...prices, yearly_price: null }, 0)).toBeNull()
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, 0)).toBe(200)
-    expect(yearlyAmount({ ...prices, extra_number_price: null }, 1)).toBeNull()
+    expect(yearlyAmount({ ...prices, yearly_price: null }, plan(0))).toBeNull()
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, plan(0))).toBe(200)
+    expect(yearlyAmount({ ...prices, extra_number_price: null }, plan(1))).toBeNull()
+    expect(yearlyAmount({ ...prices, ai_addon_price: null }, plan(0, 'paid'))).toBeNull()
   })
 })
 
-it('charges numbers added mid-year for the months left', () => {
-  const left = (date: string) => extraNumbersUntilRenewal(2, 600, date, NOW)
+it('charges add-ons bought mid-year for the months left', () => {
+  const left = (date: string) => addonUntilRenewal(1200, date, NOW)
   expect(left('2028-01-10')).toEqual({ months: 12, amount: 1200 })
   expect(left('2027-07-01')).toEqual({ months: 6, amount: 600 })
   expect(left('2027-01-11')).toEqual({ months: 1, amount: 100 })
@@ -73,5 +79,15 @@ describe('isWorkspaceOpen', () => {
     expect(await isWorkspaceOpen(db({ data: { status: 'locked' }, error: null }), 'a')).toBe(false)
     expect(await isWorkspaceOpen(db({ data: until(null), error: null }), 'a')).toBe(true)
     expect(await isWorkspaceOpen(db({ data: null, error: { code: '42703' } }), 'a')).toBe(true)
+  })
+
+  it('allows AI only with the add-on and an open workspace', async () => {
+    const ai = (plan: object | null) => hasAiAddon(db({ data: plan, error: null }), 'a')
+    expect(await ai({ ...until(null), ai_addon: 'paid' })).toBe(true)
+    expect(await ai({ ...until(null), ai_addon: 'free' })).toBe(true)
+    expect(await ai({ ...until(null), ai_addon: 'off' })).toBe(false)
+    expect(await ai({ status: 'locked', paid_until: null, ai_addon: 'paid' })).toBe(false)
+    expect(await ai(null)).toBe(false)
+    expect(await hasAiAddon(db({ data: null, error: { code: '42703' } }), 'a')).toBe(true)
   })
 })

@@ -118,6 +118,14 @@ describe('platform clients', () => {
     ])
   })
 
+  it('unlocks AI and answers the request for it', async () => {
+    expect((await patch({ ai_addon: 'yes' })).status).toBe(400)
+    expect((await patch({ ai_addon: 'free' })).status).toBe(200)
+    expect(upserted).toEqual([
+      { account_id: 'a1', ai_addon: 'free', ai_requested: false, updated_by: 'boss' },
+    ])
+  })
+
   it('rejects bad values and unknown clients', async () => {
     expect((await patch({ free_extra_numbers: -1 })).status).toBe(400)
     expect((await patch({})).status).toBe(400)
@@ -159,6 +167,7 @@ describe('platform clients', () => {
       currency: 'qar',
       yearly_price: 199.999,
       extra_number_price: null,
+      ai_addon_price: 500,
       contact_whatsapp: '+974 5555-5555',
       payment_instructions: ' ',
     }
@@ -167,6 +176,7 @@ describe('platform clients', () => {
       currency: 'QAR',
       yearly_price: 200,
       extra_number_price: null,
+      ai_addon_price: 500,
       contact_whatsapp: '97455555555',
       payment_instructions: null,
     })
