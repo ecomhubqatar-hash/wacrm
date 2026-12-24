@@ -32,16 +32,23 @@ const t = getT("Currency");
  * list to offer more — nothing else needs to change.
  */
 export const CURRENCIES: CurrencyOption[] = [
+  // Gulf (GCC) first, then India: where most accounts sell. The Gulf
+  // currencies use their code because their signs are not in most fonts.
+  { code: "QAR", label: t("QAR"), symbol: "QAR " },
+  { code: "AED", label: t("AED"), symbol: "AED " },
+  { code: "SAR", label: t("SAR"), symbol: "SAR " },
+  { code: "KWD", label: t("KWD"), symbol: "KWD " },
+  { code: "BHD", label: t("BHD"), symbol: "BHD " },
+  { code: "OMR", label: t("OMR"), symbol: "OMR " },
+  { code: "INR", label: t("INR"), symbol: "₹" },
   { code: "USD", label: t("USD"), symbol: "$" },
   { code: "EUR", label: t("EUR"), symbol: "€" },
   { code: "GBP", label: t("GBP"), symbol: "£" },
-  { code: "INR", label: t("INR"), symbol: "₹" },
   { code: "AUD", label: t("AUD"), symbol: "A$" },
   { code: "CAD", label: t("CAD"), symbol: "C$" },
   { code: "BRL", label: t("BRL"), symbol: "R$" },
   { code: "JPY", label: t("JPY"), symbol: "¥" },
   { code: "CNY", label: t("CNY"), symbol: "¥" },
-  { code: "AED", label: t("AED"), symbol: "د.إ" },
   { code: "ZAR", label: t("ZAR"), symbol: "R" },
   { code: "NGN", label: t("NGN"), symbol: "₦" },
   { code: "SGD", label: t("SGD"), symbol: "S$" },

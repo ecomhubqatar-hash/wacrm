@@ -2713,6 +2713,11 @@
     "description": "Modelo de CRM para WhatsApp que você pode hospedar por conta própria."
   },
   "Currency": {
+    "QAR": "Rial catariano",
+    "SAR": "Rial saudita",
+    "KWD": "Dinar kuwaitiano",
+    "BHD": "Dinar bareinita",
+    "OMR": "Rial omanense",
     "USD": "Dólar americano",
     "EUR": "Euro",
     "GBP": "Libra esterlina",
