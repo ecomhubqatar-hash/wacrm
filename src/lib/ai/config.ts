@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { loadAiAccess } from '@/lib/platform/plan'
 import { loadPlatformAi } from './platform-key'
-import { MANAGED_MAX_PROMPT_CHARS } from './defaults'
+import { CLAUDE_AGENT_MODEL, CLAUDE_RULES_MODEL, MANAGED_MAX_PROMPT_CHARS } from './defaults'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
@@ -76,6 +76,10 @@ export async function loadAiConfig(
     }
   }
   if (!ai) return null
+  // Which Claude model runs depends on the job, not on the saved row.
+  if (ai.provider === 'anthropic') {
+    ai = { ...ai, model: use === 'rules' ? CLAUDE_RULES_MODEL : CLAUDE_AGENT_MODEL }
+  }
 
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not

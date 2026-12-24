@@ -70,13 +70,13 @@ describe('/api/platform/ai-key', () => {
 
     h.rejects = false
     expect(await (await put(' sk-ant-1 ')).json()).toEqual({ connected: true })
-    expect(h.tried.at(-1)).toEqual(['anthropic', 'claude-haiku-5-5', 'sk-ant-1'])
+    expect(h.tried.at(-1)).toEqual(['anthropic', 'claude-sonnet-5-6', 'sk-ant-1'])
     expect(h.writes).toEqual([
       ['insert', expect.objectContaining({ account_id: 'own', api_key: 'enc:sk-ant-1' })],
     ])
   })
 
-  it("replaces only the key, and keeps the owner's Claude model", async () => {
+  it("replaces only the key and the model it was tested with", async () => {
     h.row = { provider: 'anthropic', model: 'claude-x', api_key: 'enc:old' }
     expect(await (await GET()).json()).toEqual({ connected: true })
     await put('sk-ant-2')
@@ -85,7 +85,12 @@ describe('/api/platform/ai-key', () => {
       [
         'update',
         'own',
-        { provider: 'anthropic', model: 'claude-x', base_url: null, api_key: 'enc:sk-ant-2' },
+        {
+          provider: 'anthropic',
+          model: 'claude-sonnet-5-6',
+          base_url: null,
+          api_key: 'enc:sk-ant-2',
+        },
       ],
       ['update', 'own', { api_key: null }],
     ])

@@ -4,6 +4,12 @@ import type { AiProvider } from './types'
 // Tunables + prompt scaffold for the AI reply assistant.
 // ============================================================
 
+/** The AI agent writes to customers, so it gets the stronger model. */
+export const CLAUDE_AGENT_MODEL = 'claude-sonnet-5-6'
+
+/** Rule checks only read chats, many times a day, so they get the quick one. */
+export const CLAUDE_RULES_MODEL = 'claude-haiku-5-5'
+
 /**
  * Sensible default model per provider, pre-filled in the settings form.
  * Kept as editable free text in the UI — model IDs churn fast and a
@@ -12,7 +18,7 @@ import type { AiProvider } from './types'
  */
 export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
   openai: 'gpt-5.4-mini',
-  anthropic: 'claude-haiku-5-5',
+  anthropic: CLAUDE_AGENT_MODEL,
   openai_compatible: 'model-id',
 }
 
@@ -26,6 +32,9 @@ export const HANDOFF_SENTINEL = '[[HANDOFF]]'
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
 export const MAX_OUTPUT_TOKENS = 1024
+
+/** Claude's thinking counts towards its cap, so leave room for both. */
+export const CLAUDE_MAX_OUTPUT_TOKENS = 2048
 
 /** On the platform owner's key an answer costs the client the same
  *  credits however long the question is, so what they send is capped. */

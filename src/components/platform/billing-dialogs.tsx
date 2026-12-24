@@ -84,7 +84,7 @@ function FormDialog({
   const t = useTranslations("Clients");
   return (
     <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <form
           className="grid gap-4"
           onSubmit={(e: FormEvent) => {

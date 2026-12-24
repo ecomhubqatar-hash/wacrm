@@ -90,6 +90,22 @@ describe('loadAiConfig requireActive', () => {
     expect(await rules(ROW, { ai_addon: 'free' })).toMatchObject({ apiKey: 'plain:enc-key' })
   })
 
+  it('picks the Claude model for the job, whatever the row says', async () => {
+    const own = { ...ROW, provider: 'anthropic', model: 'claude-old', is_active: true }
+    const plan = { ai_agent: 'own_key', ai_addon: 'free' }
+    expect((await loadAiConfig(dbReturning(own, plan), 'acct'))!.model).toBe('claude-sonnet-5-6')
+    expect((await loadAiConfig(dbReturning(own, plan), 'acct', { use: 'rules' }))!.model).toBe(
+      'claude-haiku-5-5',
+    )
+
+    h.platformAi = { provider: 'anthropic', model: 'claude-old', baseUrl: null, apiKey: 'owner' }
+    const client = { ai_agent: 'included', ai_addon: 'trial', ai_extra_credits: 5 }
+    expect((await loadAiConfig(dbReturning(own, client), 'acct'))!.model).toBe('claude-sonnet-5-6')
+    expect((await loadAiConfig(dbReturning(own, client), 'acct', { use: 'rules' }))!.model).toBe(
+      'claude-haiku-5-5',
+    )
+  })
+
   it('returns null when there is no row', async () => {
     expect(
       await loadAiConfig(dbReturning(null), 'acct', { requireActive: false }),

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults'
+import { CLAUDE_AGENT_MODEL } from '@/lib/ai/defaults'
 import { platformAccountId } from '@/lib/ai/platform-key'
 import { AiError } from '@/lib/ai/types'
 import { validateAiCredentials } from '@/lib/ai/validate'
@@ -62,17 +62,15 @@ export async function PUT(request: Request) {
     const db = supabaseAdmin()
     const { data: existing, error } = await db
       .from('ai_configs')
-      .select('provider, model')
+      .select('account_id')
       .eq('account_id', accountId)
       .maybeSingle()
     if (error) return saveFailed(error)
-    const model =
-      existing?.provider === 'anthropic' ? existing.model : AI_PROVIDER_DEFAULT_MODEL.anthropic
 
     try {
       await validateAiCredentials({
         provider: 'anthropic',
-        model,
+        model: CLAUDE_AGENT_MODEL,
         apiKey,
         baseUrl: null,
         systemPrompt: null,
@@ -88,7 +86,12 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error }, { status: 400 })
     }
 
-    const key = { provider: 'anthropic', model, base_url: null, api_key: encrypt(apiKey) }
+    const key = {
+      provider: 'anthropic',
+      model: CLAUDE_AGENT_MODEL,
+      base_url: null,
+      api_key: encrypt(apiKey),
+    }
     // A new row starts with the owner's own AI agent switched off.
     const { error: writeError } = existing
       ? await db.from('ai_configs').update(key).eq('account_id', accountId)

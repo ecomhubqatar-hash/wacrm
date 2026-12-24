@@ -1,5 +1,5 @@
 import { AiError, type ChatMessage, type ProviderResult } from '../types'
-import { MAX_OUTPUT_TOKENS } from '../defaults'
+import { CLAUDE_MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
   normalizeUsage,
@@ -16,6 +16,7 @@ const ANTHROPIC_VERSION = '2023-06-01'
 
 interface AnthropicResponse {
   content?: { type?: string; text?: string }[]
+  stop_reason?: string
   usage?: { input_tokens?: number; output_tokens?: number }
 }
 
@@ -50,6 +51,13 @@ export function anthropicEffortParams(model: string): Record<string, unknown> {
 }
 
 /**
+ * Sonnet's safety filters can decline a harmless message by mistake. With
+ * this, Anthropic retries it on another model inside the same call.
+ */
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
+const usesFallback = (model: string) => /^claude-sonnet-5-[56]$/.test(model)
+
+/**
  * Call Anthropic's Messages endpoint with the caller's own key.
  * Returns the raw assistant text + token usage (handoff parsing happens
  * in `generateReply`).
@@ -65,13 +73,15 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
         'x-api-key': apiKey,
         'anthropic-version': ANTHROPIC_VERSION,
         'Content-Type': 'application/json',
+        ...(usesFallback(model) ? { 'anthropic-beta': FALLBACK_BETA } : {}),
       },
       body: JSON.stringify({
         model,
         system: systemPrompt,
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_tokens: CLAUDE_MAX_OUTPUT_TOKENS,
         messages: normalizeForAnthropic(messages),
         ...anthropicEffortParams(model),
+        ...(usesFallback(model) ? { fallbacks: 'default' } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
@@ -84,7 +94,9 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
   }
 
   const data = (await res.json().catch(() => null)) as AnthropicResponse | null
-  const text = data?.content
+  // A declined answer can hold the start of a reply, which must not be sent.
+  const content = data?.stop_reason === 'refusal' ? [] : data?.content
+  const text = content
     ?.filter((b) => b.type === 'text' && typeof b.text === 'string')
     .map((b) => b.text)
     .join('')
