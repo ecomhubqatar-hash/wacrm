@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getT } from '@/lib/i18n/translate'
-import { hasAiAddon, isWorkspaceOpen } from '@/lib/platform/plan'
+import { hasAiAddon } from '@/lib/platform/plan'
 import { alertPerson, type AlertItem } from './alert'
 import { loadTeam, type Team } from './team'
 import { SETTINGS_COLUMNS, type AlertSettings } from './types'
@@ -77,7 +77,7 @@ async function alertAccount(
   dues: DueAlert[],
   now: Date,
 ): Promise<number> {
-  if (!(await isWorkspaceOpen(db, accountId)) || !(await hasAiAddon(db, accountId))) return 0
+  if (!(await hasAiAddon(db, accountId))) return 0
   const { data, error } = await db
     .from('alert_settings')
     .select(SETTINGS_COLUMNS)

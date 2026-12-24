@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
-import { bad, loadTargets, requireAi, targetIds } from '@/lib/ai-rules/server'
+import { bad, loadTargets, targetIds } from '@/lib/ai-rules/server'
 import {
   DEFAULT_SETTINGS,
   MAX_RULES,
@@ -10,7 +10,7 @@ import {
   type AlertSettings,
 } from '@/lib/ai-rules/types'
 import { parseDraft } from '@/lib/ai-rules/validate'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { getCurrentAccount, requireAi, toErrorResponse } from '@/lib/auth/account'
 import { canEditSettings } from '@/lib/auth/roles'
 import { smtpConfig } from '@/lib/email/smtp'
 import { hasAiAddon } from '@/lib/platform/plan'

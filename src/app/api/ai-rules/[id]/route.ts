@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
-import { bad, loadTargets, requireAi, targetIds } from '@/lib/ai-rules/server'
+import { bad, loadTargets, targetIds } from '@/lib/ai-rules/server'
 import { RULE_STATUSES, type RuleStatus } from '@/lib/ai-rules/types'
 import { parseDraft } from '@/lib/ai-rules/validate'
 import { isUuid } from '@/lib/api/v1/pagination'
-import { toErrorResponse } from '@/lib/auth/account'
+import { requireAi, toErrorResponse } from '@/lib/auth/account'
 
 type Params = { params: Promise<{ id: string }> }
 

@@ -3,23 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { loadAiConfig } from '@/lib/ai/config'
 import { AiError, type AiConfig } from '@/lib/ai/types'
-import { ForbiddenError, requireRole, type AccountContext } from '@/lib/auth/account'
-import type { AccountRole } from '@/lib/auth/roles'
 import { getT } from '@/lib/i18n/translate'
-import { hasAiAddon } from '@/lib/platform/plan'
 import type { DraftTargets } from './ask'
 
 const t = getT('AiRules.errors')
 
 export function bad(key: string, status = 400): NextResponse {
   return NextResponse.json({ error: t(key) }, { status })
-}
-
-/** The caller, in a workspace that has the AI add-on. */
-export async function requireAi(min: AccountRole): Promise<AccountContext> {
-  const ctx = await requireRole(min)
-  if (!(await hasAiAddon(supabaseAdmin(), ctx.accountId))) throw new ForbiddenError(t('locked'))
-  return ctx
 }
 
 export async function loadTargets(db: SupabaseClient, accountId: string): Promise<DraftTargets> {

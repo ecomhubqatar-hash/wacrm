@@ -3,10 +3,10 @@ import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { buildConversationContext } from '@/lib/ai/context'
 import { logAiUsage } from '@/lib/ai/usage'
 import { readChat } from '@/lib/ai-rules/ask'
-import { aiErrorResponse, aiForSetup, bad, requireAi } from '@/lib/ai-rules/server'
+import { aiErrorResponse, aiForSetup, bad } from '@/lib/ai-rules/server'
 import { MAX_NAME, MAX_WHEN } from '@/lib/ai-rules/types'
 import { isUuid } from '@/lib/api/v1/pagination'
-import { toErrorResponse } from '@/lib/auth/account'
+import { requireAi, toErrorResponse } from '@/lib/auth/account'
 
 export const maxDuration = 60
 

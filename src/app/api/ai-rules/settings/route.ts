@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
-import { bad, loadTargets, requireAi, targetIds } from '@/lib/ai-rules/server'
+import { bad, loadTargets, targetIds } from '@/lib/ai-rules/server'
 import { parseSettings } from '@/lib/ai-rules/validate'
-import { toErrorResponse } from '@/lib/auth/account'
+import { requireAi, toErrorResponse } from '@/lib/auth/account'
 
 export async function PUT(request: Request) {
   try {

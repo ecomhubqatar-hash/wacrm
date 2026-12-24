@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { logAiUsage } from '@/lib/ai/usage'
 import { draftRule } from '@/lib/ai-rules/ask'
-import { aiErrorResponse, aiForSetup, bad, loadTargets, requireAi } from '@/lib/ai-rules/server'
-import { toErrorResponse } from '@/lib/auth/account'
+import { aiErrorResponse, aiForSetup, bad, loadTargets } from '@/lib/ai-rules/server'
+import { requireAi, toErrorResponse } from '@/lib/auth/account'
 
 export const maxDuration = 60
 

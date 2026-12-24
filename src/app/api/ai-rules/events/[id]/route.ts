@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { applyActions } from '@/lib/ai-rules/apply'
-import { bad, requireAi } from '@/lib/ai-rules/server'
+import { bad } from '@/lib/ai-rules/server'
 import { loadTeam } from '@/lib/ai-rules/team'
 import type { AiRuleEvent, RuleEventStatus } from '@/lib/ai-rules/types'
 import { isUuid } from '@/lib/api/v1/pagination'
-import { toErrorResponse } from '@/lib/auth/account'
+import { requireAi, toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 
 type Params = { params: Promise<{ id: string }> }

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { loadAiConfig } from '@/lib/ai/config'
 import { buildConversationContext } from '@/lib/ai/context'
+import { aiContextMessageLimit } from '@/lib/ai/defaults'
 import { logAiUsage } from '@/lib/ai/usage'
 import { getT } from '@/lib/i18n/translate'
 import { hasAiAddon } from '@/lib/platform/plan'
@@ -59,7 +60,8 @@ async function watch(inbound: Inbound, db: SupabaseClient, settleMs: number): Pr
   if (!config) return
 
   await new Promise((resolve) => setTimeout(resolve, settleMs))
-  if (!(await isLatestWithText(db, inbound, settleMs))) return
+  const newMessages = await countNewTexts(db, inbound, settleMs)
+  if (newMessages === 0) return
 
   const { data: recent, error: recentError } = await db
     .from('ai_rule_events')
@@ -142,27 +144,28 @@ async function watch(inbound: Inbound, db: SupabaseClient, settleMs: number): Pr
 }
 
 /**
- * False when a newer customer message arrived (its own run reads both), or
- * when nothing readable came in, such as a photo or voice note by itself.
+ * How many texts this run is the one to read: the message that started it
+ * and those just before it. 0 when a newer customer message arrived (its
+ * own run reads them all), or when nothing readable came in, such as a
+ * photo or voice note by itself.
  */
-async function isLatestWithText(
+async function countNewTexts(
   db: SupabaseClient,
   { conversationId, messageId }: Inbound,
   settleMs: number,
-): Promise<boolean> {
+): Promise<number> {
   const { data, error } = await db
     .from('messages')
     .select('message_id, content_type, content_text, created_at')
     .eq('conversation_id', conversationId)
     .eq('sender_type', 'customer')
     .order('created_at', { ascending: false })
-    .limit(5)
+    .limit(aiContextMessageLimit())
   if (error) throw error
-  if (!data?.length || data[0].message_id !== messageId) return false
-  // A text just before the photo was left to this run.
+  if (!data?.length || data[0].message_id !== messageId) return 0
   const from = Date.parse(data[0].created_at) - settleMs
-  return data.some(
+  return data.filter(
     (m) =>
       m.content_type === 'text' && m.content_text?.trim() && Date.parse(m.created_at) >= from,
-  )
+  ).length
 }
