@@ -46,6 +46,7 @@ import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeou
 import { isStudioNodeType } from "./branches";
 import { delayMs, runStudioNode } from "./studio-exec";
 import { isValidTimeZone, localParts } from "@/lib/inbox/working-hours";
+import { isWorkspaceOpen } from "@/lib/platform/plan";
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -1496,6 +1497,9 @@ async function resumeOneDelay(
     loadFlow(db, run.flow_id),
     loadAllNodes(db, run.flow_id),
   ]);
+  // Stays parked; it continues if the client is opened again before the
+  // run times out.
+  if (!(await isWorkspaceOpen(db, run.account_id))) return false;
   const delayNode = run.current_node_key ? nodes.get(run.current_node_key) : undefined;
   if (!flow || flow.status !== "active" || !delayNode || delayNode.node_type !== "delay") {
     await db

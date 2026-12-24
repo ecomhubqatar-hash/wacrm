@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import {
+  Building2,
   ChevronDown,
   CircleDollarSign,
   Crown,
@@ -111,6 +112,9 @@ const NAV: NavEntry[] = [
   { href: "/pipelines", labelKey: "deals", icon: CircleDollarSign },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
+
+// Only for the people who run this install (platform_admins).
+const CLIENTS_ENTRY: NavEntry = { href: "/clients", labelKey: "clients", icon: Building2 };
 
 interface SidebarProps {
   /** Controlled on mobile by the Header's hamburger button. Ignored on lg+. */
@@ -218,7 +222,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           {/* useSearchParams (Templates lives at /settings?tab=templates)
               needs a boundary for static prerendering. */}
           <Suspense fallback={null}>
-            <NavList pathname={pathname} onNavigate={onClose} />
+            <NavList pathname={pathname} userId={profile?.id} onNavigate={onClose} />
           </Suspense>
         </nav>
 
@@ -316,14 +320,33 @@ function RoleRow({ role, label }: { role: AccountRole; label: string }) {
 
 function NavList({
   pathname,
+  userId,
   onNavigate,
 }: {
   pathname: string;
+  userId?: string;
   onNavigate?: () => void;
 }) {
   const t = useTranslations("Sidebar");
   const tab = useSearchParams().get("tab");
   const totalUnread = useTotalUnread();
+
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    fetch("/api/platform/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) setIsPlatformAdmin(data?.is_platform_admin === true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  // Settings stays last.
+  const entries = isPlatformAdmin ? [...NAV.slice(0, -1), CLIENTS_ENTRY, ...NAV.slice(-1)] : NAV;
 
   const onTemplates = pathname.startsWith("/settings") && tab === "templates";
   const isActive = (href: string) => {
@@ -348,7 +371,7 @@ function NavList({
 
   return (
     <ul className="flex flex-col gap-1">
-      {NAV.map((entry) => {
+      {entries.map((entry) => {
         const Icon = entry.icon;
         if (!entry.children) {
           const active = isActive(entry.href);

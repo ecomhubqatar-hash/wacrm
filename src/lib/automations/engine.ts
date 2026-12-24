@@ -25,6 +25,7 @@ import { engineSendText, engineSendTemplate, engineSendInteractive } from './met
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { getT } from '@/lib/i18n/translate'
+import { isWorkspaceOpen } from '@/lib/platform/plan'
 import { isWithinTimeWindow } from './time-of-day'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
@@ -183,7 +184,10 @@ export async function resumePendingExecution(pending: {
     return
   }
 
-  if (!(automation as Automation).is_active) {
+  if (
+    !(automation as Automation).is_active ||
+    !(await isWorkspaceOpen(db, pending.account_id))
+  ) {
     await markPending(pending.id, 'expired')
     await setLogError(pending.log_id, tErr('pausedWhileWaiting'))
     return

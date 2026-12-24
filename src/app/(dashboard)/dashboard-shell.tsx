@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { BillingProvider } from "@/hooks/use-billing";
+import { WorkspaceGate } from "@/components/billing/workspace-gate";
 import { usePreloadViews } from "@/hooks/use-preload-views";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
@@ -62,7 +64,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />
           <div className="page-enter">
-            {children}
+            <WorkspaceGate>{children}</WorkspaceGate>
           </div>
         </main>
       </div>
@@ -73,7 +75,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <DashboardShellInner>{children}</DashboardShellInner>
+      <BillingProvider>
+        <DashboardShellInner>{children}</DashboardShellInner>
+      </BillingProvider>
     </AuthProvider>
   );
 }

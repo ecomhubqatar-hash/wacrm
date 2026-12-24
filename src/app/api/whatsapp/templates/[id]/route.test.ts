@@ -86,6 +86,7 @@ function makeSupabaseMock() {
       })),
     },
     from: vi.fn((table: string) => builder(table)),
+    rpc: vi.fn(async () => ({ data: true, error: null })),
   }
 }
 

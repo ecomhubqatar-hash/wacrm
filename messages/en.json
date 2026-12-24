@@ -43,7 +43,8 @@
     "automate": "Automate",
     "botStudio": "Bot studio",
     "accountMenu": "Account menu",
-    "deals": "Deals"
+    "deals": "Deals",
+    "clients": "Clients"
   },
   "Header": {
     "notifications": "Notifications",
@@ -2185,7 +2186,6 @@
       "makeDefault": "Make default",
       "newNumber": "New number",
       "cancelAdd": "Cancel",
-      "addNumber": "Add WhatsApp number",
       "numberLabel": "Name (optional)",
       "numberLabelPlaceholder": "e.g. Store, Support",
       "removeNumber": "Remove this number",
@@ -2203,8 +2203,31 @@
         "connected": "Number connected.",
         "connectedWithHistory": "Number connected. Your contacts and chat history are being copied, which can take a while.",
         "failed": "Could not connect the number. Please try again.",
-        "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again."
-      }
+        "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again.",
+        "noNumber": "You finished without choosing a phone number. Please try again.",
+        "waiting": "Continue in the Meta window. If it didn't open, allow pop-ups for this site and try again.",
+        "stop": "Stop"
+      },
+      "numberLimitReached": "You are using all {limit, plural, one {# WhatsApp number} other {# WhatsApp numbers}} in your plan.",
+      "getMoreNumbers": "Get more numbers",
+      "apiNumber": {
+        "title": "Connect an API number",
+        "description": "A number used only in the CRM. Your main number must be one of these.",
+        "pointNewNumber": "Use a number that isn't active on WhatsApp. If it is, delete that WhatsApp account on the phone first.",
+        "pointCode": "Meta sends a code to the number by SMS or call.",
+        "pointCard": "Meta charges you directly for the messages that cost money.",
+        "pin": "Choose a 6-digit PIN",
+        "pinHint": "Keep it safe. You need it if you ever move this number. If the number already has a PIN, enter that one.",
+        "button": "Connect API number",
+        "connecting": "Connecting…",
+        "connected": "Number connected.",
+        "noNumber": "You finished without choosing a phone number. Please try again.",
+        "failed": "Could not connect the number. Please try again.",
+        "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again.",
+        "waiting": "Continue in the Meta window. If it didn't open, allow pop-ups for this site and try again.",
+        "stop": "Stop"
+      },
+      "addByHand": "Already have an access token from Meta? Enter the details by hand"
     },
     "sections": {
       "overview": "Overview",
@@ -2220,7 +2243,8 @@
       "inbox": "Inbox",
       "members": "Team members",
       "api": "API keys",
-      "channels": "Manage channels"
+      "channels": "Manage channels",
+      "billing": "Plan & billing"
     },
     "groups": {
       "account": "Account",
@@ -2864,7 +2888,8 @@
         "admin": "admin",
         "agent": "agent",
         "viewer": "viewer"
-      }
+      },
+      "workspaceLocked": "This workspace is closed until the plan is paid."
     },
     "rateLimitExceeded": "Rate limit exceeded",
     "send": {
@@ -3215,7 +3240,9 @@
       "wabaNoApps": "WABA has no subscribed apps. Re-save the configuration to subscribe.",
       "wabaCheckFailed": "WABA subscription check failed: {message}",
       "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save.",
-      "numberAlreadyAdded": "This number is already added to your workspace."
+      "numberAlreadyAdded": "This number is already added to your workspace.",
+      "numberLimitReached": "You are using all {limit, plural, one {# WhatsApp number} other {# WhatsApp numbers}} in your plan. Contact us to add another.",
+      "mainMustBeApi": "The main number must be an API number."
     },
     "media": {
       "idRequired": "Media ID is required",
@@ -3274,7 +3301,22 @@
     "embeddedSignup": {
       "notConfigured": "Connecting an existing number is not set up on this server.",
       "missingData": "Meta did not send all the details needed. Please try again.",
-      "exchangeFailed": "Meta did not accept the sign-in. Please try again."
+      "exchangeFailed": "Meta did not accept the sign-in. Please try again.",
+      "apiNumberFirst": "Connect your main API number first. After that you can add a number from the WhatsApp Business app.",
+      "numberNotFound": "Meta didn't say which number you chose. Try again, or enter the number's details by hand."
+    },
+    "platform": {
+      "loadFailed": "Could not load clients",
+      "saveFailed": "Could not save the change",
+      "invalidNumber": "Enter a whole number from 0 to 1000.",
+      "clientNotFound": "This client no longer exists.",
+      "invalidSettings": "Check the prices, the 3-letter currency and the WhatsApp number.",
+      "invalidPayment": "Enter an amount and between 1 and 36 months.",
+      "invalidPlan": "Choose a valid status and date.",
+      "ownWorkspace": "You can't lock your own workspace."
+    },
+    "billing": {
+      "loadFailed": "Could not load your plan"
     }
   },
   "AuthShell": {
@@ -3436,6 +3478,120 @@
     "newChannelDesc": "Choose what you want to connect.",
     "add_whatsapp": "Connect a WhatsApp number",
     "add_messenger": "Connect your Facebook Page",
-    "add_instagram": "Connect your Instagram business account"
+    "add_instagram": "Connect your Instagram business account",
+    "numbersUsed": "{used} of {limit} numbers used"
+  },
+  "Clients": {
+    "description": "Everyone using your CRM, what they pay and how many WhatsApp numbers they can connect.",
+    "loading": "Loading clients",
+    "loadFailed": "Could not load clients.",
+    "retry": "Try again",
+    "totalClients": "Clients",
+    "totalNumbers": "Numbers connected",
+    "search": "Search by name or email",
+    "client": "Client",
+    "joined": "Joined",
+    "team": "Team",
+    "numbers": "WhatsApp numbers",
+    "usedOfLimit": "{used} of {limit}",
+    "paidExtra": "Paid extra",
+    "freeExtra": "Free extra",
+    "noMatch": "No clients found.",
+    "dialogDescription": "Choose how many extra WhatsApp numbers this client can connect.",
+    "freeHint": "Given by you, no payment needed.",
+    "paidHint": "Numbers the client pays for.",
+    "newLimit": "{included} included in the plan, {total} in total.",
+    "belowUsed": "This client already has {used} connected. They stay connected, but no more can be added.",
+    "decrease": "Decrease {field}",
+    "increase": "Increase {field}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved for {name}",
+    "saveFailed": "Could not save the change",
+    "title": "Clients",
+    "prices": "Prices and payment",
+    "noPrices": "You haven't set your prices yet. Clients see “Ask us” until you do.",
+    "totalPending": "Waiting for payment",
+    "totalLate": "Payment late",
+    "status": "Status",
+    "perMonth": "Per month",
+    "you": "You",
+    "state_pending": "Waiting for payment",
+    "state_active": "Open",
+    "state_late": "Payment late",
+    "state_locked": "Locked",
+    "until": "Until {date}",
+    "noEndDate": "No end date",
+    "freeCount": "{count} free",
+    "paidCount": "{count} paid",
+    "asksFor": "{count, plural, one {Asks for # more number} other {Asks for # more numbers}}",
+    "recordPayment": "Record payment",
+    "moreFor": "More options for {name}",
+    "changeNumbers": "Change WhatsApp numbers",
+    "changeAccess": "Open, trial or lock",
+    "paymentTitle": "Payment from {name}",
+    "paymentDescription": "For money you already received. The client opens right away.",
+    "paymentSaved": "Payment saved. {name} is open.",
+    "months": "Months paid",
+    "amount": "Amount in {currency}",
+    "method": "How they paid",
+    "method_bank_transfer": "Bank transfer",
+    "method_cash": "Cash",
+    "method_other": "Other",
+    "billHint": "{count, plural, =0 {Their plan is {amount} a month.} one {Their plan with # paid extra number is {amount} a month.} other {Their plan with # paid extra numbers is {amount} a month.}}",
+    "accessTitle": "Access for {name}",
+    "accessDescription": "Use this for free access, a trial, or to close a client.",
+    "access_until": "Open until a date",
+    "access_until_hint": "Good for a trial. The client then has 7 more days to pay before the CRM locks.",
+    "access_open": "Open with no end date",
+    "access_open_hint": "Free until you change it.",
+    "access_locked": "Locked",
+    "access_locked_hint": "Nobody on their team can use the CRM. Their data is kept and new messages are still saved.",
+    "endDate": "Last day",
+    "pricesDescription": "Clients see these on their billing page.",
+    "pricesSaved": "Prices saved",
+    "monthlyPrice": "Plan per month",
+    "extraPrice": "Each extra number",
+    "currency": "Currency",
+    "contactWhatsapp": "Your WhatsApp number for clients",
+    "paymentInstructions": "How to pay",
+    "instructionsPlaceholder": "For example, your bank name and IBAN"
+  },
+  "Billing": {
+    "title": "Plan & billing",
+    "description": "What you pay, and how many WhatsApp numbers you can connect.",
+    "unavailable": "Plan details aren't available right now.",
+    "perMonth": "Monthly payment",
+    "priceNotSet": "Ask us",
+    "paidUntil": "Open until",
+    "noEndDate": "No end date",
+    "numbers": "WhatsApp numbers",
+    "numbersUsed": "{used} of {limit} used",
+    "howToPay": "How to pay",
+    "askHowToPay": "Contact us to arrange your payment.",
+    "messageUs": "Message us on WhatsApp",
+    "whatsappMessage": "Hello, I want to pay for my CRM plan. Workspace: {name}",
+    "moreNumbers": "More WhatsApp numbers",
+    "moreNumbersDesc": "Ask for extra numbers and we will get back to you.",
+    "moreNumbersPrice": "Each extra number costs {price} a month.",
+    "howMany": "How many more?",
+    "request": "Request",
+    "requested": "{count, plural, one {You asked for # more number.} other {You asked for # more numbers.}} We will contact you.",
+    "cancelRequest": "Cancel request",
+    "requestSent": "Request sent",
+    "requestCancelled": "Request cancelled",
+    "requestFailed": "Could not send the request",
+    "adminsOnly": "Ask an admin of your workspace to request more numbers.",
+    "dueSoonTitle": "Your plan ends on {date}",
+    "lateTitle": "Your payment was due on {date}",
+    "lockWarning": "Without a payment, the CRM closes after {date}. Your data is kept.",
+    "seeHowToPay": "See how to pay",
+    "pendingTitle": "Your account is ready",
+    "pendingBody": "It opens as soon as your first payment is received.",
+    "lockedTitle": "Your CRM is closed",
+    "lockedBody": "Your chats, contacts and settings are safe. They come back as soon as your plan is paid.",
+    "askAdmin": "Ask the owner of your workspace to pay for the plan.",
+    "checkAgain": "I have paid, check again",
+    "signOut": "Sign out"
   }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import {
@@ -20,14 +21,15 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+import { loadNumberLimit } from '@/lib/platform/number-limit';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
-import { ConnectExistingNumber } from './connect-existing-number';
+import { ConnectNumber } from './connect-number';
 import {
   Accordion,
   AccordionItem,
@@ -92,9 +94,16 @@ export function WhatsAppConfig() {
   // the form is showing; NEW_NUMBER while adding another.
   const [numbers, setNumbers] = useState<WhatsAppConfigType[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // How many numbers the plan allows (migration 065). Null = unknown,
+  // in which case nothing is hidden and the server decides.
+  const [numberLimit, setNumberLimit] = useState<number | null>(null);
+  const atNumberLimit = numberLimit !== null && numbers.length >= numberLimit;
+  // The main number must be API, so phone app numbers come after one.
+  const hasApiNumber = numbers.some((n) => n.connection_type !== 'business_app');
   const [label, setLabel] = useState('');
   const [switchingDefault, setSwitchingDefault] = useState(false);
   const addingNew = selectedId === NEW_NUMBER;
+  const labelInputRef = useRef<HTMLInputElement>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unknown');
   const [resetReason, setResetReason] = useState<ResetReason>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -179,6 +188,7 @@ export function WhatsAppConfig() {
 
       const all = (rows ?? []) as WhatsAppConfigType[];
       setNumbers(all);
+      setNumberLimit(await loadNumberLimit(supabase, acctId));
       const data =
         all.find((r) => prefer?.id && r.id === prefer.id) ??
         all.find((r) => prefer?.phoneNumberId && r.phone_number_id === prefer.phoneNumberId) ??
@@ -552,6 +562,11 @@ export function WhatsAppConfig() {
     void fetchConfig(accountId, { id });
   }
 
+  // The form sits far down the page, so take people to it.
+  useEffect(() => {
+    if (addingNew) labelInputRef.current?.focus();
+  }, [addingNew]);
+
   function handleStartAddNumber() {
     setSelectedId(NEW_NUMBER);
     setConfig(null);
@@ -720,7 +735,8 @@ export function WhatsAppConfig() {
                           {t('defaultBadge')}
                         </span>
                       ) : (
-                        canEditSettings && (
+                        canEditSettings &&
+                        n.connection_type !== 'business_app' && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -749,28 +765,44 @@ export function WhatsAppConfig() {
                   </li>
                 )}
               </ul>
-              {canEditSettings && !addingNew && numbers.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleStartAddNumber}
-                  className="mt-1"
-                >
-                  <Plus className="size-4" />
-                  {t('addNumber')}
-                </Button>
+              {canEditSettings && !addingNew && atNumberLimit && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="text-sm text-muted-foreground">
+                    {t('numberLimitReached', { limit: numberLimit })}
+                  </p>
+                  <Link
+                    href="/settings?tab=billing"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {t('getMoreNumbers')}
+                  </Link>
+                </div>
               )}
             </CardContent>
           </Card>
         )}
 
-        {/* Connect a number that's already on the WhatsApp Business app */}
-        {canEditSettings && (
-          <ConnectExistingNumber
-            onConnected={async (pid) => {
-              if (accountId) await fetchConfig(accountId, { phoneNumberId: pid });
-            }}
-          />
+        {/* Connect through Meta's sign-in window: API numbers, and once
+            there is one, numbers on the WhatsApp Business app too */}
+        {canEditSettings &&
+          !atNumberLimit &&
+          !addingNew &&
+          (hasApiNumber ? (['api', 'business_app'] as const) : (['api'] as const)).map((mode) => (
+            <ConnectNumber
+              key={mode}
+              mode={mode}
+              onConnected={async (pid) => {
+                if (accountId) await fetchConfig(accountId, { phoneNumberId: pid });
+              }}
+            />
+          ))}
+
+        {/* For a number set up in Meta's own tools, with its own token. The
+            form below shows the selected number, so this empties it. */}
+        {canEditSettings && !atNumberLimit && !addingNew && numbers.length > 0 && (
+          <Button variant="link" onClick={handleStartAddNumber} className="h-auto p-0">
+            {t('addByHand')}
+          </Button>
         )}
 
         {/* Corrupted-token reset banner */}
@@ -825,7 +857,7 @@ export function WhatsAppConfig() {
         )}
 
         {/* Connection Status */}
-        <Alert className="bg-card border-border">
+        <Alert className={addingNew ? 'hidden' : 'bg-card border-border'}>
           <div className="flex items-center gap-2">
             {connectionStatus === 'connected' ? (
               <CheckCircle2 className="size-4 text-primary" />
@@ -986,6 +1018,7 @@ export function WhatsAppConfig() {
               </Label>
               <Input
                 id="wa-number-label"
+                ref={labelInputRef}
                 placeholder={t('numberLabelPlaceholder')}
                 value={label}
                 maxLength={60}
