@@ -31,7 +31,7 @@ export interface BillingInfo extends NumberPlan {
   state: PlanState
   paid_until: string | null
   requested_extra_numbers: number
-  /** Null when the AI agent runs on the client's own key. */
+  /** Null in the platform owner's own workspace, where nothing is counted. */
   agent_credits: AiCredits | null
   agent_topup_requested: number | null
   ai_addon: AiAddon
@@ -43,7 +43,7 @@ export interface BillingInfo extends NumberPlan {
   has_ai: boolean
   /** The packs on offer. */
   ai_packs: AiPack[]
-  /** Null while the AI pack is locked, or runs on the client's own key. */
+  /** Null while the AI pack is locked, and in the platform owner's own workspace. */
   pack_credits: AiCredits | null
   number_limit: number
   numbers_used: number

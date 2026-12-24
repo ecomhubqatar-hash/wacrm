@@ -76,10 +76,10 @@ export async function isWorkspaceOpen(db: SupabaseClient, accountId: string): Pr
 
 /**
  * The AI agent comes with every plan. 'included' runs on the platform
- * owner's AI key and uses credits, 'own_key' on the client's own.
+ * owner's AI key and uses credits. 'own_key' is the platform owner's own
+ * workspace, where nothing is counted; clients can't be given it.
  */
-export const AI_AGENT = ['included', 'own_key'] as const
-export type AiAgent = (typeof AI_AGENT)[number]
+export type AiAgent = 'included' | 'own_key'
 
 /**
  * The AI pack (AI rules and alerts). A trial has free credits, given once,

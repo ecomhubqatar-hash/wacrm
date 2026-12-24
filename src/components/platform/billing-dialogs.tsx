@@ -28,18 +28,17 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   AI_ADDON,
-  AI_AGENT,
   addDays,
   addonUntilRenewal,
   formatDay,
   formatMoney,
   yearlyAmount,
   type AiAddon,
-  type AiAgent,
   type AiPack,
   type PlanAccess,
   type PlatformSettings,
 } from "@/lib/platform/plan";
+import { cn } from "@/lib/utils";
 
 /** Sends the request, shows the outcome, and hands back what was saved. */
 function useSave<T>(onSaved: (data: T) => void) {
@@ -330,7 +329,6 @@ export function AgentDialog({
   const t = useTranslations("Clients");
   const locale = useLocale();
   const { saving, save } = useSave(onSaved);
-  const [agent, setAgent] = useState<AiAgent>(client.ai_agent);
   const [extra, setExtra] = useState(client.agent_topup_requested?.toString() ?? "");
   const offer = settings.agent_topups.find((o) => o.credits === Number(extra));
 
@@ -345,10 +343,7 @@ export function AgentDialog({
         save(
           "PATCH",
           `/api/platform/clients/${client.id}`,
-          {
-            ai_agent: agent,
-            add_agent_credits: agent === "included" ? Number(extra) : 0,
-          },
+          { add_agent_credits: Number(extra) },
           t("saved", { name: client.name }),
         )
       }
@@ -358,36 +353,21 @@ export function AgentDialog({
           {t("asksForAgentCredits", { count: client.agent_topup_requested })}
         </p>
       )}
-      <OptionList
-        label={t("agent")}
-        value={agent}
-        onChange={setAgent}
-        options={AI_AGENT.map((value) => ({
-          value,
-          title: t(`agentOption_${value}`),
-          hint: t(`agentOption_${value}_hint`, { credits: settings.ai_included_credits }),
-        }))}
-      />
-      {agent === "included" && (
-        <ExtraCreditsField value={extra} onChange={setExtra}>
-          {t("creditsNow", {
-            used: client.agent_used,
-            monthly: settings.ai_included_credits,
-            extra: client.agent_extra_credits,
-          })}{" "}
-          {offer &&
-            t("topupOffer", {
-              credits: offer.credits,
-              price: formatMoney(offer.price, settings.currency, locale),
-            })}
-        </ExtraCreditsField>
-      )}
+      <ExtraCreditsField value={extra} onChange={setExtra}>
+        {t("creditsNow", {
+          used: client.agent_used,
+          monthly: settings.ai_included_credits,
+          extra: client.agent_extra_credits,
+        })}{" "}
+        {offer &&
+          t("topupOffer", {
+            credits: offer.credits,
+            price: formatMoney(offer.price, settings.currency, locale),
+          })}
+      </ExtraCreditsField>
     </FormDialog>
   );
 }
-
-/** Stands for "no pack": the client uses their own AI key. */
-const OWN_KEY = "own";
 
 /** The AI pack: on trial, unlocked with a pack, or locked, and extra credits. */
 export function AiDialog({
@@ -412,17 +392,12 @@ export function AiDialog({
       ? "paid"
       : client.ai_addon,
   );
-  const [choice, setChoice] = useState(
-    client.ai_requested_pack_id ??
-      client.ai_pack_id ??
-      (client.ai_addon === "free" ? OWN_KEY : (packs[0]?.id ?? OWN_KEY)),
+  const [packId, setPackId] = useState(
+    client.ai_requested_pack_id ?? client.ai_pack_id ?? packs[0]?.id ?? "",
   );
   const [extra, setExtra] = useState(
     client.ai_topup_requested ? (settings.ai_topup_credits?.toString() ?? "") : "",
   );
-  // A paid add-on always has a pack: that is where its price comes from.
-  const packId =
-    choice === OWN_KEY ? (ai === "paid" ? (packs[0]?.id ?? null) : null) : choice;
   const unlocked = ai === "paid" || ai === "free";
   const pack = unlocked ? packs.find((p) => p.id === packId) : undefined;
   const asked = packs.find((p) => p.id === client.ai_requested_pack_id);
@@ -436,10 +411,7 @@ export function AiDialog({
       credits: p.monthly_credits,
       price: formatMoney(p.yearly_price, settings.currency, locale),
     });
-  const options = [
-    ...packs.map((p) => ({ value: p.id, label: describe(p) })),
-    ...(ai === "free" ? [{ value: OWN_KEY, label: t("ownKey") }] : []),
-  ];
+  const options = packs.map((p) => ({ value: p.id, label: describe(p) }));
 
   return (
     <FormDialog
@@ -477,7 +449,7 @@ export function AiDialog({
         value={ai}
         onChange={setAi}
         options={AI_ADDON.map((value) => {
-          const noPacks = value === "paid" && packs.length === 0;
+          const noPacks = (value === "paid" || value === "free") && packs.length === 0;
           return {
             value,
             title: t(`aiOption_${value}`),
@@ -491,8 +463,8 @@ export function AiDialog({
           <Label htmlFor="ai-pack">{t("pack")}</Label>
           <Select
             items={options}
-            value={packId ?? OWN_KEY}
-            onValueChange={(v) => setChoice(v as string)}
+            value={packId}
+            onValueChange={(v) => v && setPackId(v)}
           >
             <SelectTrigger id="ai-pack" className="w-full min-w-0">
               <SelectValue />
@@ -531,6 +503,86 @@ export function AiDialog({
           paidUntil={client.paid_until}
           currency={settings.currency}
         />
+      )}
+    </FormDialog>
+  );
+}
+
+/** The one Claude key that all clients' AI runs on. */
+export function AiKeyDialog({
+  connected,
+  onClose,
+  onSaved,
+}: {
+  connected: boolean;
+  onClose: () => void;
+  onSaved: (data: { connected: boolean }) => void;
+}) {
+  const t = useTranslations("Clients");
+  const { saving, save } = useSave(onSaved);
+  const [key, setKey] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const url = "/api/platform/ai-key";
+
+  return (
+    <FormDialog
+      title={t("aiKey")}
+      description={t("aiKeyDescription")}
+      submitLabel={t(connected ? "aiKeyReplace" : "aiKeyConnect")}
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() => save("PUT", url, { api_key: key }, t("aiKeySaved"))}
+    >
+      <p className="flex items-center gap-2 text-sm text-foreground">
+        <span
+          className={cn("size-2 rounded-full", connected ? "bg-emerald-500" : "bg-amber-500")}
+          aria-hidden="true"
+        />
+        {t(connected ? "aiKeyConnected" : "aiKeyNotConnected")}
+      </p>
+      <div className="space-y-2">
+        <Label htmlFor="claude-key">{t(connected ? "aiKeyNew" : "aiKeyField")}</Label>
+        <Input
+          id="claude-key"
+          type="password"
+          required
+          autoComplete="off"
+          placeholder="sk-ant-..."
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">
+          {t.rich("aiKeyHint", {
+            link: (chunks) => (
+              <a
+                href="https://platform.claude.com/settings/keys"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline-offset-2 hover:underline"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
+        </p>
+      </div>
+      {connected && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+            {confirming && t("aiKeyDisconnectWarning")}
+          </p>
+          <Button
+            type="button"
+            variant={confirming ? "destructive" : "ghost"}
+            size="sm"
+            disabled={saving}
+            onClick={() =>
+              confirming ? save("DELETE", url, {}, t("aiKeyDisconnected")) : setConfirming(true)
+            }
+          >
+            {t("aiKeyDisconnect")}
+          </Button>
+        </div>
       )}
     </FormDialog>
   );

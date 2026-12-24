@@ -4,12 +4,8 @@ import type { AiConfig } from './types'
 
 type PlatformAi = Pick<AiConfig, 'provider' | 'model' | 'baseUrl' | 'apiKey'>
 
-/**
- * The AI provider and key of the platform owner's own workspace, which
- * clients on an AI pack run on. Server only: never return any of it to a
- * client. Null when the owner hasn't set up AI.
- */
-export async function loadPlatformAi(): Promise<PlatformAi | null> {
+/** The platform owner's own workspace, which holds the shared AI key. */
+export async function platformAccountId(): Promise<string | null> {
   const db = supabaseAdmin()
   const { data: admins, error: adminError } = await db
     .from('platform_admins')
@@ -26,12 +22,22 @@ export async function loadPlatformAi(): Promise<PlatformAi | null> {
     .eq('user_id', adminId)
     .maybeSingle()
   if (ownerError) throw ownerError
-  if (!owner?.account_id) return null
+  return owner?.account_id ?? null
+}
 
-  const { data, error } = await db
+/**
+ * The AI provider and key that every client runs on, set on the Clients
+ * page. Server only: never return any of it to a client. Null when the
+ * owner hasn't connected a key.
+ */
+export async function loadPlatformAi(): Promise<PlatformAi | null> {
+  const accountId = await platformAccountId()
+  if (!accountId) return null
+
+  const { data, error } = await supabaseAdmin()
     .from('ai_configs')
     .select('provider, model, base_url, api_key')
-    .eq('account_id', owner.account_id)
+    .eq('account_id', accountId)
     .maybeSingle()
   if (error) throw error
   if (!data?.api_key) return null

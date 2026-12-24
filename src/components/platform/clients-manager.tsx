@@ -10,6 +10,7 @@ import {
   AccessDialog,
   AgentDialog,
   AiDialog,
+  AiKeyDialog,
   AiPacksDialog,
   ChargeHint,
   PaymentDialog,
@@ -72,17 +73,21 @@ export function ClientsManager() {
   const [editingPrices, setEditingPrices] = useState(false);
   const [packs, setPacks] = useState<AiPack[]>([]);
   const [editingPacks, setEditingPacks] = useState(false);
+  const [hasKey, setHasKey] = useState(true);
+  const [editingKey, setEditingKey] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [list, prices, aiPacks] = await Promise.all([
+      const [list, prices, aiPacks, key] = await Promise.all([
         fetch("/api/platform/clients"),
         fetch("/api/platform/settings"),
         fetch("/api/platform/ai-packs"),
+        fetch("/api/platform/ai-key"),
       ]);
-      if (!list.ok || !prices.ok || !aiPacks.ok) throw new Error();
+      if (!list.ok || !prices.ok || !aiPacks.ok || !key.ok) throw new Error();
       setClients((await list.json()).clients);
       setPacks((await aiPacks.json()).packs);
+      setHasKey((await key.json()).connected);
       setSettings(await prices.json());
       setFailed(false);
     } catch {
@@ -153,6 +158,9 @@ export function ClientsManager() {
           <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setEditingKey(true)}>
+            {t("aiKey")}
+          </Button>
           <Button variant="outline" onClick={() => setEditingPacks(true)}>
             {t("aiPacks")}
           </Button>
@@ -161,6 +169,15 @@ export function ClientsManager() {
           </Button>
         </div>
       </div>
+
+      {!hasKey && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+          <p className="text-sm text-foreground">{t("aiKeyMissing")}</p>
+          <Button size="sm" onClick={() => setEditingKey(true)}>
+            {t("aiKeyConnect")}
+          </Button>
+        </div>
+      )}
 
       {settings.yearly_price === null && (
         <p className="text-sm text-muted-foreground">{t("noPrices")}</p>
@@ -258,26 +275,29 @@ export function ClientsManager() {
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    <p className="text-xs tabular-nums text-foreground">
-                      {t("agent")}:{" "}
-                      {c.ai_agent === "own_key"
-                        ? t("agent_own_key")
-                        : t("creditsUsed", {
+                    {c.is_own ? (
+                      <p className="text-xs text-muted-foreground">{t("ownAi")}</p>
+                    ) : (
+                      <>
+                        <p className="text-xs tabular-nums text-foreground">
+                          {t("agent")}:{" "}
+                          {t("creditsUsed", {
                             used: c.agent_used,
                             monthly: settings.ai_included_credits,
                           })}
-                      {c.ai_agent === "included" &&
-                        c.agent_extra_credits > 0 &&
-                        `, ${t("extraCredits", { count: c.agent_extra_credits })}`}
-                    </p>
-                    <p className="text-xs tabular-nums text-foreground">
-                      {t("changeAi")}: {pack && hasPack ? pack.name : t(`ai_${c.ai_addon}`)}
-                      {hasPack &&
-                        pack &&
-                        `, ${t("creditsUsed", { used: c.pack_used, monthly: pack.monthly_credits })}`}
-                      {(c.ai_addon === "trial" || (hasPack && pack && c.ai_extra_credits > 0)) &&
-                        `, ${t(c.ai_addon === "trial" ? "creditsLeft" : "extraCredits", { count: c.ai_extra_credits })}`}
-                    </p>
+                          {c.agent_extra_credits > 0 &&
+                            `, ${t("extraCredits", { count: c.agent_extra_credits })}`}
+                        </p>
+                        <p className="text-xs tabular-nums text-foreground">
+                          {t("changeAi")}: {pack && hasPack ? pack.name : t(`ai_${c.ai_addon}`)}
+                          {hasPack &&
+                            pack &&
+                            `, ${t("creditsUsed", { used: c.pack_used, monthly: pack.monthly_credits })}`}
+                          {(c.ai_addon === "trial" || (hasPack && pack && c.ai_extra_credits > 0)) &&
+                            `, ${t(c.ai_addon === "trial" ? "creditsLeft" : "extraCredits", { count: c.ai_extra_credits })}`}
+                        </p>
+                      </>
+                    )}
                     {c.agent_topup_requested !== null && (
                       <button
                         type="button"
@@ -384,6 +404,16 @@ export function ClientsManager() {
         </Table>
       </div>
 
+      {editingKey && (
+        <AiKeyDialog
+          connected={hasKey}
+          onClose={() => setEditingKey(false)}
+          onSaved={({ connected }) => {
+            setHasKey(connected);
+            setEditingKey(false);
+          }}
+        />
+      )}
       {dialog?.kind === "numbers" && (
         <EditNumbersDialog
           client={dialog.client}
