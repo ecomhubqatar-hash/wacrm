@@ -19,11 +19,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { AlertSettings } from "@/lib/ai-rules/types";
+import type { AlertContact, AlertSettings } from "@/lib/ai-rules/types";
 import { AiStatus } from "@/components/billing/ai-status";
 import { useBilling } from "@/hooks/use-billing";
 import { recallView, useRememberView } from "@/lib/view-cache";
 import { AlertsForm } from "./alerts-form";
+import { ContactsList } from "./contacts-list";
 import { EventsList } from "./events-list";
 import { request } from "./request";
 import { RulesList } from "./rules-list";
@@ -114,6 +115,9 @@ function RulesTabs({
     }
   }
 
+  const setContacts = (contacts: AlertContact[]) => onChange({ ...info, contacts });
+  const addContact = (contact: AlertContact) => setContacts([...info.contacts, contact]);
+
   const managers = [
     { value: OWNER, label: t("managerOwner") },
     ...info.members.map((m) => ({ value: m.id, label: m.name })),
@@ -157,9 +161,10 @@ function RulesTabs({
       </div>
 
       <Tabs defaultValue="rules" className="mt-6">
-        <TabsList>
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="rules">{t("tabRules")}</TabsTrigger>
           <TabsTrigger value="alerts">{t("tabAlerts")}</TabsTrigger>
+          <TabsTrigger value="contacts">{t("tabContacts")}</TabsTrigger>
           <TabsTrigger value="events">
             {waiting > 0 ? t("tabEventsCount", { count: waiting }) : t("tabEvents")}
           </TabsTrigger>
@@ -182,7 +187,12 @@ function RulesTabs({
           {info.ai_ready && billing?.ai_addon === "trial" && billing.pack_credits && (
             <Note>{t("trialLeft", { count: billing.pack_credits.extra })}</Note>
           )}
-          <RulesList info={info} onChange={onChange} onSaveSettings={saveSettings} />
+          <RulesList
+            info={info}
+            onChange={onChange}
+            onSaveSettings={saveSettings}
+            onContactAdded={addContact}
+          />
         </TabsContent>
 
         <TabsContent value="alerts" className="mt-4 space-y-4">
@@ -191,10 +201,14 @@ function RulesTabs({
           <AlertsForm
             // Start over from what was saved, also when the manager changed.
             key={JSON.stringify(info.settings)}
-            settings={info.settings}
-            canEdit={info.can_edit}
+            info={info}
             onSave={saveSettings}
+            onContactAdded={addContact}
           />
+        </TabsContent>
+
+        <TabsContent value="contacts" className="mt-4">
+          <ContactsList info={info} onChange={setContacts} />
         </TabsContent>
 
         <TabsContent value="events" className="mt-4">

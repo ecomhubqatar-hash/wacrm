@@ -8,8 +8,10 @@ export async function PUT(request: Request) {
   try {
     const { accountId } = await requireAi('admin')
     const db = supabaseAdmin()
-    const { memberIds } = targetIds(await loadTargets(db, accountId))
-    const settings = parseSettings(await request.json().catch(() => null), memberIds)
+    const settings = parseSettings(
+      await request.json().catch(() => null),
+      targetIds(await loadTargets(db, accountId)),
+    )
     if (!settings) return bad('invalidSettings')
 
     const { data: before, error: readError } = await db
