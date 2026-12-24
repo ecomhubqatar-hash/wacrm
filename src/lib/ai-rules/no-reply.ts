@@ -1,14 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getT } from '@/lib/i18n/translate'
 import { hasAiAddon } from '@/lib/platform/plan'
-import { alertPerson, type AlertItem } from './alert'
-import { loadTeam, type Team } from './team'
-import { SETTINGS_COLUMNS, type AlertSettings } from './types'
+import { alertRecipient, type AlertItem } from './alert'
+import { loadTeam, recipientFor, type Recipient, type Team } from './team'
+import { SETTINGS_COLUMNS, type AlertSettings, type AlertStep } from './types'
 import { workingMinutes } from './working-hours'
 
 const t = getT('AiRules.noReplyAlert')
 
-/** A row of due_no_reply_alerts() in migration 071. */
+/** A row of due_no_reply_alerts() in migration 076. */
 export interface DueAlert {
   conversation_id: string
   account_id: string
@@ -16,40 +16,33 @@ export interface DueAlert {
   contact_name: string | null
   assigned_agent_id: string | null
   waiting_since: string
-  /** 1 = the person on the chat, 2 = the manager as well. */
-  step: 1 | 2
-  first_user_id: string | null
+  step_id: string
+  after_minutes: number
+  recipient: AlertStep['to']
 }
 
-/**
- * Who to tell. Step 1: whoever has the chat, else the manager. Step 2:
- * the manager, or the owner if the manager was the first to be told.
- * Null when that would tell the same person twice.
- */
-export function alertRecipient(
-  due: Pick<DueAlert, 'step' | 'assigned_agent_id' | 'first_user_id'>,
+/** Who a step tells. Whoever has the chat, for 'assigned', else the manager. */
+export function stepRecipient(
+  due: Pick<DueAlert, 'recipient' | 'assigned_agent_id'>,
   team: Team,
-): string | null {
-  if (due.step === 1) {
-    const agent = due.assigned_agent_id
-    return agent && team.memberIds.has(agent) ? agent : team.managerId
-  }
-  return [team.managerId, team.ownerId].find((id) => id !== due.first_user_id) ?? null
+): Recipient {
+  return recipientFor(
+    team,
+    due.recipient === 'assigned' ? (due.assigned_agent_id ?? 'manager') : due.recipient,
+  )
 }
 
 /** Whether the wait is long enough once closed hours are left out. */
 export function waitedLongEnough(
-  due: Pick<DueAlert, 'step' | 'waiting_since'>,
+  due: Pick<DueAlert, 'after_minutes' | 'waiting_since'>,
   settings: AlertSettings,
   now: Date,
 ): boolean {
   if (!settings.hours_only) return true // the query checked the clock
-  const needed =
-    settings.no_reply_minutes + (due.step === 2 ? (settings.manager_after_minutes ?? 0) : 0)
-  return workingMinutes(new Date(due.waiting_since), now, settings) >= needed
+  return workingMinutes(new Date(due.waiting_since), now, settings) >= due.after_minutes
 }
 
-/** Sends every no-reply alert that is due. Returns how many chats. */
+/** Sends every no-reply alert that is due. Returns how many. */
 export async function sendNoReplyAlerts(db: SupabaseClient, now = new Date()): Promise<number> {
   const { data, error } = await db.rpc('due_no_reply_alerts', { p_now: now.toISOString() })
   if (error) throw new Error(`due_no_reply_alerts: ${error.message}`)
@@ -90,16 +83,15 @@ async function alertAccount(
   if (ready.length === 0) return 0
   const team = await loadTeam(db, accountId)
 
-  const perPerson = new Map<string, AlertItem[]>()
+  const firstSteps = new Set(settings.plans.map((plan) => plan.steps[0]?.id))
+  const perPerson = new Map<string, { recipient: Recipient; items: AlertItem[] }>()
   let sent = 0
   for (const due of ready) {
-    const userId = alertRecipient(due, team)
     // The primary key makes this the lock between overlapping timer runs.
     const { error: claimError } = await db.from('no_reply_alerts').insert({
       conversation_id: due.conversation_id,
       waiting_since: due.waiting_since,
-      step: due.step,
-      user_id: userId,
+      step_id: due.step_id,
     })
     if (claimError) {
       if (claimError.code !== '23505') {
@@ -107,23 +99,28 @@ async function alertAccount(
       }
       continue
     }
-    if (!userId) continue
 
     const minutes = Math.floor((now.getTime() - Date.parse(due.waiting_since)) / 60_000)
     const waited =
       minutes < 120 ? t('minutes', { count: minutes }) : t('hours', { count: Math.floor(minutes / 60) })
-    perPerson.set(userId, [
-      ...(perPerson.get(userId) ?? []),
-      {
+    const recipient = stepRecipient(due, team)
+    const key = recipient.kind === 'member' ? recipient.userId : recipient.contact.id
+    const items = perPerson.get(key)?.items ?? []
+    // Two steps that fall due together can be for the same person.
+    if (!items.some((item) => item.conversationId === due.conversation_id)) {
+      items.push({
         type: 'no_reply',
         conversationId: due.conversation_id,
         contactId: due.contact_id,
         title: t('title', { name: due.contact_name || t('someone') }),
-        body: t(due.step === 1 ? 'body' : 'bodyManager', { waited }),
-      },
-    ])
+        body: t(firstSteps.has(due.step_id) ? 'body' : 'bodyAgain', { waited }),
+      })
+    }
+    perPerson.set(key, { recipient, items })
     sent += 1
   }
-  for (const [userId, items] of perPerson) await alertPerson(db, accountId, userId, items)
+  for (const { recipient, items } of perPerson.values()) {
+    await alertRecipient(db, accountId, recipient, team.managerId, items)
+  }
   return sent
 }

@@ -26,6 +26,8 @@ const tablesWithoutDomainData = new Set([
   "ai_rule_events",
   // Daily counters.
   "alert_usage",
+  // Addresses alerts go to, typed in again in a moment.
+  "alert_contacts",
   // A record of what happened in the workspace, written by the database.
   "activity_log",
 ]);

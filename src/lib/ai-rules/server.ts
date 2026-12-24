@@ -5,6 +5,10 @@ import { loadAiConfig } from '@/lib/ai/config'
 import { AiError, type AiConfig } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
 import type { DraftTargets } from './ask'
+import type { AlertContact } from './types'
+
+/** Without the token, which must not leave the server. */
+export const CONTACT_COLUMNS = 'id, name, email, status'
 
 const t = getT('AiRules.errors')
 
@@ -12,25 +16,30 @@ export function bad(key: string, status = 400): NextResponse {
   return NextResponse.json({ error: t(key) }, { status })
 }
 
+/** Needs the service role: members can't read the addresses themselves. */
 export async function loadTargets(db: SupabaseClient, accountId: string): Promise<DraftTargets> {
-  const [members, tags] = await Promise.all([
+  const [members, tags, contacts] = await Promise.all([
     db.from('profiles').select('user_id, full_name').eq('account_id', accountId).order('created_at'),
     db.from('tags').select('id, name').eq('account_id', accountId).order('name'),
+    db.from('alert_contacts').select(CONTACT_COLUMNS).eq('account_id', accountId).order('created_at'),
   ])
-  if (members.error ?? tags.error) throw members.error ?? tags.error
+  const error = members.error ?? tags.error ?? contacts.error
+  if (error) throw error
   return {
     members: (members.data as { user_id: string; full_name: string | null }[]).map((m) => ({
       id: m.user_id,
       name: m.full_name?.trim() || t('unnamed'),
     })),
     tags: tags.data as DraftTargets['tags'],
+    contacts: contacts.data as AlertContact[],
   }
 }
 
-export function targetIds({ members, tags }: DraftTargets) {
+export function targetIds({ members, tags, contacts }: DraftTargets) {
   return {
     memberIds: new Set(members.map((m) => m.id)),
     tagIds: new Set(tags.map((tag) => tag.id)),
+    contactIds: new Set(contacts.map((c) => c.id)),
   }
 }
 

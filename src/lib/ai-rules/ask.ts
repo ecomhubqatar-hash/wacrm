@@ -1,7 +1,14 @@
 import { generateReply } from '@/lib/ai/generate'
 import { AiError, type AiConfig, type AiUsage, type ChatMessage } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
-import { MAX_NAME, MAX_WHEN, type RuleAction, type RuleDraft } from './types'
+import {
+  contactPerson,
+  MAX_NAME,
+  MAX_WHEN,
+  type AlertContact,
+  type RuleAction,
+  type RuleDraft,
+} from './types'
 import { parseActions } from './validate'
 
 const LANGUAGES: Record<string, string> = { ko: 'Korean', pt: 'Portuguese', es: 'Spanish' }
@@ -84,6 +91,8 @@ export async function readChat(
 export interface DraftTargets {
   members: { id: string; name: string }[]
   tags: { id: string; name: string }[]
+  /** Addresses outside the team. */
+  contacts: AlertContact[]
 }
 
 export interface DraftedRule extends RuleDraft {
@@ -96,6 +105,7 @@ export function draftFrom(text: string, targets: DraftTargets): DraftedRule {
   const known = {
     memberIds: new Set(targets.members.map((m) => m.id)),
     tagIds: new Set(targets.tags.map((tag) => tag.id)),
+    contactIds: new Set(targets.contacts.map((c) => c.id)),
   }
   const at = (list: { id: string }[], ref: unknown, letter: string) =>
     typeof ref === 'string' && ref.startsWith(letter) ? list[Number(ref.slice(1)) - 1]?.id : undefined
@@ -103,8 +113,10 @@ export function draftFrom(text: string, targets: DraftTargets): DraftedRule {
   const actions: RuleAction[] = []
   for (const raw of Array.isArray(answer.actions) ? answer.actions : []) {
     const { type, to, tag } = (raw ?? {}) as { type?: unknown; to?: unknown; tag?: unknown }
+    const contact = at(targets.contacts, to, 'E')
+    const person = contact ? contactPerson(contact) : (at(targets.members, to, 'M') ?? to)
     const parsed = parseActions(
-      [{ type, to: at(targets.members, to, 'M') ?? to, tag_id: at(targets.tags, tag, 'T') }],
+      [{ type, to: person, tag_id: at(targets.tags, tag, 'T') }],
       known,
     )?.[0]
     if (!parsed) continue
@@ -137,11 +149,15 @@ export async function draftRule(
       '{"type":"notify","to":P} sends a person an alert by email and in the system, with a summary',
       '{"type":"tag","tag":T} adds an existing tag to the customer',
       '{"type":"pause_ai"} stops automatic AI replies in that chat',
-      'P is "manager", "owner" or a team member code. T is a tag code.',
+      'P is "manager", "owner" or a team member code. For "notify" it can also be an email address code. T is a tag code.',
     ].join('\n'),
     `Team members:\n${list(targets.members, 'M')}`,
+    `Email addresses:\n${list(
+      targets.contacts.map((c) => ({ name: `${c.name} (${c.email})` })),
+      'E',
+    )}`,
     `Tags:\n${list(targets.tags, 'T')}`,
-    'Use only these actions, people and tags. List anything else they ask for in "not_possible", for example sending the customer a message, refunds, discounts, a tag that does not exist, or alerts about slow replies, which have their own settings.',
+    'Use only these actions, people and tags. List anything else they ask for in "not_possible", for example sending the customer a message, refunds, discounts, a tag or email address that is not listed, or alerts about slow replies, which have their own settings.',
     `Answer with JSON only: {"name":"<2 to 5 words>","when":"<the condition, one or two clear sentences about what the customer says or does>","actions":[...],"not_possible":["<short sentence>"]}. Write in ${language()}.`,
   ].join('\n\n')
   const { text, usage } = await generateReply({

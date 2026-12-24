@@ -8,9 +8,10 @@ import {
   SETTINGS_COLUMNS,
   type AiRule,
   type AiRuleEvent,
+  type AlertContact,
   type AlertSettings,
 } from '@/lib/ai-rules/types'
-import { parseDraft } from '@/lib/ai-rules/validate'
+import { currentPlans, parseDraft } from '@/lib/ai-rules/validate'
 import { getCurrentAccount, requireAi, toErrorResponse } from '@/lib/auth/account'
 import { canEditSettings } from '@/lib/auth/roles'
 import { smtpConfig } from '@/lib/email/smtp'
@@ -26,6 +27,7 @@ export type AiRulesInfo =
       events: (AiRuleEvent & { contact_name: string | null })[]
       members: { id: string; name: string }[]
       tags: { id: string; name: string }[]
+      contacts: AlertContact[]
       /** An AI key is set up and switched on. */
       ai_ready: boolean
       /** Runs on the platform owner's key, so there is nothing for them to set up. */
@@ -60,25 +62,32 @@ export async function GET() {
         .eq('account_id', accountId)
         .order('created_at', { ascending: false })
         .limit(50),
-      loadTargets(supabase, accountId),
+      loadTargets(admin, accountId).catch((error: { code?: string }) => ({ error })),
       // A key that can't be read counts as not set up.
       loadAiConfig(admin, accountId, { use: 'rules' }).catch(() => null),
       admin.from('alert_timer').select('last_ran_at').maybeSingle(),
       admin.from('alert_usage').select('reads').eq('account_id', accountId).eq('day', today).maybeSingle(),
     ])
 
-    // The table isn't there yet: the app was updated before the database.
-    if (rules.error && ['42P01', 'PGRST205'].includes(rules.error.code)) {
+    // A table or column isn't there yet: the app was updated before the database.
+    const targetsError = 'error' in targets ? targets.error : null
+    if (
+      [rules.error, settings.error, targetsError].some((e) =>
+        ['42P01', '42703', 'PGRST205'].includes(e?.code ?? ''),
+      )
+    ) {
       return NextResponse.json({ state: 'needs_update' } satisfies AiRulesInfo)
     }
+    if ('error' in targets) throw targets.error
     const error = settings.error ?? rules.error ?? events.error ?? timer.error ?? usage.error
     if (error) throw error
 
+    const saved = (settings.data as AlertSettings | null) ?? DEFAULT_SETTINGS
     const lastRan = timer.data?.last_ran_at as string | null | undefined
     return NextResponse.json({
       state: 'ready',
       can_edit: canEditSettings(role),
-      settings: (settings.data as AlertSettings | null) ?? DEFAULT_SETTINGS,
+      settings: { ...saved, plans: currentPlans(saved.plans, targetIds(targets)) },
       rules: rules.data as AiRule[],
       events: (events.data as unknown as EventRow[]).map(({ contact, ...event }) => ({
         ...event,

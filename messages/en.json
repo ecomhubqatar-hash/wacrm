@@ -3977,13 +3977,13 @@
     "loadFailed": "The rules couldn't be loaded.",
     "retry": "Try again",
     "locked": "AI Supervision is locked for this workspace.",
-    "needsUpdate": "The database needs an update before AI Supervision can be used (migration 071).",
+    "needsUpdate": "The database needs an update before AI Supervision can be used (migration 076).",
     "saved": "Saved",
     "saveFailed": "That couldn't be saved. Try again.",
     "save": "Save",
     "cancel": "Cancel",
     "manager": "Manager",
-    "managerHint": "Gets escalated chats and hears when nobody replies.",
+    "managerHint": "Gets escalated chats, and alerts that can't reach the person they were for.",
     "managerOwner": "Workspace owner",
     "tabRules": "Rules",
     "tabAlerts": "No-reply alerts",
@@ -4053,10 +4053,7 @@
         "tag": "Tag the customer as",
         "pause_ai": "Stop AI replies in the chat"
       },
-      "theManager": "Manager",
-      "theOwner": "Workspace owner",
       "actionLabel": "Action {number}",
-      "targetLabel": "Action {number}: who or which tag",
       "removeAction": "Remove action {number}",
       "addAction": "Add action",
       "try": "Try it on an old chat",
@@ -4069,17 +4066,14 @@
       "cancel": "Cancel",
       "save": "Save",
       "add": "Add rule",
-      "startsAsSuggest": "New rules only suggest. When you trust a rule, switch it to automatic in the list."
+      "startsAsSuggest": "New rules only suggest. When you trust a rule, switch it to automatic in the list.",
+      "personLabel": "Action {number}: who",
+      "tagLabel": "Action {number}: which tag"
     },
     "alerts": {
       "on": "Tell us when a customer is kept waiting",
       "onHint": "Sends an email and a notification in the CRM. This uses no AI.",
-      "firstBefore": "Send the first alert after",
-      "firstAfter": "minutes without a reply",
-      "secondBefore": "If still nobody replies, tell the manager after",
-      "secondAfter": "more minutes",
-      "secondLabel": "Minutes until the manager is told",
-      "who": "The first alert goes to the person the chat is assigned to, or to the manager if it's nobody's. If the manager was told first, the second goes to the workspace owner. Replies from your team and from the AI count, bot menus don't. Closing a chat ends the wait.",
+      "who": "Time counts from the customer's message. The steps stop when your team or the AI replies, or the chat is closed. Bot menus don't count as a reply.",
       "hours": "Only count working hours",
       "hoursHint": "A message at night starts counting when you open.",
       "days": "Working days",
@@ -4087,7 +4081,29 @@
       "work_start": "Open",
       "work_end": "Close",
       "timezone": "Time zone",
-      "save": "Save"
+      "save": "Save",
+      "everyChat": "Every chat",
+      "audience": {
+        "all": "All other chats",
+        "new": "New leads nobody has answered",
+        "tag": "Customers tagged"
+      },
+      "othersSilent": "Other chats send no alerts.",
+      "addPlan": "Add steps for:",
+      "whichTag": "Tag",
+      "removePlan": "Remove",
+      "removePlanLabel": "Remove the steps for: {name}",
+      "after": "After",
+      "tell": "tell",
+      "timeLabel": "Step {number}: time",
+      "unitLabel": "Step {number}: minutes or hours",
+      "personLabel": "Step {number}: who",
+      "removeStep": "Remove step {number}",
+      "addStep": "Add a step",
+      "unit": {
+        "minutes": "{count, plural, =1 {minute} other {minutes}}",
+        "hours": "{count, plural, =1 {hour} other {hours}}"
+      }
     },
     "events": {
       "empty": "Nothing yet. When a chat matches a rule, it shows up here.",
@@ -4112,9 +4128,9 @@
       "title": "{name} is waiting for a reply",
       "someone": "A customer",
       "body": "No one has replied for {waited}.",
-      "bodyManager": "Still no reply after {waited}. The first alert didn't help.",
       "minutes": "{count, plural, =1 {1 minute} other {# minutes}}",
-      "hours": "{count, plural, =1 {1 hour} other {# hours}}"
+      "hours": "{count, plural, =1 {1 hour} other {# hours}}",
+      "bodyAgain": "Still no reply after {waited}. The earlier alert didn't help."
     },
     "trialEnded": {
       "title": "Your free AI checks are used",
@@ -4124,14 +4140,15 @@
       "several": "{count} chats need attention",
       "openChat": "Open the chat",
       "why": "You get this because of the settings under AI Supervision in the CRM.",
-      "seePacks": "See the packs"
+      "seePacks": "See the packs",
+      "stop": "Stop these emails"
     },
     "errors": {
       "unnamed": "Unnamed member",
       "invalidRule": "A rule needs a name, a condition and at least one action.",
       "tooManyRules": "You can have up to 20 rules. Delete one first.",
       "ruleNotFound": "That rule no longer exists.",
-      "invalidSettings": "Check the times and days, then save again.",
+      "invalidSettings": "Check the steps, times and days, then save again.",
       "describeRule": "Describe the rule in up to 1,000 characters.",
       "chatNotFound": "That chat couldn't be found.",
       "chatEmpty": "That chat has no text messages from the customer.",
@@ -4140,7 +4157,57 @@
       "invalidDecision": "Choose whether to do it or dismiss it.",
       "suggestionNotFound": "That suggestion no longer exists.",
       "alreadyDecided": "Someone already decided on this one.",
-      "unclearAnswer": "The AI's answer wasn't clear. Try again."
+      "unclearAnswer": "The AI's answer wasn't clear. Try again.",
+      "invalidContact": "Enter a name and a valid email address.",
+      "tooManyContacts": "You can have up to 20 addresses. Remove one first.",
+      "contactExists": "That address is already in the list.",
+      "contactNotFound": "That address is no longer in the list.",
+      "contactDecided": "This person has already answered.",
+      "contactStopped": "This person stopped the emails, so the address stays in the list.",
+      "contactUsed": "An alert step or a rule still uses this address. Change that first.",
+      "confirmation": {
+        "no_mailbox": "Email isn't set up on this CRM yet, so the address can't be confirmed.",
+        "limit": "No more confirmation emails can be sent today. Try again tomorrow.",
+        "failed": "The confirmation email couldn't be sent. Check the address and try again."
+      }
+    },
+    "tabContacts": "Email addresses",
+    "person": {
+      "assigned": "Whoever has the chat",
+      "manager": "Manager",
+      "owner": "Workspace owner",
+      "contact": {
+        "pending": "{name} (not confirmed)",
+        "stopped": "{name} (stopped)"
+      },
+      "add": "Add an email address…"
+    },
+    "contacts": {
+      "description": "People outside your team who can get alerts by email. Each one confirms once, so customer details never go to a wrong address.",
+      "empty": "No addresses yet.",
+      "addTitle": "Add an email address",
+      "addDescription": "They get an email asking them to confirm. Until they do, your manager gets their alerts.",
+      "name": "Name",
+      "email": "Email address",
+      "cancel": "Cancel",
+      "add": "Add",
+      "added": "{email} added",
+      "sent": "Confirmation email sent to {email}",
+      "resend": "Send again",
+      "remove": "Remove",
+      "removeLabel": "Remove {name}",
+      "failed": "That didn't work. Try again.",
+      "status": {
+        "pending": "Waiting for them to confirm",
+        "confirmed": "Gets alerts",
+        "stopped": "Stopped the emails. Your manager gets these alerts."
+      }
+    },
+    "confirmEmail": {
+      "subject": "Get customer alerts from {workspace}?",
+      "body": "{workspace} wants to email you when a customer needs attention. Open this page to agree:",
+      "button": "Open the page",
+      "ignore": "If you don't know them, ignore this email and you won't get any alerts."
     }
   },
   "BroadcastLists": {
@@ -4348,7 +4415,7 @@
     },
     "waiting": {
       "title": "Nobody has replied",
-      "body": "The person who has the chat gets an email after the minutes you set, then your manager. This uses no credits."
+      "body": "After an hour one person gets an email, after two hours the next one, then the owner. You choose the times and the people. This uses no credits."
     }
   },
   "AiStatus": {
@@ -4385,5 +4452,25 @@
     "continue": "Continue",
     "signOut": "Sign out",
     "failed": "Could not save. Please try again."
+  },
+  "AlertEmail": {
+    "unknownTitle": "This link doesn't work",
+    "unknownBody": "The address may have been removed. You won't get any alerts from it.",
+    "agree": "Yes, send me alerts",
+    "refuse": "No, thanks",
+    "stop": "Stop the emails",
+    "failed": "That didn't work. Try again.",
+    "pending": {
+      "title": "Get customer alerts from {workspace}?",
+      "body": "{workspace} wants to email {email} when a customer needs attention."
+    },
+    "confirmed": {
+      "title": "You get alerts from {workspace}",
+      "body": "Emails go to {email} when a customer needs attention."
+    },
+    "stopped": {
+      "title": "You don't get alerts from {workspace}",
+      "body": "No alerts are sent to {email}."
+    }
   }
 }

@@ -250,6 +250,13 @@ BEGIN
     RAISE EXCEPTION 'authenticated can reach the alert timer — migration 071 grants are wrong';
   END IF;
 
+  -- 076: addresses outside the team, and the links that confirm them, are
+  -- for the server only.
+  IF has_table_privilege('authenticated', 'public.alert_contacts', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.claim_alert_confirmation(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can reach alert addresses — migration 076 grants are wrong';
+  END IF;
+
   -- 073: only the server connects numbers and Pages, and members can't
   -- link their rows to another workspace's.
   IF has_table_privilege('authenticated', 'public.whatsapp_config', 'INSERT')
