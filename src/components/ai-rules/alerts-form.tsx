@@ -180,7 +180,7 @@ export function AlertsForm({
                     ))}
                   </div>
                   {noDays && <p className="text-sm text-destructive">{t("pickDay")}</p>}
-                  <div className="flex flex-wrap items-end gap-4">
+                  <div className="flex flex-wrap items-start gap-4">
                     {(["work_start", "work_end"] as const).map((key) => (
                       <div key={key} className="space-y-2">
                         <Label htmlFor={key}>{t(key)}</Label>

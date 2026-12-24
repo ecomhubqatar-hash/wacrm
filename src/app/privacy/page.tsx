@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   title: "Privacy Policy · EcomHub CRM",
 };
 
-const UPDATED = "4 December 2026";
+const UPDATED = "24 December 2026";
 const CONTACT = "+974 3090 2881 (WhatsApp)";
 
 /**
@@ -21,7 +21,7 @@ export default function PrivacyPage() {
       <Section title="Who we are">
         EcomHub CRM is the customer messaging tool used by EcomHub, an online
         store based in Qatar, to talk with its customers on WhatsApp, Facebook Messenger and
-        Instagram, using Meta's official business messaging platforms.
+        Instagram, using Meta&apos;s official business messaging platforms.
       </Section>
 
       <Section title="What we collect">
@@ -43,8 +43,9 @@ export default function PrivacyPage() {
       <Section title="Where it is stored">
         Your data is stored in our own secure database (Supabase) and
         processed by Meta to deliver WhatsApp, Messenger and Instagram
-        messages. Access is limited to
-        our team.
+        messages. We may also use an AI service to read messages, so that we
+        can answer faster and pass urgent chats to the right person. Access
+        is limited to our team.
       </Section>
 
       <Section title="How long we keep it">

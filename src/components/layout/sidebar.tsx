@@ -96,6 +96,7 @@ const NAV: NavEntry[] = [
     children: [
       { href: "/contacts", labelKey: "customers" },
       { href: "/settings?tab=templates", labelKey: "templates" },
+      { href: "/broadcasts/lists", labelKey: "broadcastLists" },
       { href: "/broadcasts", labelKey: "broadcasts" },
     ],
   },
@@ -352,6 +353,7 @@ function NavList({
   const onTemplates = pathname.startsWith("/settings") && tab === "templates";
   const isActive = (href: string) => {
     if (href === "/settings?tab=templates") return onTemplates;
+    if (href === "/broadcasts" && pathname.startsWith("/broadcasts/lists")) return false;
     if (href === "/settings") return pathname.startsWith(href) && !onTemplates;
     return pathname === href || pathname.startsWith(`${href}/`);
   };

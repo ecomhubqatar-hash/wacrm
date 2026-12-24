@@ -668,3 +668,59 @@ describe("auto-advancing chain length", () => {
     ]);
   });
 });
+
+describe("blocks and starts from migration 068", () => {
+  const messages = (
+    flow: Partial<typeof validFlow> & { trigger_type?: string },
+    nodes: { node_type: string; config: Record<string, unknown> }[],
+  ) =>
+    validateFlowForActivation(
+      { ...validFlow, entry_node_id: "n0", ...flow } as Parameters<typeof validateFlowForActivation>[0],
+      [...nodes, { node_type: "end", config: {} }].map((n, i) => ({
+        node_key: `n${i}`,
+        node_type: n.node_type,
+        config: { ...n.config, next_node_key: `n${i + 1}` },
+      })),
+    ).map((i) => `${i.severity}:${i.field ?? i.node_key}`);
+
+  it("accepts complete blocks", () => {
+    expect(
+      messages({}, [
+        { node_type: "send_location", config: { latitude: "25.28", longitude: "51.53" } },
+        { node_type: "wait_until", config: { time: "09:00", days: [], timezone: "Asia/Qatar" } },
+        { node_type: "add_to_list", config: { mode: "add", list_id: "l" } },
+        { node_type: "opt_out", config: { mode: "stop" } },
+        { node_type: "format_date", config: { value: "", save_as: "date" } },
+        { node_type: "format_phone", config: { value: "1", save_as: "mobile" } },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("flags what is missing", () => {
+    expect(
+      messages({}, [
+        { node_type: "send_location", config: { latitude: "125", longitude: "51.53" } },
+        { node_type: "wait_until", config: { time: "", timezone: "Mars/Base" } },
+        { node_type: "add_to_list", config: { mode: "add", list_id: "" } },
+        { node_type: "format_date", config: { save_as: "1st" } },
+      ]),
+    ).toEqual(["error:latitude", "error:time", "error:timezone", "error:list_id", "error:save_as"]);
+  });
+
+  it("needs an address for the webhook start", () => {
+    const steps = [{ node_type: "send_template", config: { template_name: "hi" } }];
+    const start = (webhook_token: string) =>
+      messages({ trigger_type: "webhook", trigger_config: { webhook_token } } as never, steps);
+    expect(start("")).toEqual(["error:trigger_config.webhook_token"]);
+    expect(start("a1".repeat(24))).toEqual([]);
+  });
+
+  it("warns when a bot may write first without a template", () => {
+    const hello = { node_type: "send_message", config: { text: "Hi" } };
+    const template = { node_type: "send_template", config: { template_name: "hi" } };
+    const start = { trigger_type: "new_contact", trigger_config: {} } as never;
+    expect(messages(start, [hello])).toEqual(["warning:n0"]);
+    expect(messages(start, [template, hello])).toEqual([]);
+    expect(messages({}, [hello])).toEqual([]);
+  });
+});

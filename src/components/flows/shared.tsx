@@ -17,7 +17,10 @@
  */
 
 import {
+  AlarmClock,
+  BellOff,
   Bot,
+  CalendarDays,
   CircleCheck,
   Clock,
   FileText,
@@ -26,16 +29,19 @@ import {
   GitFork,
   Hourglass,
   PenLine,
+  Phone,
   Split,
   UserCheck,
   Inbox,
   ListChecks,
   ListPlus,
+  MapPin,
   MessageCircle,
   Paperclip,
   PlayCircle,
   Tag,
   UserPlus,
+  UsersRound,
   Workflow,
 } from 'lucide-react';
 
@@ -67,30 +73,42 @@ export type NodeType =
   | 'set_field'
   | 'http_request'
   | 'ai_reply'
+  | 'send_location'
+  | 'wait_until'
+  | 'add_to_list'
+  | 'opt_out'
+  | 'format_date'
+  | 'format_phone'
   | 'handoff'
   | 'end';
 
 /** Every type the add-step menus offer, in menu order. */
 export const ADD_NODE_TYPES: NodeType[] = [
-  'start',
   'send_message',
   'send_buttons',
   'send_list',
   'send_media',
   'send_template',
-  'ai_reply',
+  'send_location',
   'collect_input',
+  'ai_reply',
+  'start',
   'condition',
   'switch',
   'business_hours',
   'delay',
+  'wait_until',
+  'end',
   'set_tag',
   'set_field',
+  'add_to_list',
+  'opt_out',
   'assign_agent',
   'close_conversation',
-  'http_request',
   'handoff',
-  'end',
+  'http_request',
+  'format_date',
+  'format_phone',
 ];
 
 export interface BuilderNode {
@@ -117,13 +135,13 @@ export interface BuilderNode {
 //
 // Note there's no "Events / Triggers" category: in wacrm a flow is
 // triggered by flow-level config (`trigger_type`), not by a node on
-// the canvas, so `start` is just the entry point under Flow control.
+// the canvas, so `start` is just the entry point under Logic & flow.
 // ------------------------------------------------------------
 
-export type NodeCategory = 'messaging' | 'logic' | 'actions' | 'flow';
+export type NodeCategory = 'messaging' | 'ai' | 'logic' | 'customers' | 'data';
 
 /** The order categories render in the add-step menu. */
-export const NODE_CATEGORIES: NodeCategory[] = ['messaging', 'logic', 'actions', 'flow'];
+export const NODE_CATEGORIES: NodeCategory[] = ['messaging', 'ai', 'logic', 'customers', 'data'];
 
 export const NODE_META: Record<
   NodeType,
@@ -142,7 +160,7 @@ export const NODE_META: Record<
     slugSeed: 'Start',
     icon: PlayCircle,
     color: 'text-emerald-400',
-    category: 'flow',
+    category: 'logic',
   },
   send_message: {
     slugSeed: 'Send message',
@@ -172,7 +190,7 @@ export const NODE_META: Record<
     slugSeed: 'Collect input',
     icon: Inbox,
     color: 'text-teal-400',
-    category: 'logic',
+    category: 'messaging',
   },
   condition: {
     slugSeed: 'If / else',
@@ -184,7 +202,7 @@ export const NODE_META: Record<
     slugSeed: 'Tag contact',
     icon: Tag,
     color: 'text-pink-400',
-    category: 'actions',
+    category: 'customers',
   },
   send_template: {
     slugSeed: 'Send template',
@@ -196,7 +214,7 @@ export const NODE_META: Record<
     slugSeed: 'AI reply',
     icon: Bot,
     color: 'text-violet-400',
-    category: 'messaging',
+    category: 'ai',
   },
   switch: {
     slugSeed: 'Match answer',
@@ -220,37 +238,73 @@ export const NODE_META: Record<
     slugSeed: 'Update contact',
     icon: PenLine,
     color: 'text-rose-400',
-    category: 'actions',
+    category: 'customers',
   },
   assign_agent: {
     slugSeed: 'Assign chat',
     icon: UserCheck,
     color: 'text-amber-500',
-    category: 'actions',
+    category: 'customers',
   },
   close_conversation: {
     slugSeed: 'Close chat',
     icon: CircleCheck,
     color: 'text-emerald-500',
-    category: 'actions',
+    category: 'customers',
   },
   http_request: {
     slugSeed: 'Call web address',
     icon: Globe,
     color: 'text-blue-400',
-    category: 'actions',
+    category: 'data',
+  },
+  send_location: {
+    slugSeed: 'Send location',
+    icon: MapPin,
+    color: 'text-red-400',
+    category: 'messaging',
+  },
+  wait_until: {
+    slugSeed: 'Wait till',
+    icon: AlarmClock,
+    color: 'text-stone-400',
+    category: 'logic',
+  },
+  add_to_list: {
+    slugSeed: 'Broadcast list',
+    icon: UsersRound,
+    color: 'text-teal-500',
+    category: 'customers',
+  },
+  opt_out: {
+    slugSeed: 'Opt out',
+    icon: BellOff,
+    color: 'text-red-500',
+    category: 'customers',
+  },
+  format_date: {
+    slugSeed: 'Format date',
+    icon: CalendarDays,
+    color: 'text-blue-400',
+    category: 'data',
+  },
+  format_phone: {
+    slugSeed: 'Format mobile number',
+    icon: Phone,
+    color: 'text-blue-400',
+    category: 'data',
   },
   handoff: {
     slugSeed: 'Handoff to agent',
     icon: UserPlus,
     color: 'text-amber-400',
-    category: 'flow',
+    category: 'customers',
   },
   end: {
     slugSeed: 'End',
     icon: Flag,
     color: 'text-muted-foreground',
-    category: 'flow',
+    category: 'logic',
   },
 };
 
@@ -299,6 +353,12 @@ const NODE_HUE: Record<NodeType, { l: number; c: number; h: number }> = {
   assign_agent: { l: 0.7, c: 0.14, h: 80 }, // amber
   close_conversation: { l: 0.6, c: 0.12, h: 155 }, // green
   http_request: { l: 0.6, c: 0.13, h: 245 }, // azure
+  send_location: { l: 0.62, c: 0.17, h: 25 }, // red — a map pin
+  wait_until: { l: 0.58, c: 0.04, h: 90 }, // stone, like delay
+  add_to_list: { l: 0.62, c: 0.1, h: 175 }, // teal
+  opt_out: { l: 0.58, c: 0.12, h: 30 }, // brick
+  format_date: { l: 0.6, c: 0.1, h: 225 }, // slate blue
+  format_phone: { l: 0.6, c: 0.1, h: 200 }, // slate cyan
   handoff: { l: 0.65, c: 0.17, h: 16 }, // rose — hands off
   end: { l: 0.55, c: 0.01, h: 260 }, // neutral grey — terminal
 };
@@ -554,6 +614,30 @@ export function summarizeNode(
           : null;
     case 'close_conversation':
       return null;
+    case 'send_location': {
+      const place = [cfg.name, cfg.address].filter((v) => typeof v === 'string' && v).join(', ');
+      if (place) return truncate(place, 60);
+      return cfg.latitude && cfg.longitude ? `${cfg.latitude}, ${cfg.longitude}` : null;
+    }
+    case 'wait_until': {
+      const time = typeof cfg.time === 'string' ? cfg.time : '';
+      if (!time) return null;
+      return t ? t('waitUntil', { time }) : `Until ${time}`;
+    }
+    case 'add_to_list':
+      if (!cfg.list_id) return null;
+      return cfg.mode === 'remove'
+        ? t ? t('listRemove') : 'Remove from a list'
+        : t ? t('listAdd') : 'Add to a list';
+    case 'opt_out':
+      return cfg.mode === 'resume'
+        ? t ? t('broadcastsResume') : 'Broadcasts on again'
+        : t ? t('broadcastsStop') : 'No more broadcasts';
+    case 'format_date':
+    case 'format_phone': {
+      const name = typeof cfg.save_as === 'string' ? cfg.save_as : '';
+      return name ? `→ vars.${name}` : null;
+    }
     case 'http_request': {
       const url = typeof cfg.url === 'string' ? cfg.url : '';
       const method = typeof cfg.method === 'string' ? cfg.method : 'POST';

@@ -1,5 +1,5 @@
 /**
- * Executors for the bot-studio blocks (migration 063).
+ * Executors for the bot-studio blocks (migrations 063 and 068).
  *
  * Each executor runs one auto-advancing block and reports where the run
  * should go next. The advance loop in engine.ts owns logging, failure
@@ -8,7 +8,9 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { engineSendText } from "./meta-send";
+import { engineSendLocation, engineSendText } from "./meta-send";
+import { formatDateValue } from "./format";
+import { DIAL_CODES, toInternationalPhone } from "@/lib/broadcast-lists/import-sheet";
 import { engineSendTemplate } from "@/lib/automations/meta-send";
 import { isDeliverableUrl } from "@/lib/webhooks/ssrf";
 import { isWithinWorkingHours, parseWorkingHours } from "@/lib/inbox/working-hours";
@@ -20,13 +22,18 @@ import { buildSystemPrompt } from "@/lib/ai/defaults";
 import { generateReply } from "@/lib/ai/generate";
 import { logAiUsage } from "@/lib/ai/usage";
 import type {
+  AddToListNodeConfig,
   AiReplyNodeConfig,
   AssignAgentNodeConfig,
   BusinessHoursNodeConfig,
   DelayNodeConfig,
   FlowNodeRow,
   FlowRunRow,
+  FormatDateNodeConfig,
+  FormatPhoneNodeConfig,
   HttpRequestNodeConfig,
+  OptOutNodeConfig,
+  SendLocationNodeConfig,
   SendTemplateNodeConfig,
   SetFieldNodeConfig,
   SwitchNodeConfig,
@@ -108,6 +115,18 @@ export function fillTemplate(
       return escapeJson ? JSON.stringify(s).slice(1, -1) : s;
     },
   );
+}
+
+/** "974 5550 0101" → "+97455500101"; unreadable input comes back as it was. */
+export function formatPhoneValue(
+  value: string,
+  dialCode: string,
+  style: FormatPhoneNodeConfig["style"],
+): string {
+  const country = DIAL_CODES.find((c) => c.code === dialCode) ?? DIAL_CODES[0];
+  const phone = toInternationalPhone(value, country);
+  if (!phone) return value;
+  return style === "digits" ? phone.slice(1) : phone;
 }
 
 const needsContact = (...texts: Array<string | undefined>) =>
@@ -399,6 +418,80 @@ async function aiReply(db: SupabaseClient, run: FlowRunRow, cfg: AiReplyNodeConf
   return { kind: "next", next: cfg.next_node_key, detail: { replied: true } };
 }
 
+async function sendLocation(db: SupabaseClient, run: FlowRunRow, cfg: SendLocationNodeConfig): Promise<StudioStepResult> {
+  const latitude = Number(cfg.latitude);
+  const longitude = Number(cfg.longitude);
+  const contact = needsContact(cfg.name, cfg.address) ? await loadContact(db, run.contact_id) : null;
+  const scope = { vars: run.vars, contact };
+  const { whatsapp_message_id } = await engineSendLocation({
+    accountId: run.account_id,
+    userId: run.user_id,
+    conversationId: run.conversation_id!,
+    contactId: run.contact_id!,
+    latitude,
+    longitude,
+    name: fillTemplate(cfg.name ?? "", scope).trim() || undefined,
+    address: fillTemplate(cfg.address ?? "", scope).trim() || undefined,
+  });
+  return { kind: "next", next: cfg.next_node_key, detail: { whatsapp_message_id } };
+}
+
+async function addToList(db: SupabaseClient, run: FlowRunRow, cfg: AddToListNodeConfig): Promise<StudioStepResult> {
+  // The bot runs with full database access, so check the list is ours.
+  const { data: list } = await db
+    .from("broadcast_lists")
+    .select("id")
+    .eq("id", cfg.list_id)
+    .eq("account_id", run.account_id)
+    .maybeSingle();
+  // The list was deleted after the bot was built. Not worth stranding
+  // the customer for: carry on and leave a trace in the run log.
+  if (!list) return { kind: "next", next: cfg.next_node_key, detail: { list_missing: cfg.list_id } };
+
+  const { error } =
+    cfg.mode === "remove"
+      ? await db
+          .from("broadcast_list_members")
+          .delete()
+          .eq("list_id", cfg.list_id)
+          .eq("contact_id", run.contact_id!)
+      : await db
+          .from("broadcast_list_members")
+          .upsert(
+            { list_id: cfg.list_id, contact_id: run.contact_id },
+            { onConflict: "list_id,contact_id", ignoreDuplicates: true },
+          );
+  return {
+    kind: "next",
+    next: cfg.next_node_key,
+    detail: error ? { list_error: error.message } : { list_id: cfg.list_id, mode: cfg.mode },
+  };
+}
+
+async function optOut(db: SupabaseClient, run: FlowRunRow, cfg: OptOutNodeConfig): Promise<StudioStepResult> {
+  const { error } = await db
+    .from("contacts")
+    .update({ opted_out_at: cfg.mode === "resume" ? null : new Date().toISOString() })
+    .eq("id", run.contact_id!)
+    .eq("account_id", run.account_id);
+  // Failing loudly matters here: telling a customer "you're off the
+  // list" when they aren't is worse than a stopped bot.
+  if (error) return { kind: "fail", reason: "opt_out_failed", detail: error.message };
+  return { kind: "next", next: cfg.next_node_key, detail: { broadcasts: cfg.mode } };
+}
+
+async function formatValue(
+  db: SupabaseClient,
+  run: FlowRunRow,
+  cfg: { value: string; save_as: string; next_node_key: string },
+  format: (value: string) => string,
+): Promise<StudioStepResult> {
+  const contact = needsContact(cfg.value) ? await loadContact(db, run.contact_id) : null;
+  const value = fillTemplate(cfg.value ?? "", { vars: run.vars, contact });
+  await saveVars(db, run, { ...run.vars, [cfg.save_as.trim()]: format(value) });
+  return { kind: "next", next: cfg.next_node_key };
+}
+
 /**
  * Run one auto-advancing bot-studio block. Throws on unexpected errors;
  * the caller logs and fails the run.
@@ -427,6 +520,20 @@ export async function runStudioNode(
       return httpRequest(db, run, cfg as unknown as HttpRequestNodeConfig);
     case "ai_reply":
       return aiReply(db, run, cfg as unknown as AiReplyNodeConfig);
+    case "send_location":
+      return sendLocation(db, run, cfg as unknown as SendLocationNodeConfig);
+    case "add_to_list":
+      return addToList(db, run, cfg as unknown as AddToListNodeConfig);
+    case "opt_out":
+      return optOut(db, run, cfg as unknown as OptOutNodeConfig);
+    case "format_date": {
+      const c = cfg as unknown as FormatDateNodeConfig;
+      return formatValue(db, run, c, (v) => formatDateValue(v, c.format, c.timezone, now));
+    }
+    case "format_phone": {
+      const c = cfg as unknown as FormatPhoneNodeConfig;
+      return formatValue(db, run, c, (v) => formatPhoneValue(v, c.dial_code, c.style));
+    }
     default:
       return { kind: "fail", reason: `unknown_node_type:${node.node_type}` };
   }

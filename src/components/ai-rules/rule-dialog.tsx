@@ -164,6 +164,7 @@ export function RuleDialog({ info, rule, start, onClose, onSaved }: Props) {
           onChange={(actions) => setDraft({ ...draft, actions })}
         />
         {info.ai_ready && <TryOnChat name={draft.name} whenText={draft.when_text} />}
+        {!rule && <p className="text-sm text-muted-foreground">{t("startsAsSuggest")}</p>}
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
@@ -174,7 +175,6 @@ export function RuleDialog({ info, rule, start, onClose, onSaved }: Props) {
             {t(rule ? "save" : "add")}
           </Button>
         </DialogFooter>
-        {!rule && <p className="text-xs text-muted-foreground">{t("startsAsSuggest")}</p>}
       </DialogContent>
     </Dialog>
   );

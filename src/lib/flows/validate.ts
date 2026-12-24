@@ -31,7 +31,9 @@ import {
   type FlowTriggerType,
 } from "./types";
 import { isStudioNodeType, studioSlots } from "./branches";
-import { isValidTimeZone } from "@/lib/inbox/working-hours";
+import { isValidTime, isValidTimeZone } from "@/lib/inbox/working-hours";
+import { isValidCoordinates } from "./location";
+import { WEBHOOK_TOKEN_RE } from "./webhook-token";
 
 const t = getT("Validation.flows");
 const tBranch = getT("Flows.builder.branches");
@@ -143,6 +145,18 @@ export function validateFlowForActivation(
     }
   }
 
+  if (flow.entry_node_id && STARTS_WITHOUT_A_MESSAGE.has(flow.trigger_type)) {
+    const key = firstFreeFormMessage(flow.entry_node_id, nodes);
+    if (key) {
+      issues.push({
+        severity: "warning",
+        scope: "node",
+        node_key: key,
+        message: t("startWithTemplate"),
+      });
+    }
+  }
+
   for (const cycle of findAutoAdvancingCycles(nodes)) {
     issues.push({
       severity: "error",
@@ -167,6 +181,42 @@ export function validateFlowForActivation(
   }
 
   return issues;
+}
+
+/**
+ * With these starts the customer may not have written in the last 24
+ * hours, and then WhatsApp only delivers approved templates.
+ */
+const STARTS_WITHOUT_A_MESSAGE: ReadonlySet<string> = new Set([
+  "new_contact",
+  "template_delivered",
+  "webhook",
+]);
+
+const FREE_FORM_MESSAGES: ReadonlySet<string> = new Set([
+  "send_message",
+  "send_buttons",
+  "send_list",
+  "send_media",
+  "send_location",
+  "collect_input",
+  "ai_reply",
+]);
+
+/** First normal message the bot can reach without sending a template. */
+function firstFreeFormMessage(entryKey: string, nodes: NodeInput[]): string | null {
+  const byKey = new Map(nodes.map((n) => [n.node_key, n]));
+  const seen = new Set<string>();
+  const queue = [entryKey];
+  while (queue.length > 0) {
+    const node = byKey.get(queue.shift()!);
+    if (!node || seen.has(node.node_key)) continue;
+    seen.add(node.node_key);
+    if (node.node_type === "send_template") continue;
+    if (FREE_FORM_MESSAGES.has(node.node_type)) return node.node_key;
+    queue.push(...outgoingEdges(node));
+  }
+  return null;
 }
 
 export function longestAutoAdvancingChain(
@@ -291,7 +341,18 @@ function validateTrigger(
       }
     }
   }
-  // first_inbound_message / manual have no config; nothing to validate.
+  if (
+    trigger_type === "webhook" &&
+    !WEBHOOK_TOKEN_RE.test(String(trigger_config.webhook_token ?? ""))
+  ) {
+    issues.push({
+      severity: "error",
+      scope: "trigger",
+      field: "trigger_config.webhook_token",
+      message: t("webhookNeedsAddress"),
+    });
+  }
+  // The other triggers work without settings; nothing to validate.
 
   return issues;
 }
@@ -852,7 +913,7 @@ function validateNode(
   return issues;
 }
 
-/** Bot-studio blocks (migration 063): required settings + branch targets. */
+/** Bot-studio blocks (migrations 063 and 068): required settings + branch targets. */
 function validateStudioNode(
   node: NodeInput,
   knownKeys: Set<string>,
@@ -904,6 +965,22 @@ function validateStudioNode(
       else if (!/^https:\/\//i.test(url)) err("url", t("httpNeedsHttps"));
       break;
     }
+    case "send_location":
+      if (!isValidCoordinates(cfg.latitude, cfg.longitude)) err("latitude", t("locationNeedsPosition"));
+      break;
+    case "wait_until":
+      if (!isValidTime(str(cfg.time))) err("time", t("waitUntilNeedsTime"));
+      if (!isValidTimeZone(str(cfg.timezone))) err("timezone", t("hoursNeedsTimezone"));
+      break;
+    case "add_to_list":
+      if (!str(cfg.list_id)) err("list_id", t("listNeedsList"));
+      break;
+    case "format_date":
+    case "format_phone":
+      if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(str(cfg.save_as))) err("save_as", t("formatNeedsName"));
+      if (node.node_type === "format_phone" && !str(cfg.value)) err("value", t("formatPhoneNeedsValue"));
+      break;
+    case "opt_out":
     case "close_conversation":
     case "ai_reply":
       break;

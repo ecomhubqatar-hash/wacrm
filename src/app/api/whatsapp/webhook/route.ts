@@ -21,6 +21,7 @@ import {
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
+import { startDueBots } from '@/lib/flows/events'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { watchInbound } from '@/lib/ai-rules/watch'
 import { isWorkspaceOpen } from '@/lib/platform/plan'
@@ -107,6 +108,11 @@ interface WhatsAppMessage {
    * payload and mirrors the label into it).
    */
   button?: { text?: string; payload?: string }
+  /**
+   * Set on the first message a customer sends from a click-to-WhatsApp
+   * ad (`source_type: 'ad'`) or a post with a WhatsApp button ('post').
+   */
+  referral?: { source_type?: string; source_id?: string; headline?: string }
   /** Present when the customer swipe-replies to one of our messages. */
   context?: { id: string }
   /**
@@ -296,6 +302,9 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error('Error processing webhook:', error)
     }
+    // Bots queued by what just happened (a template arrived, a chat was
+    // opened) and any whose wait is over. Never throws.
+    await startDueBots()
   })
 
   return NextResponse.json({ status: 'received' }, { status: 200 })
@@ -884,6 +893,9 @@ async function processMessage(
     whatsappConfigId: conversation.whatsapp_config_id ?? whatsappConfigId ?? null,
     previousInboundAt,
     wasReopened,
+    isNewConversation: convResult.created,
+    isNewContact: contactOutcome.wasCreated,
+    fromAd: message.referral?.source_type === 'ad',
   })
   const flowConsumed = flowResult.consumed
 

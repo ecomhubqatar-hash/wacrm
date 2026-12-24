@@ -345,6 +345,11 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             customField: payload.audience.customField,
             excludeTagIds: payload.audience.excludeTagIds,
           },
+          // Only named for list sends, so every other broadcast still
+          // works on a database that hasn't had migration 067 yet.
+          ...(payload.audience.type === 'list'
+            ? { list_id: payload.audience.listId }
+            : {}),
           status: 'sending',
           total_recipients: contacts.length,
           sent_count: 0,
