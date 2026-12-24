@@ -16,7 +16,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { AlertSettings } from "@/lib/ai-rules/types";
+import { DEFAULT_SETTINGS, type AlertContact, type AlertSettings } from "@/lib/ai-rules/types";
+import { AlertPlans, fromDrafts, plansAreValid, toDrafts } from "./alert-plans";
+import type { ReadyInfo } from "./rules-page";
 
 const toClock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -24,7 +26,6 @@ const fromClock = (clock: string) => {
   const [h, m] = clock.split(":").map(Number);
   return h * 60 + m;
 };
-const isMinutes = (text: string) => /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 1440;
 
 const TIME_ZONES = [
   "Asia/Qatar",
@@ -36,25 +37,26 @@ const TIME_ZONES = [
 ];
 
 export function AlertsForm({
-  settings,
-  canEdit,
+  info,
   onSave,
+  onContactAdded,
 }: {
-  settings: AlertSettings;
-  canEdit: boolean;
+  info: ReadyInfo;
   onSave: (settings: AlertSettings) => Promise<boolean>;
+  onContactAdded: (contact: AlertContact) => void;
 }) {
   const t = useTranslations("AiRules.alerts");
   const locale = useLocale();
+  const { settings, can_edit: canEdit } = info;
   const [form, setForm] = useState(settings);
-  const [wait, setWait] = useState(String(settings.no_reply_minutes));
-  const [managerOn, setManagerOn] = useState(settings.manager_after_minutes !== null);
-  const [managerWait, setManagerWait] = useState(String(settings.manager_after_minutes ?? 10));
+  const [plans, setPlans] = useState(() =>
+    toDrafts(settings.plans.length ? settings.plans : DEFAULT_SETTINGS.plans),
+  );
   const [saving, setSaving] = useState(false);
 
   const set = (values: Partial<AlertSettings>) => setForm({ ...form, ...values });
   const noDays = form.hours_only && form.work_days.length === 0;
-  const valid = isMinutes(wait) && (!managerOn || isMinutes(managerWait)) && !noDays;
+  const valid = plansAreValid(plans) && !noDays;
 
   const days = Array.from({ length: 7 }, (_, day) => ({
     day,
@@ -71,11 +73,7 @@ export function AlertsForm({
 
   async function save() {
     setSaving(true);
-    await onSave({
-      ...form,
-      no_reply_minutes: Number(wait),
-      manager_after_minutes: managerOn ? Number(managerWait) : null,
-    });
+    await onSave({ ...form, plans: fromDrafts(plans) });
     setSaving(false);
   }
 
@@ -87,7 +85,7 @@ export function AlertsForm({
         if (valid) void save();
       }}
     >
-      <fieldset disabled={!canEdit} className="divide-y divide-border">
+      <fieldset disabled={!canEdit} className="min-w-0 divide-y divide-border">
         <div className="flex items-start justify-between gap-4 p-4">
           <div>
             <Label htmlFor="alerts-on" className="font-medium">
@@ -105,43 +103,14 @@ export function AlertsForm({
 
         {form.no_reply_on && (
           <>
-            <div className="space-y-4 p-4 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="alerts-wait">{t("firstBefore")}</label>
-                <Input
-                  id="alerts-wait"
-                  type="number"
-                  min={1}
-                  max={1440}
-                  className="w-20"
-                  value={wait}
-                  onChange={(e) => setWait(e.target.value)}
-                  aria-invalid={!isMinutes(wait)}
-                />
-                <span>{t("firstAfter")}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Checkbox
-                  id="alerts-manager"
-                  checked={managerOn}
-                  onCheckedChange={setManagerOn}
-                  disabled={!canEdit}
-                />
-                <label htmlFor="alerts-manager">{t("secondBefore")}</label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={1440}
-                  className="w-20"
-                  value={managerWait}
-                  onChange={(e) => setManagerWait(e.target.value)}
-                  disabled={!managerOn}
-                  aria-label={t("secondLabel")}
-                  aria-invalid={managerOn && !isMinutes(managerWait)}
-                />
-                <span>{t("secondAfter")}</span>
-              </div>
-              <p className="text-muted-foreground">{t("who")}</p>
+            <div className="space-y-4 p-4">
+              <p className="text-sm text-muted-foreground">{t("who")}</p>
+              <AlertPlans
+                info={info}
+                plans={plans}
+                onChange={setPlans}
+                onContactAdded={onContactAdded}
+              />
             </div>
 
             <div className="space-y-4 p-4">

@@ -3941,13 +3941,13 @@
     "loadFailed": "Não foi possível carregar as regras.",
     "retry": "Tentar novamente",
     "locked": "A Supervisão IA está bloqueada neste espaço.",
-    "needsUpdate": "O banco de dados precisa de uma atualização antes de usar a Supervisão IA (migração 071).",
+    "needsUpdate": "O banco de dados precisa de uma atualização antes de usar a Supervisão IA (migração 076).",
     "saved": "Salvo",
     "saveFailed": "Não foi possível salvar. Tente novamente.",
     "save": "Salvar",
     "cancel": "Cancelar",
     "manager": "Gerente",
-    "managerHint": "Recebe os chats escalados e é avisado quando ninguém responde.",
+    "managerHint": "Recebe os chats escalados e os alertas que não chegam ao destinatário.",
     "managerOwner": "Proprietário do espaço",
     "tabRules": "Regras",
     "tabAlerts": "Alertas sem resposta",
@@ -4017,10 +4017,7 @@
         "tag": "Marcar o cliente como",
         "pause_ai": "Parar as respostas de IA"
       },
-      "theManager": "Gerente",
-      "theOwner": "Proprietário do espaço",
       "actionLabel": "Ação {number}",
-      "targetLabel": "Ação {number}: quem ou qual tag",
       "removeAction": "Remover a ação {number}",
       "addAction": "Adicionar ação",
       "try": "Teste em um chat antigo",
@@ -4033,17 +4030,14 @@
       "cancel": "Cancelar",
       "save": "Salvar",
       "add": "Adicionar regra",
-      "startsAsSuggest": "Regras novas apenas sugerem. Quando confiar em uma, mude para automático na lista."
+      "startsAsSuggest": "Regras novas apenas sugerem. Quando confiar em uma, mude para automático na lista.",
+      "personLabel": "Ação {number}: quem",
+      "tagLabel": "Ação {number}: qual etiqueta"
     },
     "alerts": {
       "on": "Avisar quando um cliente fica esperando",
       "onHint": "Envia um e-mail e uma notificação no CRM. Não usa IA.",
-      "firstBefore": "Enviar o primeiro alerta após",
-      "firstAfter": "minutos sem resposta",
-      "secondBefore": "Se ninguém responder, avisar o gerente após",
-      "secondAfter": "minutos a mais",
-      "secondLabel": "Minutos até avisar o gerente",
-      "who": "O primeiro alerta vai para a pessoa responsável pelo chat, ou para o gerente se não houver ninguém. Se o gerente foi avisado primeiro, o segundo vai para o proprietário. Contam as respostas da equipe e da IA, não os menus de bots. Fechar o chat encerra a espera.",
+      "who": "O tempo conta a partir da mensagem do cliente. As etapas param quando a equipe ou a IA responde, ou o chat é fechado. Menus de bots não contam como resposta.",
       "hours": "Contar apenas o horário de trabalho",
       "hoursHint": "Uma mensagem à noite começa a contar quando você abre.",
       "days": "Dias de trabalho",
@@ -4051,7 +4045,29 @@
       "work_start": "Abre",
       "work_end": "Fecha",
       "timezone": "Fuso horário",
-      "save": "Salvar"
+      "save": "Salvar",
+      "everyChat": "Todos os chats",
+      "audience": {
+        "all": "Os outros chats",
+        "new": "Novos clientes sem resposta",
+        "tag": "Clientes com a etiqueta"
+      },
+      "othersSilent": "Os outros chats não enviam alertas.",
+      "addPlan": "Adicionar etapas para:",
+      "whichTag": "Etiqueta",
+      "removePlan": "Remover",
+      "removePlanLabel": "Remover as etapas para: {name}",
+      "after": "Após",
+      "tell": "avisar",
+      "timeLabel": "Etapa {number}: tempo",
+      "unitLabel": "Etapa {number}: minutos ou horas",
+      "personLabel": "Etapa {number}: quem",
+      "removeStep": "Remover a etapa {number}",
+      "addStep": "Adicionar uma etapa",
+      "unit": {
+        "minutes": "{count, plural, =1 {minuto} other {minutos}}",
+        "hours": "{count, plural, =1 {hora} other {horas}}"
+      }
     },
     "events": {
       "empty": "Nada ainda. Quando um chat corresponder a uma regra, aparecerá aqui.",
@@ -4076,9 +4092,9 @@
       "title": "{name} está esperando uma resposta",
       "someone": "Um cliente",
       "body": "Ninguém respondeu há {waited}.",
-      "bodyManager": "Ainda sem resposta após {waited}. O primeiro alerta não resolveu.",
       "minutes": "{count, plural, =1 {1 minuto} other {# minutos}}",
-      "hours": "{count, plural, =1 {1 hora} other {# horas}}"
+      "hours": "{count, plural, =1 {1 hora} other {# horas}}",
+      "bodyAgain": "Ainda sem resposta após {waited}. O alerta anterior não resolveu."
     },
     "trialEnded": {
       "title": "Suas verificações de IA grátis acabaram",
@@ -4088,14 +4104,15 @@
       "several": "{count} chats precisam de atenção",
       "openChat": "Abrir o chat",
       "why": "Você recebe isto por causa das configurações de Supervisão IA no CRM.",
-      "seePacks": "Ver os pacotes"
+      "seePacks": "Ver os pacotes",
+      "stop": "Parar estes e-mails"
     },
     "errors": {
       "unnamed": "Membro sem nome",
       "invalidRule": "Uma regra precisa de um nome, uma condição e pelo menos uma ação.",
       "tooManyRules": "Você pode ter até 20 regras. Exclua uma primeiro.",
       "ruleNotFound": "Essa regra não existe mais.",
-      "invalidSettings": "Verifique os horários e dias e salve novamente.",
+      "invalidSettings": "Confira as etapas, os horários e os dias e salve de novo.",
       "describeRule": "Descreva a regra em até 1.000 caracteres.",
       "chatNotFound": "Esse chat não foi encontrado.",
       "chatEmpty": "Esse chat não tem mensagens de texto do cliente.",
@@ -4104,7 +4121,57 @@
       "invalidDecision": "Escolha se quer fazer ou descartar.",
       "suggestionNotFound": "Essa sugestão não existe mais.",
       "alreadyDecided": "Alguém já decidiu sobre esta.",
-      "unclearAnswer": "A resposta da IA não foi clara. Tente novamente."
+      "unclearAnswer": "A resposta da IA não foi clara. Tente novamente.",
+      "invalidContact": "Digite um nome e um e-mail válido.",
+      "tooManyContacts": "Você pode ter até 20 endereços. Remova um primeiro.",
+      "contactExists": "Esse endereço já está na lista.",
+      "contactNotFound": "Esse endereço não está mais na lista.",
+      "contactDecided": "Esta pessoa já respondeu.",
+      "contactStopped": "Esta pessoa parou os e-mails, por isso o endereço continua na lista.",
+      "contactUsed": "Uma etapa de alerta ou regra ainda usa este endereço. Altere isso primeiro.",
+      "confirmation": {
+        "no_mailbox": "O e-mail ainda não está configurado neste CRM, então o endereço não pode ser confirmado.",
+        "limit": "Não é possível enviar mais e-mails de confirmação hoje. Tente amanhã.",
+        "failed": "Não foi possível enviar o e-mail de confirmação. Confira o endereço e tente de novo."
+      }
+    },
+    "tabContacts": "E-mails",
+    "person": {
+      "assigned": "Quem está com o chat",
+      "manager": "Gerente",
+      "owner": "Proprietário do espaço",
+      "contact": {
+        "pending": "{name} (não confirmado)",
+        "stopped": "{name} (parado)"
+      },
+      "add": "Adicionar um e-mail…"
+    },
+    "contacts": {
+      "description": "Pessoas fora da equipe que podem receber alertas por e-mail. Cada uma confirma uma vez, para que dados de clientes nunca cheguem ao endereço errado.",
+      "empty": "Nenhum endereço ainda.",
+      "addTitle": "Adicionar um e-mail",
+      "addDescription": "A pessoa recebe um e-mail para confirmar. Até lá, os alertas dela vão para o gerente.",
+      "name": "Nome",
+      "email": "E-mail",
+      "cancel": "Cancelar",
+      "add": "Adicionar",
+      "added": "{email} adicionado",
+      "sent": "E-mail de confirmação enviado para {email}",
+      "resend": "Enviar de novo",
+      "remove": "Remover",
+      "removeLabel": "Remover {name}",
+      "failed": "Não funcionou. Tente de novo.",
+      "status": {
+        "pending": "Aguardando confirmação",
+        "confirmed": "Recebe alertas",
+        "stopped": "Parou os e-mails. O gerente recebe estes alertas."
+      }
+    },
+    "confirmEmail": {
+      "subject": "Receber alertas de clientes de {workspace}?",
+      "body": "{workspace} quer enviar um e-mail para você quando um cliente precisar de atenção. Abra esta página para aceitar:",
+      "button": "Abrir a página",
+      "ignore": "Se você não os conhece, ignore este e-mail e não receberá alertas."
     }
   },
   "BroadcastLists": {
@@ -4312,7 +4379,7 @@
     },
     "waiting": {
       "title": "Ninguém respondeu",
-      "body": "Quem está com a conversa recebe um e-mail após os minutos que você definir, e depois o gerente. Não usa créditos."
+      "body": "Após uma hora uma pessoa recebe um e-mail, após duas horas a próxima e depois o proprietário. Você escolhe os tempos e as pessoas. Não usa créditos."
     }
   },
   "AiStatus": {
@@ -4335,6 +4402,26 @@
       "no_rules": "Nenhuma regra ativa.",
       "locked": "Precisa de um pacote de Supervisão IA.",
       "not_ready": "Há regras ativas, mas a IA ainda não está conectada."
+    }
+  },
+  "AlertEmail": {
+    "unknownTitle": "Este link não funciona",
+    "unknownBody": "O endereço pode ter sido removido. Você não receberá alertas nele.",
+    "agree": "Sim, quero receber alertas",
+    "refuse": "Não, obrigado",
+    "stop": "Parar os e-mails",
+    "failed": "Não funcionou. Tente de novo.",
+    "pending": {
+      "title": "Receber alertas de clientes de {workspace}?",
+      "body": "{workspace} quer enviar e-mails para {email} quando um cliente precisar de atenção."
+    },
+    "confirmed": {
+      "title": "Você recebe alertas de {workspace}",
+      "body": "Os e-mails vão para {email} quando um cliente precisa de atenção."
+    },
+    "stopped": {
+      "title": "Você não recebe alertas de {workspace}",
+      "body": "Nenhum alerta é enviado para {email}."
     }
   }
 }

@@ -32,7 +32,7 @@ import {
   MAX_RULES,
   RULE_STATUSES,
   type AiRule,
-  type AlertSettings,
+  type AlertContact, AlertSettings,
   type RuleDraft,
   type RuleStatus,
 } from "@/lib/ai-rules/types";
@@ -52,10 +52,12 @@ export function RulesList({
   info,
   onChange,
   onSaveSettings,
+  onContactAdded,
 }: {
   info: ReadyInfo;
   onChange: (info: ReadyInfo) => void;
   onSaveSettings: (settings: AlertSettings) => Promise<boolean>;
+  onContactAdded: (contact: AlertContact) => void;
 }) {
   const t = useTranslations("AiRules");
   const actionText = useActionText(info);
@@ -181,6 +183,7 @@ export function RulesList({
             put(rule);
             setEditing(null);
           }}
+          onContactAdded={onContactAdded}
         />
       )}
       <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>

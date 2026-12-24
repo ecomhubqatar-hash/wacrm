@@ -30,11 +30,13 @@ import {
   MAX_NAME,
   MAX_WHEN,
   type AiRule,
+  type AlertContact,
   type RuleAction,
   type RuleDraft,
 } from "@/lib/ai-rules/types";
 import { createClient } from "@/lib/supabase/client";
 import { request } from "./request";
+import { PersonSelect } from "./person-select";
 import type { ReadyInfo } from "./rules-page";
 
 interface Props {
@@ -45,9 +47,10 @@ interface Props {
   start?: RuleDraft;
   onClose: () => void;
   onSaved: (rule: AiRule) => void;
+  onContactAdded: (contact: AlertContact) => void;
 }
 
-export function RuleDialog({ info, rule, start, onClose, onSaved }: Props) {
+export function RuleDialog({ info, rule, start, onClose, onSaved, onContactAdded }: Props) {
   const t = useTranslations("AiRules.dialog");
   const initial: RuleDraft = rule ?? start ?? { name: "", when_text: "", actions: [] };
   const [draft, setDraft] = useState<RuleDraft>({
@@ -162,6 +165,7 @@ export function RuleDialog({ info, rule, start, onClose, onSaved }: Props) {
           info={info}
           actions={draft.actions}
           onChange={(actions) => setDraft({ ...draft, actions })}
+          onContactAdded={onContactAdded}
         />
         {info.ai_ready && <TryOnChat name={draft.name} whenText={draft.when_text} />}
         {!rule && <p className="text-sm text-muted-foreground">{t("startsAsSuggest")}</p>}
@@ -184,17 +188,14 @@ function ActionsEditor({
   info,
   actions,
   onChange,
+  onContactAdded,
 }: {
   info: ReadyInfo;
   actions: RuleAction[];
   onChange: (actions: RuleAction[]) => void;
+  onContactAdded: (contact: AlertContact) => void;
 }) {
   const t = useTranslations("AiRules.dialog");
-  const people = [
-    { value: "manager", label: t("theManager") },
-    { value: "owner", label: t("theOwner") },
-    ...info.members.map((m) => ({ value: m.id, label: m.name })),
-  ];
   const tags = info.tags.map((tag) => ({ value: tag.id, label: tag.name }));
 
   const kinds = (["assign", "notify", "tag", "pause_ai"] as const).map((value) => ({
@@ -241,19 +242,32 @@ function ActionsEditor({
               ))}
             </SelectContent>
           </Select>
-          {action.type !== "pause_ai" && (
-            <Target
-              label={t("targetLabel", { number: index + 1 })}
-              options={action.type === "tag" ? tags : people}
-              value={action.type === "tag" ? action.tag_id : action.to}
-              onChange={(value) =>
-                replace(
-                  index,
-                  action.type === "tag"
-                    ? { type: "tag", tag_id: value }
-                    : { type: action.type, to: value },
-                )
-              }
+          {action.type === "tag" && (
+            <Select
+              items={tags}
+              value={action.tag_id}
+              onValueChange={(tag_id) => replace(index, { type: "tag", tag_id: tag_id as string })}
+            >
+              <SelectTrigger className="w-56" aria-label={t("tagLabel", { number: index + 1 })}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {tags.map((tag) => (
+                  <SelectItem key={tag.value} value={tag.value}>
+                    {tag.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {(action.type === "assign" || action.type === "notify") && (
+            <PersonSelect
+              info={info}
+              value={action.to}
+              onChange={(to) => replace(index, { type: action.type, to })}
+              label={t("personLabel", { number: index + 1 })}
+              // A chat can only be given to someone in the team.
+              onContactAdded={action.type === "notify" ? onContactAdded : undefined}
             />
           )}
           <Button
@@ -277,33 +291,6 @@ function ActionsEditor({
         </Button>
       )}
     </fieldset>
-  );
-}
-
-function Target({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Select items={options} value={value} onValueChange={(v) => onChange(v as string)}>
-      <SelectTrigger className="w-48" aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 

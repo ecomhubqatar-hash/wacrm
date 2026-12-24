@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sendMail, smtpConfig } from '@/lib/email/smtp'
 import { getT } from '@/lib/i18n/translate'
+import type { Recipient } from './team'
 
 const t = getT('AiRules.email')
 
@@ -14,14 +15,14 @@ export interface AlertItem {
   body: string
 }
 
-function siteUrl(): string | null {
+export function siteUrl(): string | null {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '')
   if (explicit) return explicit
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
   return vercel ? `https://${vercel}` : null
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -57,28 +58,56 @@ export async function alertPerson(
   // Someone was already told that the trial ended and hasn't read it yet.
   if (error?.code === '23505') return
   if (error) console.error('[alerts] notification failed:', error.message)
-  if (options.email) await emailPerson(db, accountId, userId, items)
-}
-
-async function emailPerson(
-  db: SupabaseClient,
-  accountId: string,
-  userId: string,
-  items: AlertItem[],
-): Promise<void> {
-  const config = smtpConfig()
-  if (!config) return
+  if (!options.email) return
   try {
     // The login address, not the profile's copy, which its owner can edit.
     const { data } = await db.auth.admin.getUserById(userId)
-    const to = data.user?.email
-    if (!to) return
+    if (data.user?.email) await emailAlert(db, accountId, data.user.email, items)
+  } catch (err) {
+    console.error('[alerts] finding an address failed:', err)
+  }
+}
 
+/**
+ * Tells a member, or an address outside the team. An address has no
+ * notifications to fall back on, so if its email can't be sent the manager
+ * gets a notification instead.
+ */
+export async function alertRecipient(
+  db: SupabaseClient,
+  accountId: string,
+  recipient: Recipient,
+  managerId: string,
+  items: AlertItem[],
+): Promise<void> {
+  if (recipient.kind === 'member') return alertPerson(db, accountId, recipient.userId, items)
+  const { email, token } = recipient.contact
+  const site = siteUrl()
+  const sent = await emailAlert(db, accountId, email, items, site && contactLink(site, token))
+  if (!sent) await alertPerson(db, accountId, managerId, items, { email: false })
+}
+
+/** Where someone outside the team agrees to alerts, or stops them. */
+export function contactLink(site: string, token: string): string {
+  return `${site}/alert-email/${token}`
+}
+
+/** One email about one or more chats. False when it couldn't be sent. */
+async function emailAlert(
+  db: SupabaseClient,
+  accountId: string,
+  to: string,
+  items: AlertItem[],
+  stopUrl: string | null = null,
+): Promise<boolean> {
+  const config = smtpConfig()
+  if (!config) return false
+  try {
     const { data: allowed, error } = await db.rpc('claim_alert_email', { p_account: accountId })
     if (error) throw new Error(error.message)
     if (allowed !== true) {
       console.warn(`[alerts] daily email cap reached, account ${accountId}`)
-      return
+      return false
     }
 
     const site = siteUrl()
@@ -97,7 +126,7 @@ async function emailPerson(
       ).replace(/\s+/g, ' '),
       text: items
         .map((item) => [item.title, item.body, link(item)].filter(Boolean).join('\n'))
-        .concat(t('why'))
+        .concat(t('why'), stopUrl ? `${t('stop')}: ${stopUrl}` : [])
         .join('\n\n'),
       html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1f2937;line-height:1.6">${items
         .map((item) => {
@@ -107,9 +136,13 @@ async function emailPerson(
             url ? `<a href="${escapeHtml(url)}" style="color:#047857">${escapeHtml(t(item.conversationId ? 'openChat' : 'seePacks'))}</a>` : ''
           }</div>`
         })
-        .join('')}<p style="color:#6b7280;font-size:13px">${escapeHtml(t('why'))}</p></div>`,
+        .join('')}<p style="color:#6b7280;font-size:13px">${escapeHtml(t('why'))}${
+        stopUrl ? ` <a href="${escapeHtml(stopUrl)}" style="color:#6b7280">${escapeHtml(t('stop'))}</a>` : ''
+      }</p></div>`,
     })
+    return true
   } catch (err) {
     console.error('[alerts] email failed:', err instanceof Error ? err.message : err)
+    return false
   }
 }

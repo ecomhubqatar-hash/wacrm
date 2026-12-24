@@ -3941,13 +3941,13 @@
     "loadFailed": "규칙을 불러올 수 없습니다.",
     "retry": "다시 시도",
     "locked": "이 워크스페이스에서는 AI 슈퍼비전이 잠겨 있습니다.",
-    "needsUpdate": "AI 슈퍼비전을 사용하려면 데이터베이스 업데이트가 필요합니다(마이그레이션 071).",
+    "needsUpdate": "AI 슈퍼비전을 사용하려면 데이터베이스 업데이트가 필요합니다(마이그레이션 076).",
     "saved": "저장됨",
     "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
     "save": "저장",
     "cancel": "취소",
     "manager": "관리자",
-    "managerHint": "에스컬레이션된 채팅을 받고, 아무도 답하지 않으면 알림을 받습니다.",
+    "managerHint": "에스컬레이션된 채팅과, 받을 사람에게 전달되지 못한 알림을 받습니다.",
     "managerOwner": "워크스페이스 소유자",
     "tabRules": "규칙",
     "tabAlerts": "미응답 알림",
@@ -4017,10 +4017,7 @@
         "tag": "고객 태그 추가",
         "pause_ai": "채팅의 AI 답장 중지"
       },
-      "theManager": "관리자",
-      "theOwner": "워크스페이스 소유자",
       "actionLabel": "동작 {number}",
-      "targetLabel": "동작 {number}: 대상 또는 태그",
       "removeAction": "동작 {number} 제거",
       "addAction": "동작 추가",
       "try": "이전 채팅으로 테스트",
@@ -4033,17 +4030,14 @@
       "cancel": "취소",
       "save": "저장",
       "add": "규칙 추가",
-      "startsAsSuggest": "새 규칙은 제안만 합니다. 규칙을 신뢰할 수 있으면 목록에서 자동으로 바꾸세요."
+      "startsAsSuggest": "새 규칙은 제안만 합니다. 규칙을 신뢰할 수 있으면 목록에서 자동으로 바꾸세요.",
+      "personLabel": "작업 {number}: 대상",
+      "tagLabel": "작업 {number}: 태그"
     },
     "alerts": {
       "on": "고객이 오래 기다리면 알림",
       "onHint": "이메일과 CRM 알림을 보냅니다. AI를 사용하지 않습니다.",
-      "firstBefore": "첫 알림까지",
-      "firstAfter": "분 동안 답장이 없을 때",
-      "secondBefore": "그래도 답장이 없으면 관리자에게",
-      "secondAfter": "분 후 알림",
-      "secondLabel": "관리자에게 알리기까지의 시간(분)",
-      "who": "첫 알림은 채팅 담당자에게, 담당자가 없으면 관리자에게 갑니다. 관리자가 먼저 알림을 받았다면 두 번째는 워크스페이스 소유자에게 갑니다. 팀과 AI의 답장은 인정되지만 봇 메뉴는 인정되지 않습니다. 채팅을 닫으면 대기가 끝납니다.",
+      "who": "시간은 고객이 메시지를 보낸 때부터 계산됩니다. 팀이나 AI가 답장하거나 채팅을 닫으면 단계가 멈춥니다. 봇 메뉴는 답장으로 보지 않습니다.",
       "hours": "근무 시간만 계산",
       "hoursHint": "밤에 온 메시지는 영업 시작 시점부터 계산됩니다.",
       "days": "근무일",
@@ -4051,7 +4045,29 @@
       "work_start": "시작",
       "work_end": "종료",
       "timezone": "시간대",
-      "save": "저장"
+      "save": "저장",
+      "everyChat": "모든 채팅",
+      "audience": {
+        "all": "그 외 모든 채팅",
+        "new": "아직 답장받지 못한 신규 고객",
+        "tag": "태그가 있는 고객"
+      },
+      "othersSilent": "그 외 채팅은 알림을 보내지 않습니다.",
+      "addPlan": "단계 추가 대상:",
+      "whichTag": "태그",
+      "removePlan": "삭제",
+      "removePlanLabel": "단계 삭제: {name}",
+      "after": "경과 시간",
+      "tell": "알림 대상",
+      "timeLabel": "{number}단계: 시간",
+      "unitLabel": "{number}단계: 분 또는 시간",
+      "personLabel": "{number}단계: 대상",
+      "removeStep": "{number}단계 삭제",
+      "addStep": "단계 추가",
+      "unit": {
+        "minutes": "{count, plural, =1 {분} other {분}}",
+        "hours": "{count, plural, =1 {시간} other {시간}}"
+      }
     },
     "events": {
       "empty": "아직 없습니다. 채팅이 규칙과 일치하면 여기에 표시됩니다.",
@@ -4076,9 +4092,9 @@
       "title": "{name}님이 답장을 기다리고 있습니다",
       "someone": "고객",
       "body": "{waited} 동안 답장이 없습니다.",
-      "bodyManager": "{waited}이 지나도 답장이 없습니다. 첫 알림 후에도 처리되지 않았습니다.",
       "minutes": "{count}분",
-      "hours": "{count}시간"
+      "hours": "{count}시간",
+      "bodyAgain": "{waited}이 지나도 답장이 없습니다. 이전 알림 후에도 처리되지 않았습니다."
     },
     "trialEnded": {
       "title": "무료 AI 확인을 모두 사용했습니다",
@@ -4088,14 +4104,15 @@
       "several": "채팅 {count}개에 확인이 필요합니다",
       "openChat": "채팅 열기",
       "why": "CRM의 AI 슈퍼비전 설정에 따라 전송된 메일입니다.",
-      "seePacks": "패키지 보기"
+      "seePacks": "패키지 보기",
+      "stop": "메일 수신 중지"
     },
     "errors": {
       "unnamed": "이름 없는 팀원",
       "invalidRule": "규칙에는 이름, 조건, 하나 이상의 동작이 필요합니다.",
       "tooManyRules": "규칙은 20개까지 만들 수 있습니다. 먼저 하나를 삭제하세요.",
       "ruleNotFound": "해당 규칙이 더 이상 없습니다.",
-      "invalidSettings": "시간과 요일을 확인한 후 다시 저장하세요.",
+      "invalidSettings": "단계, 시간, 요일을 확인한 후 다시 저장하세요.",
       "describeRule": "규칙을 1,000자 이내로 설명하세요.",
       "chatNotFound": "채팅을 찾을 수 없습니다.",
       "chatEmpty": "이 채팅에는 고객이 보낸 텍스트 메시지가 없습니다.",
@@ -4104,7 +4121,57 @@
       "invalidDecision": "실행할지 무시할지 선택하세요.",
       "suggestionNotFound": "해당 제안이 더 이상 없습니다.",
       "alreadyDecided": "다른 사람이 이미 처리했습니다.",
-      "unclearAnswer": "AI의 답변이 명확하지 않습니다. 다시 시도하세요."
+      "unclearAnswer": "AI의 답변이 명확하지 않습니다. 다시 시도하세요.",
+      "invalidContact": "이름과 올바른 이메일 주소를 입력하세요.",
+      "tooManyContacts": "주소는 최대 20개까지 등록할 수 있습니다. 먼저 하나를 삭제하세요.",
+      "contactExists": "이미 목록에 있는 주소입니다.",
+      "contactNotFound": "목록에 없는 주소입니다.",
+      "contactDecided": "이미 응답한 사람입니다.",
+      "contactStopped": "이 사람이 메일 수신을 중지했으므로 주소가 목록에 남습니다.",
+      "contactUsed": "알림 단계나 규칙에서 이 주소를 사용 중입니다. 먼저 변경하세요.",
+      "confirmation": {
+        "no_mailbox": "이 CRM에 이메일이 아직 설정되지 않아 주소를 확인할 수 없습니다.",
+        "limit": "오늘은 확인 메일을 더 보낼 수 없습니다. 내일 다시 시도하세요.",
+        "failed": "확인 메일을 보내지 못했습니다. 주소를 확인하고 다시 시도하세요."
+      }
+    },
+    "tabContacts": "이메일 주소",
+    "person": {
+      "assigned": "채팅 담당자",
+      "manager": "관리자",
+      "owner": "워크스페이스 소유자",
+      "contact": {
+        "pending": "{name} (미확인)",
+        "stopped": "{name} (중지됨)"
+      },
+      "add": "이메일 주소 추가…"
+    },
+    "contacts": {
+      "description": "이메일로 알림을 받을 수 있는 팀 외부 사람들입니다. 고객 정보가 잘못된 주소로 가지 않도록 각자 한 번 확인합니다.",
+      "empty": "아직 주소가 없습니다.",
+      "addTitle": "이메일 주소 추가",
+      "addDescription": "확인 메일이 전송됩니다. 확인하기 전까지는 관리자가 알림을 대신 받습니다.",
+      "name": "이름",
+      "email": "이메일 주소",
+      "cancel": "취소",
+      "add": "추가",
+      "added": "{email} 추가됨",
+      "sent": "{email}(으)로 확인 메일을 보냈습니다",
+      "resend": "다시 보내기",
+      "remove": "삭제",
+      "removeLabel": "{name} 삭제",
+      "failed": "처리하지 못했습니다. 다시 시도하세요.",
+      "status": {
+        "pending": "확인 대기 중",
+        "confirmed": "알림 수신 중",
+        "stopped": "메일 수신을 중지했습니다. 관리자가 이 알림을 받습니다."
+      }
+    },
+    "confirmEmail": {
+      "subject": "{workspace}의 고객 알림을 받으시겠습니까?",
+      "body": "{workspace}에서 고객 응대가 필요할 때 메일을 보내려고 합니다. 동의하려면 이 페이지를 여세요:",
+      "button": "페이지 열기",
+      "ignore": "모르는 곳이라면 이 메일을 무시하세요. 알림이 전송되지 않습니다."
     }
   },
   "BroadcastLists": {
@@ -4312,7 +4379,7 @@
     },
     "waiting": {
       "title": "아무도 답하지 않은 경우",
-      "body": "설정한 시간이 지나면 대화 담당자에게, 그다음 관리자에게 이메일이 갑니다. 크레딧을 사용하지 않습니다."
+      "body": "한 시간 후에는 한 사람에게, 두 시간 후에는 다음 사람에게, 그다음에는 소유자에게 메일이 갑니다. 시간과 대상은 직접 정합니다. 크레딧을 사용하지 않습니다."
     }
   },
   "AiStatus": {
@@ -4335,6 +4402,26 @@
       "no_rules": "켜진 규칙이 없습니다.",
       "locked": "AI 슈퍼비전 패키지가 필요합니다.",
       "not_ready": "규칙은 켜져 있지만 AI가 아직 연결되지 않았습니다."
+    }
+  },
+  "AlertEmail": {
+    "unknownTitle": "사용할 수 없는 링크입니다",
+    "unknownBody": "주소가 삭제되었을 수 있습니다. 이 주소로는 알림이 전송되지 않습니다.",
+    "agree": "예, 알림을 받겠습니다",
+    "refuse": "아니요",
+    "stop": "메일 수신 중지",
+    "failed": "처리하지 못했습니다. 다시 시도하세요.",
+    "pending": {
+      "title": "{workspace}의 고객 알림을 받으시겠습니까?",
+      "body": "{workspace}에서 고객 응대가 필요할 때 {email}(으)로 메일을 보내려고 합니다."
+    },
+    "confirmed": {
+      "title": "{workspace}의 알림을 받고 있습니다",
+      "body": "고객 응대가 필요하면 {email}(으)로 메일이 전송됩니다."
+    },
+    "stopped": {
+      "title": "{workspace}의 알림을 받지 않습니다",
+      "body": "{email}(으)로 알림이 전송되지 않습니다."
     }
   }
 }

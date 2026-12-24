@@ -102,8 +102,8 @@ vec3 dallah(vec3 p) {
   float lid = cone(p - vec3(0.0, 0.84, 0.0), 0.2, 0.36, 0.05);
   // Long curved beak, the part everyone recognises.
   float spout = limb(p, vec3(0.2, 0.12, 0.0), vec3(0.62, 0.2, 0.0), 0.17, 0.12);
-  spout = smin(spout, limb(p, vec3(0.62, 0.2, 0.0), vec3(0.93, 0.42, 0.0), 0.12, 0.075), 0.08);
-  spout = smin(spout, limb(p, vec3(0.93, 0.42, 0.0), vec3(1.1, 0.72, 0.0), 0.075, 0.02), 0.06);
+  spout = smin(spout, limb(p, vec3(0.62, 0.2, 0.0), vec3(0.93, 0.42, 0.0), 0.12, 0.076), 0.08);
+  spout = smin(spout, limb(p, vec3(0.93, 0.42, 0.0), vec3(1.1, 0.72, 0.0), 0.076, 0.02), 0.06);
   d = smin(d, spout, 0.1);
   float grip = limb(p, vec3(-0.3, 0.46, 0.0), vec3(-0.68, 0.5, 0.0), 0.05, 0.06);
   grip = smin(grip, limb(p, vec3(-0.68, 0.5, 0.0), vec3(-0.86, 0.22, 0.0), 0.06, 0.07), 0.2);

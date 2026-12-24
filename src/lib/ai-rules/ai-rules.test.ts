@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { draftFrom, readJson, readingFrom } from './ask'
-import { alertRecipient, waitedLongEnough } from './no-reply'
-import { personId, type Team } from './team'
-import { DEFAULT_SETTINGS, type AlertSettings } from './types'
-import { parseActions, parseDraft, parseSettings } from './validate'
+import { isContactUsed } from './contacts'
+import { stepRecipient, waitedLongEnough } from './no-reply'
+import { personId, recipientFor, type Team, type TeamContact } from './team'
+import { DEFAULT_SETTINGS, type AlertPlan, type AlertSettings } from './types'
+import { currentPlans, parseActions, parseDraft, parseSettings } from './validate'
 import { workingMinutes } from './working-hours'
 
-const targets = { memberIds: new Set(['sara', 'omar']), tagIds: new Set(['urgent']) }
+const targets = {
+  memberIds: new Set(['sara', 'omar']),
+  tagIds: new Set(['urgent']),
+  contactIds: new Set(['c1']),
+}
 
 describe('parseActions', () => {
   it('keeps valid actions once', () => {
@@ -16,6 +21,7 @@ describe('parseActions', () => {
           { type: 'assign', to: 'manager', extra: 1 },
           { type: 'notify', to: 'sara' },
           { type: 'notify', to: 'sara' },
+          { type: 'notify', to: 'email:c1' },
           { type: 'tag', tag_id: 'urgent' },
           { type: 'pause_ai' },
         ],
@@ -24,6 +30,7 @@ describe('parseActions', () => {
     ).toEqual([
       { type: 'assign', to: 'manager' },
       { type: 'notify', to: 'sara' },
+      { type: 'notify', to: 'email:c1' },
       { type: 'tag', tag_id: 'urgent' },
       { type: 'pause_ai' },
     ])
@@ -33,6 +40,8 @@ describe('parseActions', () => {
     [[]],
     ['assign'],
     [[{ type: 'assign', to: 'someone-elsewhere' }]],
+    [[{ type: 'assign', to: 'email:c1' }]],
+    [[{ type: 'notify', to: 'email:other-workspace' }]],
     [[{ type: 'tag', tag_id: 'other-workspace' }]],
     [[{ type: 'refund' }]],
     [[{ type: 'assign', to: 'sara' }, { type: 'assign', to: 'omar' }]],
@@ -53,25 +62,58 @@ describe('parseActions', () => {
 })
 
 describe('parseSettings', () => {
-  const ids = targets.memberIds
+  const step = { id: 's1', after: 60, to: 'assigned' }
+  const all: AlertPlan = { id: 'p1', audience: 'all', tag_id: null, steps: [step] }
+
   it('accepts the defaults and a manager from the team', () => {
-    expect(parseSettings(DEFAULT_SETTINGS, ids)).toEqual(DEFAULT_SETTINGS)
-    expect(parseSettings({ ...DEFAULT_SETTINGS, manager_id: 'sara' }, ids)?.manager_id).toBe('sara')
-    expect(
-      parseSettings({ ...DEFAULT_SETTINGS, manager_after_minutes: null }, ids)?.manager_after_minutes,
-    ).toBeNull()
+    expect(parseSettings(DEFAULT_SETTINGS, targets)).toEqual(DEFAULT_SETTINGS)
+    expect(parseSettings({ ...DEFAULT_SETTINGS, manager_id: 'sara' }, targets)?.manager_id).toBe(
+      'sara',
+    )
+  })
+
+  it('accepts steps for people and addresses, and puts them in order', () => {
+    const steps = [
+      { id: 'c', after: 180, to: 'owner' },
+      { id: 'a', after: 60, to: 'email:c1' },
+      { id: 'b', after: 120, to: 'omar' },
+    ]
+    const plans = [
+      { id: 'p1', audience: 'new', tag_id: 'ignored', steps },
+      { id: 'p2', audience: 'tag', tag_id: 'urgent', steps: [step] },
+    ]
+    expect(parseSettings({ ...DEFAULT_SETTINGS, plans }, targets)?.plans).toEqual([
+      { id: 'p1', audience: 'new', tag_id: null, steps: [steps[1], steps[2], steps[0]] },
+      plans[1],
+    ])
   })
 
   it.each([
     [{ manager_id: 'stranger' }],
-    [{ no_reply_minutes: 0 }],
-    [{ no_reply_minutes: 1.5 }],
-    [{ manager_after_minutes: undefined }],
     [{ timezone: 'Mars/Base' }],
     [{ hours_only: true, work_days: [] }],
     [{ work_start: 1440 }],
+    [{ plans: undefined }],
+    [{ no_reply_on: true, plans: [] }],
+    [{ plans: [{ ...all, steps: [] }] }],
+    [{ plans: [{ ...all, steps: [{ ...step, after: 0 }] }] }],
+    [{ plans: [{ ...all, steps: [{ ...step, after: 1.5 }] }] }],
+    [{ plans: [{ ...all, steps: [{ ...step, after: 4321 }] }] }],
+    [{ plans: [{ ...all, steps: [{ ...step, to: 'stranger' }] }] }],
+    [{ plans: [{ ...all, steps: [{ ...step, to: 'email:c9' }] }] }],
+    [{ plans: [{ ...all, steps: [step, step] }] }],
+    [{ plans: [{ ...all, audience: 'tag', tag_id: 'deleted' }] }],
+    [{ plans: [all, { ...all, steps: [{ ...step, id: 's2' }] }] }],
   ])('refuses %j', (change) => {
-    expect(parseSettings({ ...DEFAULT_SETTINGS, ...change }, ids)).toBeNull()
+    expect(parseSettings({ ...DEFAULT_SETTINGS, ...change }, targets)).toBeNull()
+  })
+
+  it('shows saved steps as they work once people and tags are gone', () => {
+    const left = { ...all, steps: [step, { id: 's2', after: 90, to: 'left' }] }
+    const untagged: AlertPlan = { ...all, id: 'p2', audience: 'tag', tag_id: 'deleted' }
+    expect(currentPlans([untagged, left], targets)).toEqual([
+      { ...all, steps: [step, { id: 's2', after: 90, to: 'manager' }] },
+    ])
   })
 })
 
@@ -107,34 +149,65 @@ describe('workingMinutes', () => {
 })
 
 describe('who hears about a waiting customer', () => {
-  const team: Team = { ownerId: 'owner', managerId: 'manager', memberIds: new Set(['owner', 'manager', 'sara']) }
-  const first = { step: 1 as const, first_user_id: null }
+  const contact = (id: string, status: TeamContact['status']): [string, TeamContact] => [
+    id,
+    { id, name: id, email: `${id}@example.com`, status, token: 't' },
+  ]
+  const team: Team = {
+    ownerId: 'owner',
+    managerId: 'manager',
+    memberIds: new Set(['owner', 'manager', 'sara']),
+    contacts: new Map([
+      contact('yes', 'confirmed'),
+      contact('waiting', 'pending'),
+      contact('no', 'stopped'),
+    ]),
+  }
+  const member = (userId: string) => ({ kind: 'member', userId })
 
-  it('starts with the person on the chat, else the manager', () => {
-    expect(alertRecipient({ ...first, assigned_agent_id: 'sara' }, team)).toBe('sara')
-    expect(alertRecipient({ ...first, assigned_agent_id: null }, team)).toBe('manager')
-    expect(alertRecipient({ ...first, assigned_agent_id: 'left-the-team' }, team)).toBe('manager')
+  it('is the person on the chat, else the manager', () => {
+    const step = { recipient: 'assigned' as const }
+    expect(stepRecipient({ ...step, assigned_agent_id: 'sara' }, team)).toEqual(member('sara'))
+    expect(stepRecipient({ ...step, assigned_agent_id: null }, team)).toEqual(member('manager'))
+    expect(stepRecipient({ ...step, assigned_agent_id: 'left' }, team)).toEqual(member('manager'))
   })
 
-  it('then goes to someone who has not heard yet', () => {
-    const second = { step: 2 as const, assigned_agent_id: null }
-    expect(alertRecipient({ ...second, first_user_id: 'sara' }, team)).toBe('manager')
-    expect(alertRecipient({ ...second, first_user_id: 'manager' }, team)).toBe('owner')
-    expect(
-      alertRecipient({ ...second, first_user_id: 'owner' }, { ...team, managerId: 'owner' }),
-    ).toBeNull()
+  it('is whoever the step names', () => {
+    const step = { assigned_agent_id: 'sara' }
+    expect(stepRecipient({ ...step, recipient: 'owner' }, team)).toEqual(member('owner'))
+    expect(stepRecipient({ ...step, recipient: 'email:yes' }, team)).toMatchObject({
+      kind: 'contact',
+      contact: { email: 'yes@example.com' },
+    })
+  })
+
+  it('is the manager when an address has not agreed, or is gone', () => {
+    for (const id of ['waiting', 'no', 'removed']) {
+      expect(recipientFor(team, `email:${id}`)).toEqual(member('manager'))
+    }
+  })
+
+  it('knows when an address is still used', () => {
+    const plan: AlertPlan = {
+      id: 'p',
+      audience: 'all',
+      tag_id: null,
+      steps: [{ id: 's', after: 5, to: 'email:yes' }],
+    }
+    expect(isContactUsed('yes', [], [plan])).toBe(true)
+    expect(isContactUsed('yes', [{ actions: [{ type: 'notify', to: 'email:yes' }] }], [])).toBe(true)
+    expect(isContactUsed('no', [{ actions: [{ type: 'pause_ai' }] }], [plan])).toBe(false)
   })
 
   it('waits for working hours when asked to', () => {
-    const due = { step: 1 as const, waiting_since: '2026-12-24T20:00:00+03:00' }
+    const due = { after_minutes: 15, waiting_since: '2026-12-24T20:00:00+03:00' }
+    const hours = { ...DEFAULT_SETTINGS, hours_only: true }
     const now = new Date('2026-12-27T09:10:00+03:00')
     expect(waitedLongEnough(due, DEFAULT_SETTINGS, now)).toBe(true)
-    expect(waitedLongEnough(due, { ...DEFAULT_SETTINGS, hours_only: true }, now)).toBe(false)
+    expect(waitedLongEnough(due, hours, now)).toBe(false)
     const later = new Date('2026-12-27T09:15:00+03:00')
-    expect(waitedLongEnough(due, { ...DEFAULT_SETTINGS, hours_only: true }, later)).toBe(true)
-    expect(
-      waitedLongEnough({ ...due, step: 2 }, { ...DEFAULT_SETTINGS, hours_only: true }, later),
-    ).toBe(false)
+    expect(waitedLongEnough(due, hours, later)).toBe(true)
+    expect(waitedLongEnough({ ...due, after_minutes: 25 }, hours, later)).toBe(false)
   })
 
   it('does not send a rule to someone who left', () => {
@@ -160,7 +233,11 @@ describe('reading the AI answer', () => {
   })
 
   it('turns codes into people and tags, and drops what is unknown', () => {
-    const people = { members: [{ id: 'sara', name: 'Sara' }], tags: [{ id: 'urgent', name: 'Urgent' }] }
+    const people = {
+      members: [{ id: 'sara', name: 'Sara' }],
+      tags: [{ id: 'urgent', name: 'Urgent' }],
+      contacts: [{ id: 'c1', name: 'Delivery', email: 'd@example.com', status: 'confirmed' as const }],
+    }
     const draft = draftFrom(
       JSON.stringify({
         name: 'Late delivery',
@@ -170,6 +247,8 @@ describe('reading the AI answer', () => {
           { type: 'assign', to: 'manager' },
           { type: 'tag', tag: 'T1' },
           { type: 'tag', tag: 'T7' },
+          { type: 'notify', to: 'E1' },
+          { type: 'notify', to: 'E4' },
           { type: 'refund' },
         ],
         not_possible: ['Give a refund', 3],
@@ -179,7 +258,11 @@ describe('reading the AI answer', () => {
     expect(draft).toEqual({
       name: 'Late delivery',
       when_text: 'They complain about a late delivery',
-      actions: [{ type: 'assign', to: 'sara' }, { type: 'tag', tag_id: 'urgent' }],
+      actions: [
+        { type: 'assign', to: 'sara' },
+        { type: 'tag', tag_id: 'urgent' },
+        { type: 'notify', to: 'email:c1' },
+      ],
       not_possible: ['Give a refund'],
     })
   })

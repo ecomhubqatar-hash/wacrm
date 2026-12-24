@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events'
-import { alertPerson } from './alert'
-import { personId, type Team } from './team'
+import { alertRecipient } from './alert'
+import { personId, recipientFor, type Team } from './team'
 import type { RuleAction } from './types'
 
 export interface Noticed {
@@ -58,9 +58,7 @@ async function applyAction(
       })
       return true
     case 'notify': {
-      const userId = personId(team, action.to)
-      if (!userId) return false
-      await alertPerson(db, accountId, userId, [
+      await alertRecipient(db, accountId, recipientFor(team, action.to), team.managerId, [
         { type: 'ai_rule', conversationId, contactId, title: noticed.title, body: noticed.body },
       ])
       return true

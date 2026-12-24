@@ -1,14 +1,22 @@
 import { useTranslations } from "next-intl";
-import type { RuleAction } from "@/lib/ai-rules/types";
+import { contactIdOf, type RuleAction } from "@/lib/ai-rules/types";
 import type { ReadyInfo } from "./rules-page";
 
 /** Describes a rule's action in words, with the names of people and tags. */
-export function useActionText({ members, tags }: Pick<ReadyInfo, "members" | "tags">) {
+export function useActionText({
+  members,
+  tags,
+  contacts,
+}: Pick<ReadyInfo, "members" | "tags" | "contacts">) {
   const t = useTranslations("AiRules.action");
-  const person = (to: string) =>
-    to === "manager" || to === "owner"
-      ? t(to)
-      : (members.find((m) => m.id === to)?.name ?? t("gone"));
+  const person = (to: string) => {
+    if (to === "manager" || to === "owner") return t(to);
+    const contact = contactIdOf(to);
+    const known = contact
+      ? contacts.find((c) => c.id === contact)
+      : members.find((m) => m.id === to);
+    return known?.name ?? t("gone");
+  };
   return (action: RuleAction): string => {
     switch (action.type) {
       case "assign":
