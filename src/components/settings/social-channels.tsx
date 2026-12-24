@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChannelIcon, CHANNEL_NAMES } from '@/components/inbox/channel-icon';
+import { recallView, useRememberView } from '@/lib/view-cache';
 import { SettingsPanelHead } from './settings-panel-head';
 
 interface Channel {
@@ -38,8 +39,11 @@ interface Status {
 
 export function SocialChannels() {
   const t = useTranslations('SocialChannels');
-  const [status, setStatus] = useState<Status | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<Status | null>(
+    () => recallView<Status>('settings:social') ?? null,
+  );
+  const [loading, setLoading] = useState(() => !recallView('settings:social'));
+  useRememberView('settings:social', status ?? undefined);
   const [token, setToken] = useState('');
   const [pages, setPages] = useState<PageOption[] | null>(null);
   const [includeIg, setIncludeIg] = useState<Record<string, boolean>>({});

@@ -22,6 +22,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useCan } from "@/hooks/use-can"
 import { useTranslations } from "next-intl"
 import type { Automation } from "@/types"
+import { recallView, useRememberView } from "@/lib/view-cache"
 import { Button } from "@/components/ui/button"
 import { GatedButton } from "@/components/ui/gated-button"
 import { Switch } from "@/components/ui/switch"
@@ -63,7 +64,10 @@ export default function AutomationsPage() {
   const canCreate = useCan("send-messages")
   const t = useTranslations("Automations.list")
   const tGate = useTranslations("GatedButton")
-  const [automations, setAutomations] = useState<Automation[] | null>(null)
+  const [automations, setAutomations] = useState<Automation[] | null>(
+    () => recallView<Automation[]>("automations") ?? null,
+  )
+  useRememberView("automations", automations ?? undefined)
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Automation | null>(null)
   const [deleting, setDeleting] = useState(false)

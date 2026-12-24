@@ -20,6 +20,7 @@ import {
   type OverviewRange,
 } from '@/lib/dashboard/overview'
 import { derivePresence } from '@/lib/presence'
+import { recallView, rememberView, useRememberView } from '@/lib/view-cache'
 
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AttentionRow } from '@/components/dashboard/attention-row'
@@ -36,6 +37,8 @@ import { TeamCard } from '@/components/dashboard/team-card'
 const POLL_MS = 60_000
 const REALTIME_DEBOUNCE_MS = 2_000
 
+const overviewKey = (days: OverviewRange) => `dashboard:overview:${days}`
+
 export default function DashboardPage() {
   return (
     <Suspense fallback={null}>
@@ -51,12 +54,20 @@ function DashboardPageInner() {
   const range = parseOverviewRange(searchParams.get('range'))
   const { defaultCurrency, profile } = useAuth()
 
-  const [overview, setOverview] = useState<DashboardOverview | null>(null)
+  const [overview, setOverview] = useState<DashboardOverview | null>(
+    () => recallView<DashboardOverview>(overviewKey(range)) ?? null,
+  )
   // undefined = loading, null = unavailable (migration 062 not run)
-  const [channelStats, setChannelStats] = useState<ChannelStats[] | null | undefined>(undefined)
+  const [channelStats, setChannelStats] = useState<ChannelStats[] | null | undefined>(
+    () => recallView<ChannelStats[]>('dashboard:channels'),
+  )
   const [failed, setFailed] = useState(false)
-  const [activity, setActivity] = useState<ActivityItem[] | null>(null)
-  const [activityLoading, setActivityLoading] = useState(true)
+  const [activity, setActivity] = useState<ActivityItem[] | null>(
+    () => recallView<ActivityItem[]>('dashboard:activity') ?? null,
+  )
+  const [activityLoading, setActivityLoading] = useState(() => !recallView('dashboard:activity'))
+  useRememberView('dashboard:channels', channelStats ?? undefined)
+  useRememberView('dashboard:activity', activity ?? undefined)
   const [now, setNow] = useState(() => Date.now())
   const requestRef = useRef(0)
   const debounceRef = useRef<number | null>(null)
@@ -66,6 +77,7 @@ function DashboardPageInner() {
     loadOverview(createClient(), days, browserTimeZone())
       .then((data) => {
         if (request !== requestRef.current) return
+        rememberView(overviewKey(days), data)
         setOverview(data)
         setFailed(false)
         setNow(Date.now())
@@ -131,7 +143,9 @@ function DashboardPageInner() {
     [router, searchParams],
   )
 
-  const data = overview?.days === range ? overview : null
+  const data = overview?.days === range
+    ? overview
+    : (recallView<DashboardOverview>(overviewKey(range)) ?? null)
 
   const onlineCount = useMemo(
     () =>

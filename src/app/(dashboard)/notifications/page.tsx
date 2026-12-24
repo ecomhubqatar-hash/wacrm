@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { notificationText } from "@/lib/notifications/notification-text";
+import { recallView, useRememberView } from "@/lib/view-cache";
 
 // Icon per notification type. Only one type exists today
 // (conversation_assigned) but this keeps future types a one-line add.
@@ -27,11 +28,18 @@ export default function NotificationsPage() {
   const router = useRouter();
   const { accountId } = useAuth();
   const [notifications, setNotifications] = useState<Notification[] | null>(
-    null,
+    () => recallView<Notification[]>("notifications") ?? null,
   );
   const [error, setError] = useState<string | null>(null);
-  const [actorNames, setActorNames] = useState<Record<string, string>>({});
-  const [contactNames, setContactNames] = useState<Record<string, string>>({});
+  const [actorNames, setActorNames] = useState<Record<string, string>>(
+    () => recallView<Record<string, string>>("notifications:actors") ?? {},
+  );
+  const [contactNames, setContactNames] = useState<Record<string, string>>(
+    () => recallView<Record<string, string>>("notifications:contacts") ?? {},
+  );
+  useRememberView("notifications", notifications ?? undefined);
+  useRememberView("notifications:actors", actorNames);
+  useRememberView("notifications:contacts", contactNames);
   const [markingAll, setMarkingAll] = useState(false);
 
   const load = useCallback(async () => {
