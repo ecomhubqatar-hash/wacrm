@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/use-auth";
 import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
+import { wakeBots } from "@/lib/flows/wake";
 
 interface AiThreadBannerProps {
   conversationId: string;
@@ -79,6 +80,7 @@ export function AiThreadBanner({
           return;
         }
         setPaused(paused);
+        wakeBots();
         onChange?.({
           ai_autoreply_disabled: paused,
           // Take over assigns to the acting agent; resume releases only

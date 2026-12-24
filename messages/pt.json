@@ -131,7 +131,8 @@
     "botStudio": "Estúdio de bots",
     "accountMenu": "Menu da conta",
     "deals": "Negócios",
-    "clients": "Assinantes"
+    "clients": "Assinantes",
+    "broadcastLists": "Listas de transmissão"
   },
   "Header": {
     "notifications": "Notificações",
@@ -818,7 +819,10 @@
       "toastCustomFieldsFailed": "Falha ao salvar os campos personalizados",
       "toastTemplateSent": "Modelo \"{name}\" enviado",
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
-      "networkError": "erro de rede"
+      "networkError": "erro de rede",
+      "broadcasts": "Transmissões",
+      "broadcastsOn": "Recebe suas transmissões.",
+      "broadcastsOff": "Descadastrado. Fica fora de todas as transmissões."
     },
     "importModal": {
       "title": "Importar contatos",
@@ -1095,7 +1099,17 @@
       "toastResumeStartedCapped": "Enviando para {count} destinatários em segundo plano. Outros {remaining} precisarão de mais uma execução.",
       "toastResumeFailed": "Não foi possível retomar: {error}",
       "unknownError": "Erro desconhecido",
-      "unknownContact": "Desconhecido"
+      "unknownContact": "Desconhecido",
+      "show": {
+        "sent": "Enviadas",
+        "delivered": "Entregues",
+        "unread": "Não lidas",
+        "read": "Lidas",
+        "replied": "Respondidas",
+        "noReply": "Sem resposta",
+        "waiting": "Aguardando envio",
+        "failed": "Falhas"
+      }
     },
     "new": {
       "title": "Novo disparo",
@@ -1133,7 +1147,8 @@
           "all": "Todos os contatos",
           "tags": "Filtrar por tags",
           "customField": "Campo personalizado",
-          "csv": "Enviar CSV"
+          "csv": "Enviar CSV",
+          "list": "Lista de transmissão"
         },
         "allDesc": "Enviar para todos os {count} contatos do seu banco de dados.",
         "allDescLoading": "Enviar para todos os contatos do seu banco de dados.",
@@ -1164,7 +1179,11 @@
         "audienceSummary": "Resumo do público",
         "calculating": "Calculando…",
         "estimatedRecipients": "destinatários estimados",
-        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa."
+        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa.",
+        "listDesc": "Envie para uma das suas listas salvas.",
+        "selectList": "Selecione uma lista",
+        "noLists": "Ainda não há listas. Crie uma em Campanhas, Listas de transmissão.",
+        "listMembers": "{count, plural, =1 {1 membro} other {# membros}}"
       },
       "personalize": {
         "title": "Personalizar variáveis",
@@ -1225,7 +1244,8 @@
         "estimatedReach": "Alcance estimado",
         "language": "Idioma",
         "confirmTitle": "Confirmar disparo",
-        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita."
+        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita.",
+        "audienceList": "Lista de transmissão"
       }
     },
     "sending": {
@@ -1518,12 +1538,7 @@
       "delete": "Excluir",
       "triggerKeywordNone": "Acionado por palavra-chave (nenhuma definida)",
       "triggerKeyword": "Acionado por: {keywords}",
-      "triggerFirstInbound": "Acionado pela primeira mensagem recebida de um contato",
-      "triggerManual": "Acionamento manual",
       "cloneFailedStatus": "Falha ao clonar: {status}",
-      "triggerFirstDaily": "Começa na primeira mensagem do cliente no dia",
-      "triggerReopened": "Começa quando uma conversa fechada é reaberta",
-      "triggerNoKeyword": "Começa para qualquer mensagem que nenhum outro bot trate",
       "on": "Ligado",
       "off": "Desligado",
       "onOffLabel": "Ligar ou desligar {name}",
@@ -1538,7 +1553,8 @@
       "searchPlaceholder": "Buscar bots",
       "filterAll": "Todos os bots",
       "noMatch": "Nenhum bot encontrado.",
-      "moreFor": "Mais opções para {name}"
+      "moreFor": "Mais opções para {name}",
+      "triggerOther": "Gatilho: {trigger}"
     },
     "edit": {
       "notFound": "Fluxo não encontrado.",
@@ -1568,9 +1584,6 @@
     "builder": {
       "triggerTitle": "Gatilho",
       "whenLabel": "Quando…",
-      "triggerKeywordTitle": "Uma mensagem contém uma palavra-chave",
-      "triggerFirstInboundTitle": "Primeira mensagem recebida do cliente",
-      "triggerManualTitle": "Somente manual (sem acionamento automático)",
       "keywordsLabel": "Palavras-chave (separadas por vírgula)",
       "keywordsPlaceholder": "suporte, ajuda, oi",
       "entryNodeTitle": "Nó de entrada:",
@@ -1659,9 +1672,10 @@
       },
       "categories": {
         "messaging": "Mensagens",
-        "logic": "Lógica e dados",
-        "flow": "Controle de fluxo",
-        "actions": "Ações"
+        "logic": "Lógica e fluxo",
+        "ai": "IA",
+        "customers": "Clientes e conversas",
+        "data": "Dados e outros sistemas"
       },
       "nodes": {
         "start": {
@@ -1673,11 +1687,11 @@
           "blurb": "Envia uma mensagem de texto no WhatsApp"
         },
         "send_buttons": {
-          "label": "Enviar botões",
-          "blurb": "Envia botões de resposta rápida"
+          "label": "Enviar mensagem interativa",
+          "blurb": "Envia uma mensagem com botões de resposta"
         },
         "send_list": {
-          "label": "Enviar lista",
+          "label": "Enviar lista interativa",
           "blurb": "Envia uma lista de opções para o cliente selecionar"
         },
         "send_media": {
@@ -1685,15 +1699,15 @@
           "blurb": "Envia uma imagem, vídeo ou documento"
         },
         "collect_input": {
-          "label": "Coletar resposta",
-          "blurb": "Faz uma pergunta e salva a resposta"
+          "label": "Fazer uma pergunta",
+          "blurb": "Pergunta algo e salva a resposta"
         },
         "condition": {
           "label": "Se / senão",
           "blurb": "Ramifica com base em uma regra"
         },
         "set_tag": {
-          "label": "Marcar contato",
+          "label": "Adicionar/remover etiquetas",
           "blurb": "Adiciona ou remove uma tag do contato"
         },
         "handoff": {
@@ -1709,27 +1723,27 @@
           "blurb": "Envia um modelo aprovado, mesmo após 24 horas"
         },
         "ai_reply": {
-          "label": "Resposta com IA",
+          "label": "Gerar resposta com IA",
           "blurb": "Deixa o assistente de IA responder ao cliente"
         },
         "switch": {
-          "label": "Comparar resposta",
+          "label": "Conforme a resposta",
           "blurb": "Segue um caminho diferente para cada resposta"
         },
         "business_hours": {
-          "label": "Horário de atendimento",
+          "label": "Condição de horário de atendimento",
           "blurb": "Divide conforme você está aberto agora ou não"
         },
         "delay": {
-          "label": "Esperar",
+          "label": "Tempo de espera",
           "blurb": "Pausa por minutos, horas ou dias"
         },
         "set_field": {
-          "label": "Atualizar contato",
-          "blurb": "Salva um valor no contato"
+          "label": "Definir/remover dados do cliente",
+          "blurb": "Salva ou apaga um dado do cliente"
         },
         "assign_agent": {
-          "label": "Atribuir conversa",
+          "label": "Atribuir agente",
           "blurb": "Passa a conversa a um membro da equipe e continua"
         },
         "close_conversation": {
@@ -1737,8 +1751,32 @@
           "blurb": "Marca a conversa como fechada"
         },
         "http_request": {
-          "label": "Chamar endereço web",
+          "label": "Chamar API",
           "blurb": "Envia ou busca dados de outro sistema"
+        },
+        "send_location": {
+          "label": "Enviar localização",
+          "blurb": "Envia um ponto no mapa, como sua loja"
+        },
+        "wait_until": {
+          "label": "Esperar até",
+          "blurb": "Pausa até uma hora do dia"
+        },
+        "add_to_list": {
+          "label": "Adicionar a listas de transmissão",
+          "blurb": "Adiciona o cliente a uma lista ou o remove"
+        },
+        "opt_out": {
+          "label": "Descadastrar",
+          "blurb": "Para de enviar transmissões a este cliente"
+        },
+        "format_date": {
+          "label": "Formatar data",
+          "blurb": "Escreve uma data do jeito que você quer"
+        },
+        "format_phone": {
+          "label": "Formatar celular",
+          "blurb": "Adiciona o código do país e arruma o número"
         }
       },
       "branches": {
@@ -1751,9 +1789,6 @@
         "cantAnswer": "Não sabe responder",
         "anythingElse": "Qualquer outra"
       },
-      "triggerFirstDailyTitle": "Primeira mensagem do cliente no dia",
-      "triggerReopenedTitle": "Cliente escreve numa conversa fechada",
-      "triggerNoKeywordTitle": "Qualquer mensagem que nenhum outro bot trate",
       "channelFilterLabel": "Somente nestes números de WhatsApp",
       "channelFilterAll": "Todos os números",
       "channelDefault": "padrão",
@@ -1763,7 +1798,17 @@
         "first_daily_message": "Começa na primeira mensagem do cliente em cada dia (horário do Catar).",
         "conversation_reopened": "Começa quando o cliente volta a escrever numa conversa que a equipe fechou.",
         "no_keyword_match": "Um bot geral: começa para qualquer mensagem que nenhuma palavra-chave ou outro bot tratou.",
-        "manual": "Nunca começa sozinho. Use-o em automações ou inicie-o manualmente."
+        "manual": "Nunca começa sozinho. Use-o em automações ou inicie-o manualmente.",
+        "any_message": "Começa a cada mensagem, a menos que um bot mais específico, como o de palavra-chave, comece antes.",
+        "message_from_ad": "Começa quando um cliente toca em um anúncio seu do Facebook ou Instagram e escreve.",
+        "lead_from_ad": "Igual à mensagem vinda de um anúncio, mas só para quem nunca escreveu antes.",
+        "conversation_opened": "Começa quando uma conversa é aberta: um novo cliente escreve, chega mensagem numa conversa fechada ou a equipe a reabre.",
+        "conversation_closed": "Começa quando a equipe fecha uma conversa. Bom para agradecer ou pedir uma avaliação.",
+        "agent_assigned": "Começa quando uma conversa é atribuída a alguém da equipe.",
+        "new_contact": "Começa quando um cliente é adicionado, à mão ou por escrever. Importações do Excel com muitos clientes não o iniciam; use uma transmissão.",
+        "contact_field_changed": "Começa quando um dado do cliente muda. O novo valor é salvo como {variable}.",
+        "template_delivered": "Começa quando um modelo enviado chega ao telefone do cliente.",
+        "webhook": "Começa quando outro sistema, como sua loja online ou uma planilha do Google, envia um número de telefone ao endereço abaixo."
       },
       "studio": {
         "template": "Modelo",
@@ -1839,7 +1884,38 @@
         "addSavedValue": "Adicionar valor a salvar",
         "saveFromReplyHelp": "Esquerda: onde o valor está na resposta, como data.status. Direita: o nome para usar depois, como {{vars.status}}.",
         "whenItWorks": "Quando funcionar, ir para",
-        "whenItFails": "Quando falhar, ir para"
+        "whenItFails": "Quando falhar, ir para",
+        "emptyClearsField": "Deixe vazio para apagar o dado.",
+        "mapPaste": "Cole um link do Google Maps ou uma posição",
+        "mapHelp": "No Google Maps no computador, clique com o botão direito na sua loja e clique nos números no topo para copiá-los.",
+        "mapUnread": "Não há posição aí. Links curtos não a contêm: abra o link no navegador e copie o endereço longo, ou digite os números abaixo.",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "placeName": "Nome do lugar (opcional)",
+        "placeAddress": "Endereço (opcional)",
+        "waitUntilTime": "Esperar até",
+        "onDays": "Nestes dias",
+        "onDaysHelp": "Não escolha nenhum para qualquer dia.",
+        "waitUntilHelp": "Se a hora já passou hoje, o bot espera o próximo dia que se encaixe. Após 24 horas sem mensagem do cliente, só modelos podem ser enviados.",
+        "listAction": "O que fazer",
+        "listAdd": "Adicionar o cliente a uma lista",
+        "listRemove": "Remover o cliente de uma lista",
+        "broadcastList": "Lista de transmissão",
+        "pickList": "Escolha uma lista",
+        "noLists": "Ainda não há listas. Crie uma em Campanhas → Listas de transmissão.",
+        "optOutAction": "Transmissões para este cliente",
+        "optOutStop": "Parar",
+        "optOutResume": "Voltar a enviar",
+        "optOutHelp": "Clientes descadastrados ficam fora de todas as transmissões. Você ainda pode conversar com eles e mudar isso na ficha do cliente.",
+        "saveResultAs": "Salvar o resultado como",
+        "saveResultHelp": "Use nas próximas etapas como {variable}.",
+        "dateValue": "Data para formatar",
+        "dateValueHelp": "Deixe vazio para agora, ou use uma resposta salva como {{vars.answer}}.",
+        "dateFormat": "Escrever assim",
+        "phoneValue": "Número para formatar",
+        "phoneDialCode": "País, para números sem código",
+        "phoneStyle": "Escrever assim",
+        "deletedList": "Lista excluída. Escolha outra."
       },
       "paletteLabel": "Blocos do bot",
       "palette": {
@@ -1847,7 +1923,47 @@
         "actions": "Ações"
       },
       "paletteSearch": "Buscar gatilhos e ações",
-      "paletteEmpty": "Nada encontrado."
+      "paletteEmpty": "Nada encontrado.",
+      "triggerGroups": {
+        "messages": "Mensagens",
+        "chats": "Conversas",
+        "customers": "Clientes",
+        "templates": "Modelos",
+        "connections": "Outros sistemas"
+      },
+      "triggers": {
+        "keyword": "Com palavra-chave",
+        "any_message": "A cada mensagem",
+        "no_keyword_match": "Sem palavra-chave correspondente",
+        "first_inbound_message": "Na primeira mensagem do cliente",
+        "first_daily_message": "Na primeira mensagem do dia",
+        "message_from_ad": "Mensagem vinda de um anúncio",
+        "conversation_opened": "Ao abrir uma conversa",
+        "conversation_closed": "Ao fechar uma conversa",
+        "conversation_reopened": "Quando o cliente volta",
+        "agent_assigned": "Ao atribuir um agente",
+        "new_contact": "Com um novo cliente",
+        "lead_from_ad": "Novo cliente vindo de um anúncio",
+        "contact_field_changed": "Ao mudar um dado do cliente",
+        "template_delivered": "Ao entregar um modelo",
+        "webhook": "Ao receber um webhook",
+        "manual": "Só manualmente"
+      },
+      "triggerSettings": {
+        "whichField": "Qual dado",
+        "anyField": "Qualquer dado",
+        "whichTemplate": "Qual modelo",
+        "anyTemplate": "Qualquer modelo",
+        "address": "Seu endereço de webhook",
+        "copy": "Copiar endereço",
+        "copied": "Endereço copiado",
+        "copyFailed": "Não foi possível copiar. Selecione o endereço e copie.",
+        "addressHelp": "Funciona quando o bot está salvo e ligado. Mantenha em segredo: quem o tiver pode iniciar este bot.",
+        "sampleHelp": "Exemplo do que enviar (POST, JSON). Depois você pode usar qualquer dado, por exemplo {{vars.order}}.",
+        "phonePath": "O telefone está em",
+        "namePath": "O nome está em",
+        "dialCode": "País, para números sem código"
+      }
     },
     "validation": {
       "noIssues": "Nenhum problema. Pronto para ativar.",
@@ -1892,7 +2008,12 @@
       "wait_days": "Esperar {count, plural, =1 {1 dia} other {# dias}}",
       "customField": "campo personalizado",
       "assignRoundRobin": "Membro da equipe menos ocupado",
-      "assignNobody": "Remover atribuição"
+      "assignNobody": "Remover atribuição",
+      "waitUntil": "Até {time}",
+      "listAdd": "Adicionar a uma lista",
+      "listRemove": "Remover de uma lista",
+      "broadcastsStop": "Sem mais transmissões",
+      "broadcastsResume": "Transmissões de novo"
     },
     "header": {
       "backToFlows": "Voltar aos fluxos",
@@ -3083,7 +3204,14 @@
       "httpNeedsUrl": "Informe o endereço web a chamar.",
       "httpNeedsHttps": "O endereço web deve começar com https://",
       "branchNotConnected": "Ligue o caminho \"{branch}\" a um bloco.",
-      "branchMissingTarget": "O caminho \"{branch}\" aponta para um bloco que não existe mais ({key})."
+      "branchMissingTarget": "O caminho \"{branch}\" aponta para um bloco que não existe mais ({key}).",
+      "startWithTemplate": "Envie um modelo antes desta etapa. Se o cliente não escreveu nas últimas 24 horas, o WhatsApp só entrega modelos.",
+      "webhookNeedsAddress": "Escolha o gatilho de webhook de novo para obter um novo endereço.",
+      "locationNeedsPosition": "Adicione a posição no mapa (latitude e longitude).",
+      "waitUntilNeedsTime": "Escolha a hora até a qual esperar.",
+      "listNeedsList": "Escolha uma lista de transmissão.",
+      "formatNeedsName": "Dê ao resultado um nome que comece com uma letra.",
+      "formatPhoneNeedsValue": "Digite o número para formatar."
     },
     "automations": {
       "needsStep": "automações ativas precisam de pelo menos uma etapa",
@@ -3654,6 +3782,8 @@
     "perYear": "Por ano",
     "paidFor": "Pagamento de",
     "years": "{count, plural, =0 {Só extras} one {# ano} other {# anos}}",
+    "extraOnlyHint": "Para números adicionados antes da renovação. A data final do cliente não muda.",
+    "extraPaymentSaved": "Pagamento de {name} salvo.",
     "chargeUntilRenewal": "Peça {amount}. Cobre {months, plural, one {# mês} other {# meses}}, até a renovação em {date}.",
     "yearlyPrice": "Plano por ano",
     "addonPaymentSaved": "Pagamento de {name} salvo.",
@@ -3761,6 +3891,131 @@
     "moreCredits": "Fazer upgrade ou adicionar créditos",
     "pricePerMonth": "{price} por mês",
     "billedYearly": "{price} cobrados por ano"
+  },
+  "BroadcastLists": {
+    "title": "Listas de transmissão",
+    "search": "Buscar listas",
+    "sortLabel": "Ordenar listas",
+    "sort": {
+      "newest": "Mais recentes primeiro",
+      "oldest": "Mais antigas primeiro",
+      "name": "Nome",
+      "members": "Mais membros"
+    },
+    "excelImport": "Importar Excel",
+    "sampleFile": "Arquivo de exemplo",
+    "quickImport": "Importação rápida",
+    "loadFailed": "Não foi possível carregar. Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente",
+    "empty": "Ainda não há listas. Importe um arquivo Excel ou crie uma lista para começar.",
+    "noMatch": "Nada corresponde à sua busca.",
+    "members": "{count, plural, =1 {1 membro} other {# membros}}",
+    "listMenu": "Opções de {name}",
+    "rename": "Renomear",
+    "delete": "Excluir",
+    "newList": "Nova lista",
+    "pickTitle": "Nenhuma lista aberta",
+    "pickHint": "Escolha uma lista para ver os membros e o que você enviou.",
+    "back": "Voltar às listas",
+    "importButton": "Importar",
+    "showMembers": "Membros",
+    "noMembersTitle": "Esta lista está vazia",
+    "noMembersHint": "Adicione clientes de um arquivo Excel ou da sua lista de clientes.",
+    "nothingSentTitle": "Nada enviado ainda",
+    "nothingSentHint": "Envie um modelo do WhatsApp e os resultados aparecerão aqui.",
+    "sendTemplate": "Enviar modelo do WhatsApp",
+    "searchMembers": "Buscar membros",
+    "removeMember": "Remover {name} desta lista",
+    "removeFailed": "Não foi possível remover o cliente: {error}",
+    "moreMembers": "Mais {count}. Use a busca para encontrá-los.",
+    "addMember": "Adicionar membros",
+    "renameTitle": "Renomear lista",
+    "nameHint": "Só a sua equipe vê este nome.",
+    "nameLabel": "Nome da lista",
+    "namePlaceholder": "Por exemplo: Oferta de verão",
+    "nameTaken": "Você já tem uma lista com este nome.",
+    "saveFailed": "Não foi possível salvar a lista: {error}",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "create": "Criar lista",
+    "deleteTitle": "Excluir \"{name}\"?",
+    "deleteHint": "Os clientes continuam no CRM e as transmissões anteriores no histórico.",
+    "deleteFailed": "Não foi possível excluir a lista: {error}",
+    "sent": {
+      "templateName": "Modelo: {name}",
+      "sent": "{count} enviadas",
+      "delivered": "{count} entregues",
+      "unread": "{count} não lidas",
+      "read": "{count} lidas",
+      "replied": "{count} responderam",
+      "noReply": "{count} sem resposta",
+      "waiting": "{count} aguardando envio",
+      "failed": "{count} falharam",
+      "reasons": "Ver motivos"
+    },
+    "addMembers": {
+      "title": "Adicionar membros",
+      "subtitle": "Escolha clientes para adicionar a {list}.",
+      "search": "Buscar nome ou telefone",
+      "tag": "Filtrar por etiqueta",
+      "anyTag": "Qualquer",
+      "loadFailed": "Não foi possível carregar seus clientes. Feche e tente novamente.",
+      "none": "Não há clientes para adicionar aqui.",
+      "selectAll": "Selecionar todos ({count})",
+      "more": "Mais {count}. Busque para reduzir a lista.",
+      "cancel": "Cancelar",
+      "add": "Adicionar ({count})",
+      "added": "{count, plural, =1 {1 cliente adicionado} other {# clientes adicionados}} a {list}",
+      "failed": "Não foi possível adicionar: {error}"
+    },
+    "import": {
+      "title": "Importar clientes",
+      "fileHint": "Adicione clientes às suas listas a partir de um arquivo Excel.",
+      "drop": "Arraste seu arquivo Excel aqui",
+      "formats": "Formatos aceitos: xlsx, csv",
+      "chooseFile": "Selecionar arquivo",
+      "sample": "Baixar exemplo",
+      "pasteInstead": "Importação rápida",
+      "pasteTitle": "Importação rápida",
+      "pasteHint": "Cole os números de telefone, um por linha. Você pode adicionar um nome após uma vírgula.",
+      "numbers": "Números de telefone",
+      "columnsTitle": "Associe suas colunas",
+      "columnsHint": "Informe qual coluna do Excel contém cada dado.",
+      "sheet": "Planilha",
+      "fields": {
+        "phone": "Telefone",
+        "list": "Lista de transmissão",
+        "name": "Nome",
+        "email": "E-mail",
+        "company": "Empresa",
+        "tags": "Etiquetas"
+      },
+      "tagsHint": "Separe várias etiquetas com vírgula ou ponto e vírgula.",
+      "listName": "Nome da lista",
+      "listPlaceholder": "Escolha uma lista ou digite um novo nome",
+      "listColumnHint": "As listas que não existirem serão criadas.",
+      "countryCode": "Código do país",
+      "countryHint": "Usado para números escritos sem código do país.",
+      "noColumn": "Selecione uma coluna",
+      "columnNumber": "Coluna {number}",
+      "ready": "{count, plural, =1 {1 cliente pronto.} other {# clientes prontos.}}",
+      "duplicates": "{count, plural, =1 {1 número repetido unificado.} other {# números repetidos unificados.}}",
+      "invalid": "{count, plural, =1 {1 linha ignorada: sem telefone válido.} other {# linhas ignoradas: sem telefone válido.}}",
+      "longName": "Os nomes de lista podem ter até 100 caracteres.",
+      "cancel": "Cancelar",
+      "back": "Voltar",
+      "importButton": "Importar",
+      "importing": "Importando…",
+      "wrongType": "Use um arquivo .xlsx ou .csv. Salve antes os .xls como .xlsx.",
+      "emptyFile": "O arquivo não tem linhas abaixo do cabeçalho.",
+      "unreadable": "Não foi possível ler o arquivo. Abra no Excel, salve novamente e tente de novo.",
+      "done": "{count, plural, =1 {1 cliente está} other {# clientes estão}} agora em {list}",
+      "doneMany": "{count, plural, =1 {1 cliente adicionado} other {# clientes adicionados}} a {lists} listas",
+      "detailsFailed": "Os clientes foram adicionados, mas algumas etiquetas ou campos não foram salvos.",
+      "tagsSkipped": "Só um administrador pode criar etiquetas. Ignoradas: {tags}",
+      "failed": "Não foi possível importar: {error}"
+    },
+    "optedOut": "Descadastrado"
   },
   "AiGuide": {
     "title": "Como funcionam os créditos de IA",

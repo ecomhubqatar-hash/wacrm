@@ -131,7 +131,8 @@
     "botStudio": "Bot studio",
     "accountMenu": "Account menu",
     "deals": "Deals",
-    "clients": "Clients"
+    "clients": "Clients",
+    "broadcastLists": "Broadcast lists"
   },
   "Header": {
     "notifications": "Notifications",
@@ -818,7 +819,10 @@
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
       "toastTemplateFailed": "Failed to send template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "broadcasts": "Broadcasts",
+      "broadcastsOn": "Gets your broadcasts.",
+      "broadcastsOff": "Opted out. Left out of every broadcast."
     },
     "importModal": {
       "title": "Import Contacts",
@@ -1095,7 +1099,17 @@
       "toastResumeStartedCapped": "Sending {count} recipients in the background. {remaining} more will need another run.",
       "toastResumeFailed": "Could not resume: {error}",
       "unknownError": "Unknown error",
-      "unknownContact": "Unknown"
+      "unknownContact": "Unknown",
+      "show": {
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "unread": "Not read",
+        "read": "Read",
+        "replied": "Replied",
+        "noReply": "No reply",
+        "waiting": "Waiting to send",
+        "failed": "Failed"
+      }
     },
     "new": {
       "title": "New Broadcast",
@@ -1133,7 +1147,8 @@
           "all": "All Contacts",
           "tags": "Filter by Tags",
           "customField": "Custom Field",
-          "csv": "Upload CSV"
+          "csv": "Upload CSV",
+          "list": "Broadcast list"
         },
         "allDesc": "Send to all {count} contacts in your database.",
         "allDescLoading": "Send to all contacts in your database.",
@@ -1164,7 +1179,11 @@
         "audienceSummary": "Audience Summary",
         "calculating": "Calculating…",
         "estimatedRecipients": "estimated recipients",
-        "selectTypeForEstimate": "Select an audience type to see the estimate."
+        "selectTypeForEstimate": "Select an audience type to see the estimate.",
+        "listDesc": "Send to one of your saved lists.",
+        "selectList": "Select a list",
+        "noLists": "No lists yet. Create one under Campaigns, Broadcast lists.",
+        "listMembers": "{count, plural, =1 {1 member} other {# members}}"
       },
       "personalize": {
         "title": "Personalize Variables",
@@ -1225,7 +1244,8 @@
         "estimatedReach": "Estimated Reach",
         "language": "Language",
         "confirmTitle": "Confirm Broadcast",
-        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone."
+        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone.",
+        "audienceList": "Broadcast list"
       }
     },
     "sending": {
@@ -1518,12 +1538,7 @@
       "delete": "Delete",
       "triggerKeywordNone": "Triggers on keyword (none set)",
       "triggerKeyword": "Triggers on: {keywords}",
-      "triggerFirstInbound": "Triggers on a contact's first-ever inbound message",
-      "triggerManual": "Manual trigger",
       "cloneFailedStatus": "Clone failed: {status}",
-      "triggerFirstDaily": "Starts on a customer's first message of the day",
-      "triggerReopened": "Starts when a closed chat is reopened",
-      "triggerNoKeyword": "Starts for any message no other bot handles",
       "on": "On",
       "off": "Off",
       "onOffLabel": "Turn {name} on or off",
@@ -1538,7 +1553,8 @@
       "searchPlaceholder": "Search bots",
       "filterAll": "All bots",
       "noMatch": "No bots match.",
-      "moreFor": "More options for {name}"
+      "moreFor": "More options for {name}",
+      "triggerOther": "Trigger: {trigger}"
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -1568,9 +1584,6 @@
     "builder": {
       "triggerTitle": "Trigger",
       "whenLabel": "When…",
-      "triggerKeywordTitle": "A message contains a keyword",
-      "triggerFirstInboundTitle": "Customer's first ever inbound message",
-      "triggerManualTitle": "Manual only (no auto-trigger)",
       "keywordsLabel": "Keywords (comma-separated)",
       "keywordsPlaceholder": "support, help, hi",
       "entryNodeTitle": "Entry node:",
@@ -1658,10 +1671,11 @@
         "optionN": "Option {n}"
       },
       "categories": {
-        "messaging": "Messaging",
-        "logic": "Logic & data",
-        "flow": "Flow control",
-        "actions": "Actions"
+        "messaging": "Messages",
+        "logic": "Logic & flow",
+        "ai": "AI",
+        "customers": "Customers & chats",
+        "data": "Data & other systems"
       },
       "nodes": {
         "start": {
@@ -1673,11 +1687,11 @@
           "blurb": "Sends a WhatsApp text message"
         },
         "send_buttons": {
-          "label": "Send buttons",
-          "blurb": "Sends quick-reply buttons"
+          "label": "Send interactive message",
+          "blurb": "Sends a message with reply buttons"
         },
         "send_list": {
-          "label": "Send list",
+          "label": "Send interactive list",
           "blurb": "Sends a tappable list of options"
         },
         "send_media": {
@@ -1685,15 +1699,15 @@
           "blurb": "Sends an image, video, or document"
         },
         "collect_input": {
-          "label": "Collect input",
-          "blurb": "Asks a question, saves the reply"
+          "label": "Ask a question",
+          "blurb": "Asks something and saves the answer"
         },
         "condition": {
           "label": "If / else",
           "blurb": "Branches on a rule"
         },
         "set_tag": {
-          "label": "Tag contact",
+          "label": "Add/remove tags",
           "blurb": "Adds or removes a contact tag"
         },
         "handoff": {
@@ -1709,36 +1723,60 @@
           "blurb": "Sends an approved template, even after 24 hours"
         },
         "ai_reply": {
-          "label": "AI reply",
+          "label": "Generate AI response",
           "blurb": "Lets your AI assistant answer the customer"
         },
         "switch": {
-          "label": "Match answer",
+          "label": "Switch",
           "blurb": "Goes a different way for each answer"
         },
         "business_hours": {
-          "label": "Working hours",
+          "label": "Working hours condition",
           "blurb": "Splits by whether you're open right now"
         },
         "delay": {
-          "label": "Wait",
+          "label": "Time delay",
           "blurb": "Pauses for minutes, hours or days"
         },
         "set_field": {
-          "label": "Update contact",
-          "blurb": "Saves a value on the contact"
+          "label": "Set/remove customer attributes",
+          "blurb": "Saves or clears a detail of the customer"
         },
         "assign_agent": {
-          "label": "Assign chat",
+          "label": "Assign agent",
           "blurb": "Gives the chat to a team member and carries on"
         },
         "close_conversation": {
-          "label": "Close chat",
+          "label": "Close conversation",
           "blurb": "Marks the chat as closed"
         },
         "http_request": {
-          "label": "Call web address",
+          "label": "Call API",
           "blurb": "Sends or fetches data from another system"
+        },
+        "send_location": {
+          "label": "Send location",
+          "blurb": "Sends a map pin, such as your shop"
+        },
+        "wait_until": {
+          "label": "Wait till",
+          "blurb": "Pauses until a time of day"
+        },
+        "add_to_list": {
+          "label": "Add to broadcast lists",
+          "blurb": "Adds the customer to a list, or removes them"
+        },
+        "opt_out": {
+          "label": "Opt out",
+          "blurb": "Stops broadcasts to this customer"
+        },
+        "format_date": {
+          "label": "Format date",
+          "blurb": "Writes a date the way you want"
+        },
+        "format_phone": {
+          "label": "Format mobile number",
+          "blurb": "Adds the country code and tidies the number"
         }
       },
       "branches": {
@@ -1751,9 +1789,6 @@
         "cantAnswer": "Can't answer",
         "anythingElse": "Anything else"
       },
-      "triggerFirstDailyTitle": "Customer's first message of the day",
-      "triggerReopenedTitle": "Customer writes in a closed chat",
-      "triggerNoKeywordTitle": "Any message no other bot handles",
       "channelFilterLabel": "Only on these WhatsApp numbers",
       "channelFilterAll": "All numbers",
       "channelDefault": "default",
@@ -1763,7 +1798,17 @@
         "first_daily_message": "Starts on a customer's first message each day (Qatar time).",
         "conversation_reopened": "Starts when a customer writes again in a chat your team had closed.",
         "no_keyword_match": "A catch-all: starts for any message that no keyword or other bot picked up.",
-        "manual": "Never starts by itself. Use it from automations or start it by hand."
+        "manual": "Never starts by itself. Use it from automations or start it by hand.",
+        "any_message": "Starts on every message, unless a bot with a closer match (such as a keyword) starts first.",
+        "message_from_ad": "Starts when a customer taps one of your Facebook or Instagram ads and writes to you.",
+        "lead_from_ad": "Same as a message from an ad, but only for people who never wrote to you before.",
+        "conversation_opened": "Starts when a chat opens: a new customer writes, a closed chat gets a message, or your team reopens it.",
+        "conversation_closed": "Starts when your team closes a chat. Good for a thank-you or a rating question.",
+        "agent_assigned": "Starts when a chat is given to someone in your team.",
+        "new_contact": "Starts when a customer is added, by hand or by writing to you. Excel imports with many customers do not start it; use a broadcast for those.",
+        "contact_field_changed": "Starts when a detail of the customer changes. The new value is saved as {variable}.",
+        "template_delivered": "Starts when a template you sent reaches the customer's phone.",
+        "webhook": "Starts when another system, such as your online store or a Google Sheet, sends a phone number to the address below."
       },
       "studio": {
         "template": "Template",
@@ -1839,7 +1884,38 @@
         "addSavedValue": "Add value to save",
         "saveFromReplyHelp": "Left: where the value is in the reply, like data.status. Right: the name to use later, like {{vars.status}}.",
         "whenItWorks": "When it works, go to",
-        "whenItFails": "When it fails, go to"
+        "whenItFails": "When it fails, go to",
+        "emptyClearsField": "Leave it empty to clear the detail.",
+        "mapPaste": "Paste a Google Maps link or a position",
+        "mapHelp": "In Google Maps on a computer, right-click your shop and click the numbers at the top to copy them.",
+        "mapUnread": "There is no position in that. Short links don't contain one: open the link in your browser and copy the long address, or type the numbers below.",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "placeName": "Place name (optional)",
+        "placeAddress": "Address (optional)",
+        "waitUntilTime": "Wait until",
+        "onDays": "On these days",
+        "onDaysHelp": "Pick none for any day.",
+        "waitUntilHelp": "If the time has passed today, the bot waits for the next day it fits. After 24 hours without a message from the customer, only templates can be sent.",
+        "listAction": "What to do",
+        "listAdd": "Add the customer to a list",
+        "listRemove": "Remove the customer from a list",
+        "broadcastList": "Broadcast list",
+        "pickList": "Pick a list",
+        "noLists": "No lists yet. Create one under Campaigns → Broadcast lists.",
+        "optOutAction": "Broadcasts to this customer",
+        "optOutStop": "Stop them",
+        "optOutResume": "Start them again",
+        "optOutHelp": "Stopped customers are left out of every broadcast. You can still chat with them, and change this on their customer card.",
+        "saveResultAs": "Save the result as",
+        "saveResultHelp": "Use it in later steps as {variable}.",
+        "dateValue": "Date to format",
+        "dateValueHelp": "Leave it empty for right now, or use a saved answer like {{vars.answer}}.",
+        "dateFormat": "Write it like this",
+        "phoneValue": "Number to format",
+        "phoneDialCode": "Country, for numbers without a code",
+        "phoneStyle": "Write it like this",
+        "deletedList": "Deleted list. Pick another."
       },
       "paletteLabel": "Bot building blocks",
       "palette": {
@@ -1847,7 +1923,47 @@
         "actions": "Actions"
       },
       "paletteSearch": "Search triggers and actions",
-      "paletteEmpty": "Nothing matches."
+      "paletteEmpty": "Nothing matches.",
+      "triggerGroups": {
+        "messages": "Messages",
+        "chats": "Conversations",
+        "customers": "Customers",
+        "templates": "Templates",
+        "connections": "Other systems"
+      },
+      "triggers": {
+        "keyword": "On keyword",
+        "any_message": "On message",
+        "no_keyword_match": "On no keyword match",
+        "first_inbound_message": "On first message ever",
+        "first_daily_message": "On first daily message",
+        "message_from_ad": "Message from an ad",
+        "conversation_opened": "On open conversation",
+        "conversation_closed": "On close conversation",
+        "conversation_reopened": "On customer returns",
+        "agent_assigned": "On agent assign",
+        "new_contact": "On new lead",
+        "lead_from_ad": "New lead from an ad",
+        "contact_field_changed": "On attribute changed",
+        "template_delivered": "On template delivered",
+        "webhook": "On webhook",
+        "manual": "Only by hand"
+      },
+      "triggerSettings": {
+        "whichField": "Which detail",
+        "anyField": "Any detail",
+        "whichTemplate": "Which template",
+        "anyTemplate": "Any template",
+        "address": "Your webhook address",
+        "copy": "Copy address",
+        "copied": "Address copied",
+        "copyFailed": "Couldn't copy. Select the address and copy it yourself.",
+        "addressHelp": "It works once this bot is saved and on. Keep it private: anyone who has it can start this bot.",
+        "sampleHelp": "Example of what to send (POST, JSON). Use anything in it later, for example {{vars.order}}.",
+        "phonePath": "Phone is in",
+        "namePath": "Name is in",
+        "dialCode": "Country, for numbers without a code"
+      }
     },
     "validation": {
       "noIssues": "No issues. Ready to activate.",
@@ -1892,7 +2008,12 @@
       "wait_days": "Wait {count, plural, =1 {1 day} other {# days}}",
       "customField": "custom field",
       "assignRoundRobin": "Least busy team member",
-      "assignNobody": "Unassign"
+      "assignNobody": "Unassign",
+      "waitUntil": "Until {time}",
+      "listAdd": "Add to a list",
+      "listRemove": "Remove from a list",
+      "broadcastsStop": "No more broadcasts",
+      "broadcastsResume": "Broadcasts on again"
     },
     "header": {
       "backToFlows": "Back to Flows",
@@ -3083,7 +3204,14 @@
       "httpNeedsUrl": "Enter the web address to call.",
       "httpNeedsHttps": "The web address must start with https://",
       "branchNotConnected": "Connect the \"{branch}\" path to a block.",
-      "branchMissingTarget": "The \"{branch}\" path points to a block that no longer exists ({key})."
+      "branchMissingTarget": "The \"{branch}\" path points to a block that no longer exists ({key}).",
+      "startWithTemplate": "Send a template before this step. When the customer has not written in the last 24 hours, WhatsApp only delivers templates.",
+      "webhookNeedsAddress": "Pick the webhook trigger again to get a new address.",
+      "locationNeedsPosition": "Add the position on the map (latitude and longitude).",
+      "waitUntilNeedsTime": "Pick the time to wait for.",
+      "listNeedsList": "Pick a broadcast list.",
+      "formatNeedsName": "Give the result a name that starts with a letter.",
+      "formatPhoneNeedsValue": "Enter the number to format."
     },
     "automations": {
       "needsStep": "active automations need at least one step",
@@ -3654,6 +3782,8 @@
     "perYear": "Per year",
     "paidFor": "Paid for",
     "years": "{count, plural, =0 {Extras only} one {# year} other {# years}}",
+    "extraOnlyHint": "For numbers added before the renewal date. The client's end date stays the same.",
+    "extraPaymentSaved": "Payment from {name} saved.",
     "chargeUntilRenewal": "Ask them for {amount}. It covers {months, plural, one {# month} other {# months}}, until their renewal on {date}.",
     "yearlyPrice": "Plan per year",
     "addonPaymentSaved": "Payment from {name} saved.",
@@ -3761,6 +3891,131 @@
     "moreCredits": "Upgrade or add credits",
     "pricePerMonth": "{price} a month",
     "billedYearly": "{price} billed yearly"
+  },
+  "BroadcastLists": {
+    "title": "Broadcast lists",
+    "search": "Search lists",
+    "sortLabel": "Sort lists",
+    "sort": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "name": "Name",
+      "members": "Most members"
+    },
+    "excelImport": "Excel import",
+    "sampleFile": "Sample file",
+    "quickImport": "Quick import",
+    "loadFailed": "Couldn't load. Check your connection and try again.",
+    "retry": "Try again",
+    "empty": "No lists yet. Import an Excel file or create a list to start.",
+    "noMatch": "Nothing matches your search.",
+    "members": "{count, plural, =1 {1 member} other {# members}}",
+    "listMenu": "Options for {name}",
+    "rename": "Rename",
+    "delete": "Delete",
+    "newList": "New list",
+    "pickTitle": "No list open",
+    "pickHint": "Pick a list to see its members and what you sent to it.",
+    "back": "Back to lists",
+    "importButton": "Import",
+    "showMembers": "Members",
+    "noMembersTitle": "This list is empty",
+    "noMembersHint": "Add customers from an Excel file or from your customer list.",
+    "nothingSentTitle": "Nothing sent yet",
+    "nothingSentHint": "Send a WhatsApp template and its results will show here.",
+    "sendTemplate": "Send WhatsApp template",
+    "searchMembers": "Search members",
+    "removeMember": "Remove {name} from this list",
+    "removeFailed": "Couldn't remove the customer: {error}",
+    "moreMembers": "{count} more. Use search to find them.",
+    "addMember": "Add members",
+    "renameTitle": "Rename list",
+    "nameHint": "Only your team sees this name.",
+    "nameLabel": "List name",
+    "namePlaceholder": "For example: Eid offer",
+    "nameTaken": "You already have a list with this name.",
+    "saveFailed": "Couldn't save the list: {error}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create list",
+    "deleteTitle": "Delete \"{name}\"?",
+    "deleteHint": "The customers stay in your CRM, and past broadcasts stay in your history.",
+    "deleteFailed": "Couldn't delete the list: {error}",
+    "sent": {
+      "templateName": "Template: {name}",
+      "sent": "{count} sent",
+      "delivered": "{count} delivered",
+      "unread": "{count} not read",
+      "read": "{count} read",
+      "replied": "{count} replied",
+      "noReply": "{count} no reply",
+      "waiting": "{count} waiting to send",
+      "failed": "{count} failed",
+      "reasons": "View reasons"
+    },
+    "addMembers": {
+      "title": "Add members",
+      "subtitle": "Choose customers to add to {list}.",
+      "search": "Search name or phone",
+      "tag": "Filter by tag",
+      "anyTag": "Any tag",
+      "loadFailed": "Couldn't load your customers. Close this and try again.",
+      "none": "No customers to add here.",
+      "selectAll": "Select all ({count})",
+      "more": "{count} more. Search to narrow this down.",
+      "cancel": "Cancel",
+      "add": "Add ({count})",
+      "added": "{count, plural, =1 {1 customer} other {# customers}} added to {list}",
+      "failed": "Couldn't add them: {error}"
+    },
+    "import": {
+      "title": "Import customers",
+      "fileHint": "Add customers to your lists from an Excel file.",
+      "drop": "Drag your Excel file here",
+      "formats": "Accepted formats: xlsx, csv",
+      "chooseFile": "Select file from computer",
+      "sample": "Download sample file",
+      "pasteInstead": "Quick import",
+      "pasteTitle": "Quick import",
+      "pasteHint": "Paste phone numbers, one on each line. You can add a name after a comma.",
+      "numbers": "Phone numbers",
+      "columnsTitle": "Match your columns",
+      "columnsHint": "Tell us which Excel column holds each detail.",
+      "sheet": "Sheet",
+      "fields": {
+        "phone": "Phone number",
+        "list": "Broadcast list",
+        "name": "Name",
+        "email": "Email",
+        "company": "Company",
+        "tags": "Tags"
+      },
+      "tagsHint": "Separate several tags with a comma or semicolon.",
+      "listName": "List name",
+      "listPlaceholder": "Pick a list or type a new name",
+      "listColumnHint": "Lists that do not exist yet are created.",
+      "countryCode": "Country code",
+      "countryHint": "Used for numbers written without a country code.",
+      "noColumn": "Select a column",
+      "columnNumber": "Column {number}",
+      "ready": "{count, plural, =1 {1 customer ready.} other {# customers ready.}}",
+      "duplicates": "{count, plural, =1 {1 repeated number merged.} other {# repeated numbers merged.}}",
+      "invalid": "{count, plural, =1 {1 row skipped: no valid phone number.} other {# rows skipped: no valid phone number.}}",
+      "longName": "List names can have up to 100 characters.",
+      "cancel": "Cancel",
+      "back": "Back",
+      "importButton": "Import",
+      "importing": "Importing…",
+      "wrongType": "Use an .xlsx or .csv file. Save older .xls files as .xlsx first.",
+      "emptyFile": "This file has no rows under its header.",
+      "unreadable": "We couldn't read this file. Open it in Excel, save it again and retry.",
+      "done": "{count, plural, =1 {1 customer is} other {# customers are}} now in {list}",
+      "doneMany": "{count, plural, =1 {1 customer} other {# customers}} added to {lists} lists",
+      "detailsFailed": "Customers were added, but some tags or fields were not saved.",
+      "tagsSkipped": "Only an admin can create new tags. Skipped: {tags}",
+      "failed": "Couldn't import: {error}"
+    },
+    "optedOut": "Opted out"
   },
   "AiGuide": {
     "title": "How AI credits work",

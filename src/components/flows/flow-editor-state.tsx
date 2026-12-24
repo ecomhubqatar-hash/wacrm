@@ -55,6 +55,7 @@ import { unlinkNodeReferences } from "@/lib/flows/edges";
 import type { FlowNodeRow, FlowRow } from "@/lib/flows/types";
 import { NODE_META, slugify, type BuilderNode, type NodeType } from "./shared";
 import type { FlowTriggerType } from "@/lib/flows/types";
+import { DATE_FORMATS } from "@/lib/flows/format";
 import { DEFAULT_WORKING_HOURS } from "@/lib/inbox/working-hours";
 
 /** Short random id for a switch case (stable handle id on the canvas). */
@@ -247,6 +248,35 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
         save: [],
         next_node_key: "",
         failure_next: "",
+      };
+    case "send_location":
+      return { latitude: "", longitude: "", name: "", address: "", next_node_key: "" };
+    case "wait_until":
+      return {
+        time: "09:00",
+        days: [],
+        timezone: DEFAULT_WORKING_HOURS.timezone,
+        next_node_key: "",
+      };
+    case "add_to_list":
+      return { mode: "add", list_id: "", next_node_key: "" };
+    case "opt_out":
+      return { mode: "stop", next_node_key: "" };
+    case "format_date":
+      return {
+        value: "",
+        format: DATE_FORMATS[0],
+        timezone: DEFAULT_WORKING_HOURS.timezone,
+        save_as: "date",
+        next_node_key: "",
+      };
+    case "format_phone":
+      return {
+        value: "{{contact.phone}}",
+        dial_code: "974",
+        style: "plus",
+        save_as: "mobile",
+        next_node_key: "",
       };
     case "handoff":
       return { note: "" };
