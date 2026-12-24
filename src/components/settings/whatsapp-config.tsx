@@ -20,6 +20,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { useTranslations } from 'next-intl';
+import { loadNumberLimit } from '@/lib/platform/number-limit';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -92,6 +93,10 @@ export function WhatsAppConfig() {
   // the form is showing; NEW_NUMBER while adding another.
   const [numbers, setNumbers] = useState<WhatsAppConfigType[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // How many numbers the plan allows (migration 065). Null = unknown,
+  // in which case nothing is hidden and the server decides.
+  const [numberLimit, setNumberLimit] = useState<number | null>(null);
+  const atNumberLimit = numberLimit !== null && numbers.length >= numberLimit;
   const [label, setLabel] = useState('');
   const [switchingDefault, setSwitchingDefault] = useState(false);
   const addingNew = selectedId === NEW_NUMBER;
@@ -179,6 +184,7 @@ export function WhatsAppConfig() {
 
       const all = (rows ?? []) as WhatsAppConfigType[];
       setNumbers(all);
+      setNumberLimit(await loadNumberLimit(supabase, acctId));
       const data =
         all.find((r) => prefer?.id && r.id === prefer.id) ??
         all.find((r) => prefer?.phoneNumberId && r.phone_number_id === prefer.phoneNumberId) ??
@@ -745,7 +751,12 @@ export function WhatsAppConfig() {
                   </li>
                 )}
               </ul>
-              {canEditSettings && !addingNew && numbers.length > 0 && (
+              {canEditSettings && !addingNew && atNumberLimit && (
+                <p className="pt-1 text-sm text-muted-foreground">
+                  {t('numberLimitReached', { limit: numberLimit })}
+                </p>
+              )}
+              {canEditSettings && !addingNew && numbers.length > 0 && !atNumberLimit && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -761,7 +772,7 @@ export function WhatsAppConfig() {
         )}
 
         {/* Connect a number that's already on the WhatsApp Business app */}
-        {canEditSettings && (
+        {canEditSettings && !atNumberLimit && (
           <ConnectExistingNumber
             onConnected={async (pid) => {
               if (accountId) await fetchConfig(accountId, { phoneNumberId: pid });

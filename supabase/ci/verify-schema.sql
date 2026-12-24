@@ -163,6 +163,16 @@ BEGIN
     RAISE EXCEPTION 'anon can execute dashboard_overview — migration 059 grants are wrong';
   END IF;
 
+  -- 065: the number limit must be enforced, and clients must not be able
+  -- to raise their own limit or make themselves platform admins.
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'enforce_whatsapp_number_limit') THEN
+    RAISE EXCEPTION 'enforce_whatsapp_number_limit trigger is missing — migration 065 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.account_plans', 'INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.platform_admins', 'SELECT, INSERT, UPDATE, DELETE') THEN
+    RAISE EXCEPTION 'authenticated can write limits or read platform admins — migration 065 grants are wrong';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

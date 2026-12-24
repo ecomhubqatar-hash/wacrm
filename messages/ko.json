@@ -41,7 +41,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "clients": "고객사"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -58,7 +59,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "clients": "고객사"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -2168,7 +2170,8 @@
         "connectedWithHistory": "번호가 연결되었습니다. 연락처와 대화 기록을 복사하는 중이며 시간이 걸릴 수 있습니다.",
         "failed": "번호를 연결하지 못했습니다. 다시 시도하세요.",
         "sdkFailed": "Meta 로그인 창을 열 수 없습니다. 이 사이트의 팝업을 허용하고 다시 시도하세요."
-      }
+      },
+      "numberLimitReached": "요금제에 포함된 WhatsApp 번호 {limit}개를 모두 사용 중입니다. 번호를 추가하려면 문의해 주세요."
     },
     "sections": {
       "overview": "개요",
@@ -3171,7 +3174,8 @@
       "wabaNoApps": "WABA에 구독된 앱이 없습니다. 설정을 다시 저장해 구독하세요.",
       "wabaCheckFailed": "WABA 구독 확인 실패: {message}",
       "noWabaId": "등록된 WABA ID가 없습니다 — WABA ID 없이는 웹훅을 연결할 수 없습니다. 양식에 추가한 후 다시 저장하세요.",
-      "numberAlreadyAdded": "이 번호는 이미 워크스페이스에 추가되어 있습니다."
+      "numberAlreadyAdded": "이 번호는 이미 워크스페이스에 추가되어 있습니다.",
+      "numberLimitReached": "요금제에 포함된 WhatsApp 번호 {limit}개를 모두 사용 중입니다. 번호를 추가하려면 문의해 주세요."
     },
     "media": {
       "idRequired": "미디어 ID는 필수입니다",
@@ -3231,6 +3235,12 @@
       "notConfigured": "이 서버에는 기존 번호 연결이 설정되어 있지 않습니다.",
       "missingData": "Meta가 필요한 정보를 모두 보내지 않았습니다. 다시 시도하세요.",
       "exchangeFailed": "Meta가 로그인을 승인하지 않았습니다. 다시 시도하세요."
+    },
+    "platform": {
+      "loadFailed": "고객사를 불러오지 못했습니다",
+      "saveFailed": "변경 사항을 저장하지 못했습니다",
+      "invalidNumber": "0에서 1000 사이의 정수를 입력하세요.",
+      "clientNotFound": "더 이상 존재하지 않는 고객사입니다."
     }
   },
   "AuthShell": {
@@ -3391,5 +3401,36 @@
       "RETAIL": "쇼핑 및 소매",
       "TRAVEL": "여행 및 교통"
     }
+  },
+  "Clients": {
+    "description": "CRM을 사용하는 모든 고객사와 각 고객사가 연결할 수 있는 WhatsApp 번호 수입니다.",
+    "loading": "고객사 불러오는 중",
+    "loadFailed": "고객사를 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "totalClients": "고객사",
+    "totalNumbers": "연결된 번호",
+    "totalFree": "무료 추가 번호",
+    "search": "이름 또는 이메일로 검색",
+    "client": "고객사",
+    "joined": "가입일",
+    "team": "팀",
+    "numbers": "WhatsApp 번호",
+    "usedOfLimit": "{limit}개 중 {used}개",
+    "paidExtra": "유료 추가",
+    "freeExtra": "무료 추가",
+    "change": "변경",
+    "changeFor": "{name}의 번호 수 변경",
+    "noMatch": "고객사를 찾을 수 없습니다.",
+    "dialogDescription": "이 고객사가 추가로 연결할 수 있는 WhatsApp 번호 수를 선택하세요.",
+    "freeHint": "결제 없이 직접 제공하는 번호입니다.",
+    "paidHint": "고객사가 결제하는 번호입니다.",
+    "newLimit": "요금제 포함 {included}개, 총 {total}개입니다.",
+    "belowUsed": "이미 {used}개가 연결되어 있습니다. 연결은 유지되지만 더 추가할 수 없습니다.",
+    "decrease": "{field} 줄이기",
+    "increase": "{field} 늘리기",
+    "cancel": "취소",
+    "save": "저장",
+    "saved": "{name} 저장됨",
+    "saveFailed": "변경 사항을 저장하지 못했습니다"
   }
 }

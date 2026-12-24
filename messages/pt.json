@@ -41,7 +41,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "clients": "Clientes"
   },
   "Header": {
     "dashboard": "Painel",
@@ -58,7 +59,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "clients": "Clientes"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -2168,7 +2170,8 @@
         "connectedWithHistory": "Número conectado. Seus contatos e conversas estão sendo copiados; isso pode levar um tempo.",
         "failed": "Não foi possível conectar o número. Tente novamente.",
         "sdkFailed": "Não foi possível abrir a janela da Meta. Permita pop-ups para este site e tente novamente."
-      }
+      },
+      "numberLimitReached": "Você está usando {limit, plural, one {o único número} other {todos os # números}} de WhatsApp do seu plano. Fale conosco para adicionar outro."
     },
     "sections": {
       "overview": "Visão geral",
@@ -3171,7 +3174,8 @@
       "wabaNoApps": "O WABA não tem apps inscritos. Salve a configuração novamente para inscrevê-lo.",
       "wabaCheckFailed": "Falha na verificação da inscrição do WABA: {message}",
       "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente.",
-      "numberAlreadyAdded": "Este número já foi adicionado ao seu espaço de trabalho."
+      "numberAlreadyAdded": "Este número já foi adicionado ao seu espaço de trabalho.",
+      "numberLimitReached": "Você está usando {limit, plural, one {o único número} other {todos os # números}} de WhatsApp do seu plano. Fale conosco para adicionar outro."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",
@@ -3231,6 +3235,12 @@
       "notConfigured": "Conectar um número existente não está configurado neste servidor.",
       "missingData": "A Meta não enviou todos os dados necessários. Tente novamente.",
       "exchangeFailed": "A Meta não aceitou o login. Tente novamente."
+    },
+    "platform": {
+      "loadFailed": "Não foi possível carregar os clientes",
+      "saveFailed": "Não foi possível salvar a alteração",
+      "invalidNumber": "Digite um número inteiro de 0 a 1000.",
+      "clientNotFound": "Este cliente não existe mais."
     }
   },
   "AuthShell": {
@@ -3391,5 +3401,36 @@
       "RETAIL": "Compras e varejo",
       "TRAVEL": "Viagens e transporte"
     }
+  },
+  "Clients": {
+    "description": "Todos que usam seu CRM e quantos números de WhatsApp cada cliente pode conectar.",
+    "loading": "Carregando clientes",
+    "loadFailed": "Não foi possível carregar os clientes.",
+    "retry": "Tentar novamente",
+    "totalClients": "Clientes",
+    "totalNumbers": "Números conectados",
+    "totalFree": "Números extras grátis",
+    "search": "Buscar por nome ou e-mail",
+    "client": "Cliente",
+    "joined": "Entrada",
+    "team": "Equipe",
+    "numbers": "Números de WhatsApp",
+    "usedOfLimit": "{used} de {limit}",
+    "paidExtra": "Extra pago",
+    "freeExtra": "Extra grátis",
+    "change": "Alterar",
+    "changeFor": "Alterar os números de {name}",
+    "noMatch": "Nenhum cliente encontrado.",
+    "dialogDescription": "Escolha quantos números extras de WhatsApp este cliente pode conectar.",
+    "freeHint": "Dados por você, sem pagamento.",
+    "paidHint": "Números que o cliente paga.",
+    "newLimit": "{included} incluídos no plano, {total} no total.",
+    "belowUsed": "Este cliente já tem {used} conectados. Eles continuam conectados, mas não será possível adicionar mais.",
+    "decrease": "Diminuir {field}",
+    "increase": "Aumentar {field}",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "saved": "Salvo para {name}",
+    "saveFailed": "Não foi possível salvar a alteração"
   }
 }

@@ -30,8 +30,16 @@ import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
 import { resolveVerifyTokenForSave } from '@/lib/whatsapp/verify-token'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import { isNumberLimitError, loadNumberLimit } from '@/lib/platform/number-limit'
 
 const t = getT('Api')
+
+function numberLimitResponse(limit: number) {
+  return NextResponse.json(
+    { error: t('whatsappConfig.numberLimitReached', { limit }), code: 'number_limit' },
+    { status: 403 },
+  )
+}
 
 /**
  * Resolve the caller's account_id from their profile. Inlined here
@@ -425,6 +433,14 @@ export async function POST(request: Request) {
         { status: 409 },
       )
     }
+    // Checked before Meta is called so a refused number isn't registered
+    // there first. The database trigger (065) is the real guard.
+    if (!existing) {
+      const numberLimit = await loadNumberLimit(supabase, accountId)
+      if (numberLimit !== null && rows.length >= numberLimit) {
+        return numberLimitResponse(numberLimit)
+      }
+    }
     // A new number reuses the account's verify token when none is typed:
     // Meta's app has one webhook, so every number shares it.
     const tokenSource = existing ?? rows.find((r) => r.is_default) ?? null
@@ -573,6 +589,9 @@ export async function POST(request: Request) {
           ...baseRow,
         })
 
+      if (isNumberLimitError(insertError)) {
+        return numberLimitResponse((await loadNumberLimit(supabase, accountId)) ?? rows.length)
+      }
       if (insertError) {
         console.error('Error inserting whatsapp_config:', insertError)
         return NextResponse.json(

@@ -41,7 +41,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "clients": "Clients"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -58,7 +59,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "clients": "Clients"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -2168,7 +2170,8 @@
         "connectedWithHistory": "Number connected. Your contacts and chat history are being copied, which can take a while.",
         "failed": "Could not connect the number. Please try again.",
         "sdkFailed": "Could not open the Meta sign-in window. Allow pop-ups for this site and try again."
-      }
+      },
+      "numberLimitReached": "You are using all {limit, plural, one {# WhatsApp number} other {# WhatsApp numbers}} in your plan. Contact us to add another."
     },
     "sections": {
       "overview": "Overview",
@@ -3171,7 +3174,8 @@
       "wabaNoApps": "WABA has no subscribed apps. Re-save the configuration to subscribe.",
       "wabaCheckFailed": "WABA subscription check failed: {message}",
       "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save.",
-      "numberAlreadyAdded": "This number is already added to your workspace."
+      "numberAlreadyAdded": "This number is already added to your workspace.",
+      "numberLimitReached": "You are using all {limit, plural, one {# WhatsApp number} other {# WhatsApp numbers}} in your plan. Contact us to add another."
     },
     "media": {
       "idRequired": "Media ID is required",
@@ -3231,6 +3235,12 @@
       "notConfigured": "Connecting an existing number is not set up on this server.",
       "missingData": "Meta did not send all the details needed. Please try again.",
       "exchangeFailed": "Meta did not accept the sign-in. Please try again."
+    },
+    "platform": {
+      "loadFailed": "Could not load clients",
+      "saveFailed": "Could not save the change",
+      "invalidNumber": "Enter a whole number from 0 to 1000.",
+      "clientNotFound": "This client no longer exists."
     }
   },
   "AuthShell": {
@@ -3391,5 +3401,36 @@
       "RETAIL": "Shopping and retail",
       "TRAVEL": "Travel and transportation"
     }
+  },
+  "Clients": {
+    "description": "Everyone using your CRM, and how many WhatsApp numbers each client can connect.",
+    "loading": "Loading clients",
+    "loadFailed": "Could not load clients.",
+    "retry": "Try again",
+    "totalClients": "Clients",
+    "totalNumbers": "Numbers connected",
+    "totalFree": "Free extra numbers",
+    "search": "Search by name or email",
+    "client": "Client",
+    "joined": "Joined",
+    "team": "Team",
+    "numbers": "WhatsApp numbers",
+    "usedOfLimit": "{used} of {limit}",
+    "paidExtra": "Paid extra",
+    "freeExtra": "Free extra",
+    "change": "Change",
+    "changeFor": "Change numbers for {name}",
+    "noMatch": "No clients found.",
+    "dialogDescription": "Choose how many extra WhatsApp numbers this client can connect.",
+    "freeHint": "Given by you, no payment needed.",
+    "paidHint": "Numbers the client pays for.",
+    "newLimit": "{included} included in the plan, {total} in total.",
+    "belowUsed": "This client already has {used} connected. They stay connected, but no more can be added.",
+    "decrease": "Decrease {field}",
+    "increase": "Increase {field}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved for {name}",
+    "saveFailed": "Could not save the change"
   }
 }

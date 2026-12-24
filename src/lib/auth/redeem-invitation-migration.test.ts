@@ -14,6 +14,8 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  // Limits set by the platform owner, not something the user created.
+  "account_plans",
 ]);
 
 function accountScopedTables(): Set<string> {
