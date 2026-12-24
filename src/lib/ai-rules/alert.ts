@@ -5,8 +5,9 @@ import { getT } from '@/lib/i18n/translate'
 const t = getT('AiRules.email')
 
 export interface AlertItem {
-  type: 'no_reply' | 'ai_rule'
-  conversationId: string
+  type: 'no_reply' | 'ai_rule' | 'ai_trial_ended'
+  /** Null for ai_trial_ended, which is about the workspace. */
+  conversationId: string | null
   contactId: string | null
   title: string
   /** One or more short lines. */
@@ -53,6 +54,8 @@ export async function alertPerson(
       body: item.body,
     })),
   )
+  // Someone was already told that the trial ended and hasn't read it yet.
+  if (error?.code === '23505') return
   if (error) console.error('[alerts] notification failed:', error.message)
   if (options.email) await emailPerson(db, accountId, userId, items)
 }
@@ -79,7 +82,12 @@ async function emailPerson(
     }
 
     const site = siteUrl()
-    const link = (item: AlertItem) => (site ? `${site}/inbox?c=${item.conversationId}` : null)
+    const link = (item: AlertItem) => {
+      if (!site) return null
+      return item.conversationId
+        ? `${site}/inbox?c=${item.conversationId}`
+        : `${site}/settings?tab=billing`
+    }
     await sendMail(config, {
       to,
       // Names come from customers. A line break must not reach a header.
@@ -96,7 +104,7 @@ async function emailPerson(
           const url = link(item)
           return `<div style="margin:0 0 20px"><p style="margin:0;font-weight:bold">${escapeHtml(item.title)}</p>
 <p style="margin:4px 0 8px">${escapeHtml(item.body).replace(/\n/g, '<br>')}</p>${
-            url ? `<a href="${escapeHtml(url)}" style="color:#047857">${escapeHtml(t('openChat'))}</a>` : ''
+            url ? `<a href="${escapeHtml(url)}" style="color:#047857">${escapeHtml(t(item.conversationId ? 'openChat' : 'seePacks'))}</a>` : ''
           }</div>`
         })
         .join('')}<p style="color:#6b7280;font-size:13px">${escapeHtml(t('why'))}</p></div>`,

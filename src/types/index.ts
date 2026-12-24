@@ -215,7 +215,7 @@ export interface Conversation {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned' | 'no_reply' | 'ai_rule';
+export type NotificationType = 'conversation_assigned' | 'no_reply' | 'ai_rule' | 'ai_trial_ended';
 
 export interface Notification {
   id: string;

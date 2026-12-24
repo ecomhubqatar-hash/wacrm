@@ -144,7 +144,11 @@ CREATE POLICY ai_rule_events_select ON ai_rule_events FOR SELECT TO authenticate
 -- ------------------------------------------------------------
 ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
 ALTER TABLE notifications ADD CONSTRAINT notifications_type_check
-  CHECK (type IN ('conversation_assigned', 'no_reply', 'ai_rule'));
+  CHECK (type IN ('conversation_assigned', 'no_reply', 'ai_rule', 'ai_trial_ended'));
+-- Checks that finish together must not announce the end of a trial twice.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_ai_trial_ended
+  ON notifications (account_id)
+  WHERE type = 'ai_trial_ended' AND read_at IS NULL;
 
 -- rules: reading a customer's chat. rule_setup: writing or trying a rule,
 -- which has its own small daily limit instead of using up a client's reads.

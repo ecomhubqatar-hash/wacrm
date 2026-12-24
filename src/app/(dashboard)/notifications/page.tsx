@@ -20,6 +20,7 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   conversation_assigned: UserPlus,
   no_reply: Clock,
   ai_rule: Sparkles,
+  ai_trial_ended: Sparkles,
 };
 
 export default function NotificationsPage() {
@@ -155,6 +156,8 @@ export default function NotificationsPage() {
       if (!n.read_at) markRead(n.id);
       if (n.conversation_id) {
         router.push(`/inbox?c=${n.conversation_id}`);
+      } else if (n.type === "ai_trial_ended") {
+        router.push("/settings?tab=billing");
       }
     },
     [markRead, router],

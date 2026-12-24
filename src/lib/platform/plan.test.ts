@@ -7,6 +7,7 @@ import {
   daysUntil,
   formatDay,
   hasAiAddon,
+  loadAiAccess,
   isOpen,
   isWorkspaceOpen,
   yearlyAmount,
@@ -89,22 +90,39 @@ describe('isWorkspaceOpen', () => {
     expect(await isWorkspaceOpen(db({ data: null, error: { code: '42703' } }), 'a')).toBe(true)
   })
 
-  it('allows AI only with the add-on and an open workspace', async () => {
+  it('allows AI rules only with a pack or trial credits, and an open workspace', async () => {
     const ai = (plan: object | null) => hasAiAddon(db({ data: plan, error: null }), 'a')
     expect(await ai({ ...until(null), ai_addon: 'paid' })).toBe(true)
     expect(await ai({ ...until(null), ai_addon: 'free' })).toBe(true)
     expect(await ai({ ...until(null), ai_addon: 'off' })).toBe(false)
+    expect(await ai({ ...until(null), ai_addon: 'trial', ai_extra_credits: 1 })).toBe(true)
+    expect(await ai({ ...until(null), ai_addon: 'trial', ai_extra_credits: 0 })).toBe(false)
     expect(await ai({ status: 'locked', paid_until: null, ai_addon: 'paid' })).toBe(false)
     expect(await ai(null)).toBe(false)
     expect(await hasAiAddon(db({ data: null, error: { code: '42703' } }), 'a')).toBe(true)
   })
 })
 
+it('gives the AI agent to every open workspace', async () => {
+  const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: plan, error: null }) }
+  let plan: object = { ...until(null), ai_agent: 'included', ai_addon: 'off' }
+  const db = { from: () => q } as unknown as Parameters<typeof loadAiAccess>[0]
+  expect(await loadAiAccess(db, 'a', 'agent')).toEqual({ unlocked: true, managed: true })
+  plan = { ...until(null), ai_agent: 'own_key', ai_addon: 'trial', ai_extra_credits: 5 }
+  expect(await loadAiAccess(db, 'a', 'agent')).toEqual({ unlocked: true, managed: false })
+  expect(await loadAiAccess(db, 'a', 'pack')).toEqual({ unlocked: true, managed: true })
+  plan = { status: 'locked', paid_until: null, ai_agent: 'included', ai_addon: 'paid' }
+  expect((await loadAiAccess(db, 'a', 'agent')).unlocked).toBe(false)
+})
+
 it('warns at 80% of the monthly credits, and stops when an answer no longer fits', () => {
-  const level = (used: number, extra = 0) => creditLevel({ monthly: 100, used, extra })
+  const level = (used: number, extra = 0) => creditLevel('agent', { monthly: 100, used, extra })
   expect(level(79)).toBe('ok')
   expect(level(80)).toBe('low')
   expect(level(80, 50)).toBe('ok')
   expect(level(99)).toBe('out')
   expect(level(100, 2)).toBe('ok')
+  // A rule check takes 1, so the last credit still counts.
+  expect(creditLevel('pack', { monthly: 0, used: 0, extra: 1 })).toBe('ok')
+  expect(creditLevel('pack', { monthly: 0, used: 0, extra: 0 })).toBe('out')
 })

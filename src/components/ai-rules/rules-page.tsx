@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AlertSettings } from "@/lib/ai-rules/types";
+import { useBilling } from "@/hooks/use-billing";
 import { recallView, useRememberView } from "@/lib/view-cache";
 import { AlertsForm } from "./alerts-form";
 import { EventsList } from "./events-list";
@@ -44,6 +45,7 @@ export function RulesPage() {
 
 function RulesContent() {
   const t = useTranslations("AiRules");
+  const { info: billing } = useBilling();
   const [info, setInfo] = useState<AiRulesInfo | null>(
     () => recallView<AiRulesInfo>("ai-rules") ?? null,
   );
@@ -155,14 +157,19 @@ function RulesTabs({
         <TabsContent value="rules" className="mt-4 space-y-4">
           {!info.ai_ready && (
             <Note>
-              {t.rich("noteAi", {
-                link: (chunks) => (
-                  <Link href="/agents" className="font-medium text-foreground underline underline-offset-2">
-                    {chunks}
-                  </Link>
-                ),
-              })}
+              {info.ai_shared
+                ? t("noteAiShared")
+                : t.rich("noteAi", {
+                    link: (chunks) => (
+                      <Link href="/agents" className="font-medium text-foreground underline underline-offset-2">
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
             </Note>
+          )}
+          {info.ai_ready && billing?.ai_addon === "trial" && billing.pack_credits && (
+            <Note>{t("trialLeft", { count: billing.pack_credits.extra })}</Note>
           )}
           <RulesList info={info} onChange={onChange} onSaveSettings={saveSettings} />
         </TabsContent>

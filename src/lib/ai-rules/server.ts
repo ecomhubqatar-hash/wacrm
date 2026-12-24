@@ -40,7 +40,7 @@ export function targetIds({ members, tags }: DraftTargets) {
  */
 export async function aiForSetup(accountId: string): Promise<AiConfig | NextResponse> {
   const admin = supabaseAdmin()
-  const config = await loadAiConfig(admin, accountId)
+  const config = await loadAiConfig(admin, accountId, { use: 'rules' })
   if (!config) return bad('noAi', 409)
   const { data, error } = await admin.rpc('claim_ai_setup', { p_account: accountId })
   if (error) throw error

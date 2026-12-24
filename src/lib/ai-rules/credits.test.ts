@@ -1,15 +1,23 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { AiError, type AiConfig } from '@/lib/ai/types'
 
-const h = vi.hoisted(() => ({ claim: vi.fn(), giveBack: vi.fn(), readChat: vi.fn() }))
+const h = vi.hoisted(() => ({
+  claim: vi.fn(),
+  giveBack: vi.fn(),
+  readChat: vi.fn(),
+  unlocked: vi.fn(),
+  alert: vi.fn(),
+}))
 vi.mock('@/lib/ai/credits', () => ({ claimAiCredits: h.claim, giveBackAiCredits: h.giveBack }))
 vi.mock('@/lib/ai/config', () => ({ loadAiConfig: async () => ({ managed: true }) }))
 vi.mock('@/lib/ai/context', () => ({
   buildConversationContext: async () => [{ role: 'user', content: 'Where is my order?' }],
 }))
 vi.mock('@/lib/ai/usage', () => ({ logAiUsage: vi.fn() }))
-vi.mock('@/lib/platform/plan', () => ({ hasAiAddon: async () => true }))
+vi.mock('@/lib/platform/plan', () => ({ hasAiAddon: h.unlocked }))
 vi.mock('@/lib/ai/admin-client', () => ({ supabaseAdmin: vi.fn() }))
+vi.mock('./alert', () => ({ alertPerson: h.alert }))
+vi.mock('./team', () => ({ loadTeam: async () => ({ managerId: 'boss' }) }))
 vi.mock('./ask', () => ({ readChat: h.readChat }))
 
 import { askForSetup } from './server'
@@ -48,14 +56,25 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   h.claim.mockResolvedValue(true)
+  h.unlocked.mockResolvedValue(true)
   h.readChat.mockResolvedValue({ matches: [], summary: '', usage: null })
 })
 
 it('takes one credit to check a chat', async () => {
   await watch()
-  expect(h.claim).toHaveBeenCalledExactlyOnceWith('a', true, 1)
+  expect(h.claim).toHaveBeenCalledExactlyOnceWith('a', true, 'pack')
   expect(h.readChat).toHaveBeenCalledOnce()
   expect(h.giveBack).not.toHaveBeenCalled()
+})
+
+it('tells the manager when the last trial credit is used', async () => {
+  await watch()
+  expect(h.alert).not.toHaveBeenCalled()
+  h.unlocked.mockResolvedValue(false)
+  await watch()
+  expect(h.alert).toHaveBeenCalledExactlyOnceWith(db, 'a', 'boss', [
+    expect.objectContaining({ type: 'ai_trial_ended', conversationId: null }),
+  ])
 })
 
 it('does not call the AI when the client has no credits left', async () => {
@@ -67,7 +86,7 @@ it('does not call the AI when the client has no credits left', async () => {
 it('gives the credit back when the AI fails', async () => {
   h.readChat.mockRejectedValue(new Error('down'))
   await watch()
-  expect(h.giveBack).toHaveBeenCalledExactlyOnceWith('a', true, 1)
+  expect(h.giveBack).toHaveBeenCalledExactlyOnceWith('a', true, 'pack')
 })
 
 it("hides the provider's error only on the shared key", async () => {

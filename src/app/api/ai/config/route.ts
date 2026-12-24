@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import {
   getCurrentAccount,
-  requireAi,
   requireRole,
   toErrorResponse,
 } from '@/lib/auth/account'
@@ -76,7 +75,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireAi('admin')
+    const { supabase, accountId, userId } = await requireRole('admin')
 
     const limit = checkRateLimit(`ai-config:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
@@ -84,9 +83,9 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') return bad(t('common.invalidRequestBody'))
 
-    // On an AI pack the platform owner's provider and key are used, so
+    // While the AI agent runs on the platform owner's provider and key,
     // only the behaviour is the client's to set.
-    const { managed } = await loadAiAccess(supabase, accountId)
+    const { managed } = await loadAiAccess(supabase, accountId, 'agent')
 
     const provider = (managed ? 'anthropic' : body.provider) as AiProvider
     if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible') {
@@ -233,7 +232,7 @@ export async function POST(request: Request) {
 
     const encryptedKey = rawKey && !managed ? encrypt(rawKey) : null
     const shared: Record<string, unknown> = {
-      // Kept as they are on a pack, in case the client has their own.
+      // Kept as they are, in case the client has their own.
       ...(managed && existing ? {} : { provider, model, base_url: baseUrl }),
       system_prompt: systemPrompt,
       is_active: isActive,

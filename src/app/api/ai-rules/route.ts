@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
+import { loadAiConfig } from '@/lib/ai/config'
 import { bad, loadTargets, targetIds } from '@/lib/ai-rules/server'
 import {
   DEFAULT_SETTINGS,
@@ -13,7 +14,7 @@ import { parseDraft } from '@/lib/ai-rules/validate'
 import { getCurrentAccount, requireAi, toErrorResponse } from '@/lib/auth/account'
 import { canEditSettings } from '@/lib/auth/roles'
 import { smtpConfig } from '@/lib/email/smtp'
-import { hasAiAddon } from '@/lib/platform/plan'
+import { loadAiAccess } from '@/lib/platform/plan'
 
 export type AiRulesInfo =
   | { state: 'locked' | 'needs_update' }
@@ -27,6 +28,8 @@ export type AiRulesInfo =
       tags: { id: string; name: string }[]
       /** An AI key is set up and switched on. */
       ai_ready: boolean
+      /** Runs on the platform owner's key, so there is nothing for them to set up. */
+      ai_shared: boolean
       /** The server has a mailbox to send from. */
       email_ready: boolean
       /** The timer behind the no-reply alerts ran in the last five minutes. */
@@ -40,7 +43,8 @@ export async function GET() {
   try {
     const { supabase, accountId, role } = await getCurrentAccount()
     const admin = supabaseAdmin()
-    if (!(await hasAiAddon(admin, accountId))) {
+    const access = await loadAiAccess(admin, accountId, 'pack')
+    if (!access.unlocked) {
       return NextResponse.json({ state: 'locked' } satisfies AiRulesInfo)
     }
 
@@ -57,7 +61,8 @@ export async function GET() {
         .order('created_at', { ascending: false })
         .limit(50),
       loadTargets(supabase, accountId),
-      admin.from('ai_configs').select('is_active').eq('account_id', accountId).maybeSingle(),
+      // A key that can't be read counts as not set up.
+      loadAiConfig(admin, accountId, { use: 'rules' }).catch(() => null),
       admin.from('alert_timer').select('last_ran_at').maybeSingle(),
       admin.from('alert_usage').select('reads').eq('account_id', accountId).eq('day', today).maybeSingle(),
     ])
@@ -80,7 +85,8 @@ export async function GET() {
         contact_name: contact?.name?.trim() || contact?.phone || null,
       })),
       ...targets,
-      ai_ready: ai.data?.is_active === true,
+      ai_ready: ai !== null,
+      ai_shared: access.managed,
       email_ready: smtpConfig() !== null,
       timer_ok: !!lastRan && Date.now() - Date.parse(lastRan) < 5 * 60_000,
       reads_today: (usage.data?.reads as number | undefined) ?? 0,

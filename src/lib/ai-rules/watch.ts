@@ -55,8 +55,7 @@ async function watch(inbound: Inbound, db: SupabaseClient, settleMs: number): Pr
   // An error includes "migration 071 hasn't been run yet".
   if (error || !ruleRows?.length) return
 
-  if (!(await hasAiAddon(db, accountId))) return
-  const config = await loadAiConfig(db, accountId)
+  const config = await loadAiConfig(db, accountId, { use: 'rules' })
   if (!config) return
 
   await new Promise((resolve) => setTimeout(resolve, settleMs))
@@ -82,13 +81,13 @@ async function watch(inbound: Inbound, db: SupabaseClient, settleMs: number): Pr
   if (allowed !== true) return
 
   // One credit per check, however many messages were sent together.
-  if (!(await claimAiCredits(accountId, config.managed, 1))) return
+  if (!(await claimAiCredits(accountId, config.managed, 'pack'))) return
 
   let reading
   try {
     reading = await readChat(config, rules, messages)
   } catch (err) {
-    await giveBackAiCredits(accountId, config.managed, 1)
+    await giveBackAiCredits(accountId, config.managed, 'pack')
     throw err
   }
   await logAiUsage(db, {
@@ -99,6 +98,9 @@ async function watch(inbound: Inbound, db: SupabaseClient, settleMs: number): Pr
     model: config.model,
     usage: reading.usage,
   })
+  // It was open a moment ago, so this check took the last trial credit.
+  const trialEnded = config.managed && !(await hasAiAddon(db, accountId))
+  if (trialEnded) await tellTrialEnded(db, accountId)
   if (reading.matches.length === 0) return
 
   const [team, contact] = await Promise.all([
@@ -149,6 +151,20 @@ async function watch(inbound: Inbound, db: SupabaseClient, settleMs: number): Pr
       )
     }
   }
+}
+
+async function tellTrialEnded(db: SupabaseClient, accountId: string): Promise<void> {
+  const { managerId } = await loadTeam(db, accountId)
+  const text = getT('AiRules.trialEnded')
+  await alertPerson(db, accountId, managerId, [
+    {
+      type: 'ai_trial_ended',
+      conversationId: null,
+      contactId: null,
+      title: text('title'),
+      body: text('body'),
+    },
+  ])
 }
 
 /**

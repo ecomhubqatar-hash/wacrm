@@ -20,6 +20,8 @@ import {
   formatDay,
   formatMoney,
   isOpen,
+  type AiCredits,
+  type CreditBalance,
 } from "@/lib/platform/plan";
 
 /**
@@ -33,7 +35,10 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
   return (
     <>
       {info && <PaymentReminder info={info} />}
-      {info && <CreditsReminder info={info} />}
+      {info && <CreditsReminder info={info} balance="agent" credits={info.agent_credits} />}
+      {info?.has_ai && (
+        <CreditsReminder info={info} balance="pack" credits={info.pack_credits} />
+      )}
       {children}
     </>
   );
@@ -43,22 +48,33 @@ const REMINDER =
   "mb-4 sm:mb-6 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200";
 
 /** AI credits running low, or gone. Everyone needs to know the AI stopped. */
-function CreditsReminder({ info }: { info: BillingInfo }) {
+function CreditsReminder({
+  info,
+  balance,
+  credits,
+}: {
+  info: BillingInfo;
+  balance: CreditBalance;
+  credits: AiCredits | null;
+}) {
   const t = useTranslations("Billing");
-  const level = info.has_ai && info.ai_credits ? creditLevel(info.ai_credits) : "ok";
+  // A trial ending is shown on the pages it locks.
+  const level = credits && credits.monthly > 0 ? creditLevel(balance, credits) : "ok";
   if (level === "ok" || (level === "low" && !info.can_manage)) return null;
 
   return (
     <Alert className={REMINDER}>
-      <AlertTitle>{t(level === "out" ? "creditsOutTitle" : "creditsLowTitle")}</AlertTitle>
+      <AlertTitle>
+        {t(level === "out" ? `${balance}OutTitle` : `${balance}LowTitle`)}
+      </AlertTitle>
       <AlertDescription className="text-amber-900 dark:text-amber-200">
-        {t(level === "out" ? "creditsOutBody" : "creditsLowBody")}{" "}
+        {t(level === "out" ? `${balance}OutBody` : `${balance}LowBody`)}{" "}
         {info.can_manage && (
           <Link
             href="/settings?tab=billing"
             className="font-medium underline underline-offset-2"
           >
-            {t("moreCredits")}
+            {t(balance === "agent" ? "addCredits" : "moreCredits")}
           </Link>
         )}
       </AlertDescription>

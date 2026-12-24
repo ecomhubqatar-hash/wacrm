@@ -390,7 +390,7 @@ async function aiReply(db: SupabaseClient, run: FlowRunRow, cfg: AiReplyNodeConf
 
   const messages = await buildConversationContext(db, run.conversation_id);
   if (messages.length === 0) return cantAnswer("nothing_to_answer");
-  if (!(await claimAiCredits(run.account_id, config.managed))) return cantAnswer("no_ai_credits");
+  if (!(await claimAiCredits(run.account_id, config.managed, "agent"))) return cantAnswer("no_ai_credits");
   const knowledge = await retrieveKnowledge(db, run.account_id, config, latestUserMessage(messages));
   const userPrompt = [config.systemPrompt, cfg.instructions?.trim()]
     .filter((p): p is string => !!p && !!p.trim())

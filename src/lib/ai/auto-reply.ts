@@ -113,7 +113,7 @@ export async function dispatchInboundToAiReply(
     }
 
     // Out of AI credits: stay silent, the message waits for a person.
-    if (!(await claimAiCredits(accountId, config.managed))) return
+    if (!(await claimAiCredits(accountId, config.managed, 'agent'))) return
 
     // Every gate has passed — we're committed to attempting a reply, so
     // show the customer "typing…" (and mark their message read) while the
@@ -192,7 +192,7 @@ export async function dispatchInboundToAiReply(
       (await hasNewerInbound(db, conversationId, inboundMessageId))
     ) {
       // This reply is dropped: the newer message gets its own.
-      await giveBackAiCredits(accountId, config.managed, 1)
+      await giveBackAiCredits(accountId, config.managed, 'agent', 1)
       return
     }
 

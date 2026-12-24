@@ -1,11 +1,11 @@
-import { AI_ANSWER_CREDITS } from '@/lib/platform/plan'
+import { CREDITS_PER_USE, type CreditBalance } from '@/lib/platform/plan'
 import { supabaseAdmin } from './admin-client'
 import { generateReply } from './generate'
 
 /**
  * Take AI credits before calling a provider. False means the client has
- * none left this month: don't make the call. One credit is one message
- * the AI reads or one reply it writes, so an answer takes two.
+ * none left: don't make the call. The AI agent and the AI pack (rules)
+ * have separate balances.
  *
  * Always true for workspaces on their own AI key. If the claim itself
  * fails the answer is no, because the platform owner pays for the call.
@@ -13,13 +13,15 @@ import { generateReply } from './generate'
 export async function claimAiCredits(
   accountId: string,
   managed: boolean | undefined,
-  credits = AI_ANSWER_CREDITS,
+  balance: CreditBalance,
+  credits = CREDITS_PER_USE[balance],
 ): Promise<boolean> {
   if (!managed) return true
   try {
     const { data, error } = await supabaseAdmin().rpc('use_ai_credits', {
       p_account_id: accountId,
       p_credits: credits,
+      p_balance: balance,
     })
     if (error) console.error('[ai credits] claim failed:', error)
     return data === true
@@ -33,13 +35,15 @@ export async function claimAiCredits(
 export async function giveBackAiCredits(
   accountId: string,
   managed: boolean | undefined,
-  credits: number,
+  balance: CreditBalance,
+  credits = CREDITS_PER_USE[balance],
 ): Promise<void> {
   if (!managed) return
   try {
     const { error } = await supabaseAdmin().rpc('give_back_ai_credits', {
       p_account_id: accountId,
       p_credits: credits,
+      p_balance: balance,
     })
     if (error) console.error('[ai credits] giving back failed:', error)
   } catch (err) {
@@ -59,10 +63,10 @@ export async function generateClaimedReply(
   const { managed } = args.config
   try {
     const result = await generateReply(args)
-    if (result.handoff || !result.text?.trim()) await giveBackAiCredits(accountId, managed, 1)
+    if (result.handoff || !result.text?.trim()) await giveBackAiCredits(accountId, managed, 'agent', 1)
     return result
   } catch (err) {
-    await giveBackAiCredits(accountId, managed, AI_ANSWER_CREDITS)
+    await giveBackAiCredits(accountId, managed, 'agent')
     throw err
   }
 }
