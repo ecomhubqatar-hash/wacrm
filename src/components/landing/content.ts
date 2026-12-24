@@ -1,0 +1,156 @@
+/**
+ * The words on the public page. English only, like /privacy.
+ * Prices are not here: they come from the Clients page (see prices.ts).
+ */
+
+export const CONTACT = {
+  phone: '+974 3090 2881',
+  phoneDigits: '97430902881',
+  address: [
+    'World Wide Commercial Building',
+    'Al Hilal, D-Ring Rd',
+    'Doha, Qatar',
+  ],
+};
+
+export const whatsappLink = (text: string) =>
+  `https://wa.me/${CONTACT.phoneDigits}?text=${encodeURIComponent(text)}`;
+
+export const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  CONTACT.address.join(', ')
+)}`;
+
+/** Everything the CRM does. Only list what is really in the app. */
+export const DETAILS: { title: string; items: string[] }[] = [
+  {
+    title: 'WhatsApp numbers',
+    items: [
+      'Runs on the official WhatsApp Business API',
+      'Several numbers in one inbox, each with its own label',
+      'Extra numbers can stay in use in the WhatsApp Business phone app',
+      'Number status, quality and daily limit on one screen',
+      'Edit your WhatsApp business profile and photo',
+      'Choose who on your team sees the chats of each number',
+    ],
+  },
+  {
+    title: 'Shared inbox',
+    items: [
+      'Filters for unread, awaiting reply, open, pending and closed',
+      'Give a chat to a team member, or take it yourself',
+      'Photos, videos, documents and voice notes',
+      'Quick replies, buttons, lists and message templates',
+      'Private notes, tags and deals beside every chat',
+      'A timer for the 24 hours WhatsApp gives you to reply freely',
+      'Desktop alerts for new messages',
+    ],
+  },
+  {
+    title: 'Customers',
+    items: [
+      'Customers are saved when they first write',
+      'Import from a CSV file',
+      'Tags that work as customer groups',
+      'Your own extra fields',
+      'Warns you about repeated numbers',
+    ],
+  },
+  {
+    title: 'Broadcasts',
+    items: [
+      'Send approved WhatsApp templates to a list, a tag or everyone',
+      'Import lists from Excel or CSV, or paste numbers',
+      'Create templates and send them to Meta for approval',
+      'Put each customer’s name and details in the message',
+      'See who received, read and replied',
+      'Customers who opt out are left out',
+    ],
+  },
+  {
+    title: 'Bots and automations',
+    items: [
+      'Drag-and-drop bot builder',
+      'Start on a keyword, a first message, an ad, a new customer or a closed chat',
+      'Ask questions and save the answers',
+      'Different answers inside and outside working hours',
+      'Wait minutes, hours or days before the next step',
+      'Give the chat to a person at any step',
+      'Start a bot from your online store with a webhook',
+    ],
+  },
+  {
+    title: 'Sales',
+    items: [
+      'Deals on a board you arrange into your own stages',
+      'Deals linked to the customer and the chat',
+      'Value, owner and expected closing date',
+      'Win rate and average time to win',
+      'Riyals, other Gulf currencies, rupees, dollars and more',
+    ],
+  },
+  {
+    title: 'Reports',
+    items: [
+      'Who is waiting for a reply, longest wait first',
+      'Usual time to a first reply, for the team and each person',
+      'Busiest days and hours',
+      'Broadcast results and deals won',
+    ],
+  },
+  {
+    title: 'Team and security',
+    items: [
+      'Invite your team with a link, at no charge per person',
+      'Four roles: owner, admin, agent and viewer',
+      'A login code by email, plus an authenticator app if you want it',
+      'Activity log, kept for one year',
+      'See your devices and sign out of all of them',
+    ],
+  },
+  {
+    title: 'Connections',
+    items: [
+      'API with keys you can limit and cancel',
+      'Webhooks to and from your other systems',
+    ],
+  },
+];
+
+export type Period = 'yearly' | 'monthly';
+
+/** Every price leads here. Sign-up may read `plan` to remember the choice. */
+export const signupHref = (period: Period = 'yearly') =>
+  `/signup?plan=${period}`;
+
+/** The main button. The owner can switch the free days off. */
+export const startLabel = (trialDays: number) =>
+  trialDays > 0 ? `Start ${trialDays} free days` : 'Create your account';
+
+const TRIAL_QUESTIONS = (trialDays: number) => [
+  {
+    q: `What can I do in the ${trialDays} free days?`,
+    a: 'Look around the whole CRM and try it with your team. The AI agent and AI Supervision are not part of the free days. They open when you pay.',
+  },
+  {
+    q: 'What happens after that?',
+    a: 'Your account closes and shows the prices. Choose how you want to pay and it opens again with everything you set up. We have no card of yours, so nothing is charged by itself.',
+  },
+];
+
+const QUESTIONS = [
+  {
+    q: 'Do I need a new WhatsApp number?',
+    a: 'Your main number runs only in the CRM, so it can’t also be active in the WhatsApp phone app. Use a new number, or remove WhatsApp from the one you have. Extra numbers can keep working in the WhatsApp Business app.',
+  },
+  {
+    q: 'Does WhatsApp charge anything?',
+    a: 'Yes, for some messages, such as broadcasts. Meta sets those fees and charges you directly. They are not in our prices.',
+  },
+  {
+    q: 'Does it work with Instagram and Facebook?',
+    a: 'Not for new clients yet. The inbox for Instagram and Messenger is built, and it opens once Meta approves it.',
+  },
+];
+
+export const questions = (trialDays: number): { q: string; a: string }[] =>
+  trialDays > 0 ? [...TRIAL_QUESTIONS(trialDays), ...QUESTIONS] : QUESTIONS;
