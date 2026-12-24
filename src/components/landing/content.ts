@@ -108,10 +108,13 @@ export const DETAILS: { title: string; items: string[] }[] = [
     ],
   },
   {
-    title: 'Connections',
+    title: 'Connect your other systems',
     items: [
-      'API with keys you can limit and cancel',
-      'Webhooks to and from your other systems',
+      'Link your website, online shop or other software to the CRM',
+      'Your shop can send an order update on WhatsApp by itself',
+      'New messages and new chats can show up in your other software',
+      'You choose what each link may do, and you can switch it off any time',
+      'Setting it up may need a developer',
     ],
   },
 ];
@@ -121,6 +124,27 @@ export type Period = 'yearly' | 'monthly';
 /** Every price leads here. Sign-up may read `plan` to remember the choice. */
 export const signupHref = (period: Period = 'yearly') =>
   `/signup?plan=${period}`;
+
+/** Meta's own page with its fees for each country. */
+export const META_FEES_URL =
+  'https://whatsappbusiness.com/products/platform-pricing/';
+
+/** What Meta charges, checked in its price documents in December 2026. */
+export const META_FEES = [
+  {
+    when: 'You send a broadcast',
+    fee: 'Meta charges for each message delivered',
+  },
+  {
+    when: 'You open a new chat, or write more than 24 hours after the customer’s last message',
+    fee: 'Meta charges for each message delivered',
+  },
+  {
+    when: 'You reply within 24 hours of the customer’s last message',
+    fee: 'The first 1,000 replies a month on each number are free, then Meta charges for each one',
+  },
+  { when: 'A customer writes to you', fee: 'Free' },
+];
 
 /** The main button. The owner can switch the free days off. */
 export const startLabel = (trialDays: number) =>
@@ -141,10 +165,6 @@ const QUESTIONS = [
   {
     q: 'Do I need a new WhatsApp number?',
     a: 'Your main number runs only in the CRM, so it can’t also be active in the WhatsApp phone app. Use a new number, or remove WhatsApp from the one you have. Extra numbers can keep working in the WhatsApp Business app.',
-  },
-  {
-    q: 'Does WhatsApp charge anything?',
-    a: 'Yes, for some messages, such as broadcasts. Meta sets those fees and charges you directly. They are not in our prices.',
   },
   {
     q: 'Does it work with Instagram and Facebook?',

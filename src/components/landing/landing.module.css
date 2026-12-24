@@ -698,6 +698,37 @@
   color: var(--green);
 }
 
+/* ---- what Meta charges ---- */
+.fees {
+  margin-top: 4rem;
+}
+.fees dl {
+  margin-block: 1.75rem;
+}
+.fees dl > div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.fees dt {
+  font-weight: 600;
+}
+.fees dd {
+  color: var(--quiet);
+}
+.fees a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 48rem) {
+  .fees dl > div {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* ---- all details ---- */
 .detailRows {
   margin-top: 2.5rem;

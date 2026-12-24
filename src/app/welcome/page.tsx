@@ -12,6 +12,8 @@ import {
   CONTACT,
   DETAILS,
   mapLink,
+  META_FEES,
+  META_FEES_URL,
   questions,
   signupHref,
   startLabel,
@@ -157,6 +159,27 @@ export default async function WelcomePage() {
             </p>
           )}
           <Pricing prices={prices} />
+          <div id="meta-fees" className={s.fees}>
+            <h3 className={cn(s.display, 'text-3xl')}>
+              WhatsApp message fees are extra
+            </h3>
+            <p className={cn(s.quiet, 'mt-3 max-w-[60ch]')}>
+              Meta, the company behind WhatsApp, charges for some messages. You
+              pay Meta directly, on top of our price. The fee depends on your
+              customer’s country and the type of message.
+            </p>
+            <dl>
+              {META_FEES.map(({ when, fee }) => (
+                <div key={when}>
+                  <dt>{when}</dt>
+                  <dd>{fee}</dd>
+                </div>
+              ))}
+            </dl>
+            <a href={META_FEES_URL} target="_blank" rel="noopener noreferrer">
+              See the fees on Meta’s official page
+            </a>
+          </div>
         </section>
 
         <section id="details" className={cn(s.section, s.details)}>
