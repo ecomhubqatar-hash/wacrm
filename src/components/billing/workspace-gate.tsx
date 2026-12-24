@@ -45,7 +45,7 @@ function PaymentReminder({ info }: { info: BillingInfo }) {
   if (!late && daysUntil(info.paid_until) > DUE_SOON_DAYS) return null;
 
   return (
-    <Alert className="mb-4 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+    <Alert className="mb-4 sm:mb-6 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
       <AlertTitle>
         {t(late ? "lateTitle" : "dueSoonTitle", { date: formatDay(info.paid_until, locale) })}
       </AlertTitle>

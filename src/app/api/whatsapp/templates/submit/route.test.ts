@@ -53,6 +53,7 @@ function makeSupabaseMock() {
       getUser: vi.fn(async () => ({ data: { user: { id: 'user-1' } }, error: null })),
     },
     from: vi.fn((table: string) => builder(table)),
+    rpc: vi.fn(async () => ({ data: true, error: null })),
   }
 }
 

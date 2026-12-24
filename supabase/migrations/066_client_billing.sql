@@ -80,7 +80,8 @@ INSERT INTO platform_settings (id) VALUES (TRUE) ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS account_payments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  -- Kept when the workspace is deleted: it is a record of money received.
+  account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
   amount NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
   currency TEXT NOT NULL,
   months INTEGER NOT NULL CHECK (months BETWEEN 1 AND 36),

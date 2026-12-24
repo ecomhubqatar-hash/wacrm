@@ -173,6 +173,18 @@ BEGIN
     RAISE EXCEPTION 'authenticated can write limits or read platform admins — migration 065 grants are wrong';
   END IF;
 
+  -- 066: closed workspaces must be hidden by a policy that can only take
+  -- access away, and clients must not touch prices, payments or their status.
+  IF (SELECT count(*) FROM pg_policies
+       WHERE policyname = 'workspace_open' AND permissive = 'RESTRICTIVE') <> 21 THEN
+    RAISE EXCEPTION 'workspace_open policies are missing or permissive — migration 066 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.platform_settings', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_table_privilege('authenticated', 'public.account_payments', 'SELECT, INSERT, UPDATE, DELETE')
+     OR has_function_privilege('authenticated', 'public.record_client_payment(uuid,numeric,integer,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can reach prices or payments — migration 066 grants are wrong';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;
