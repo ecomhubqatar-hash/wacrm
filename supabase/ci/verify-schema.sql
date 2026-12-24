@@ -163,6 +163,28 @@ BEGIN
     RAISE EXCEPTION 'anon can execute dashboard_overview — migration 059 grants are wrong';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_db_role_setting s JOIN pg_roles r ON r.oid = s.setrole
+    WHERE r.rolname = 'authenticator'
+      AND 'pgrst.db_pre_request=public.check_login' = ANY (s.setconfig)
+  ) THEN
+    RAISE EXCEPTION 'check_login is not the Data API pre-request hook — migration 069 did not apply';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_publication_tables t
+    WHERE t.pubname = 'supabase_realtime' AND t.schemaname = 'public'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_policies p
+        WHERE p.schemaname = 'public' AND p.tablename = t.tablename
+          AND p.policyname = 'login_complete' AND p.permissive = 'RESTRICTIVE'
+      )
+  ) THEN
+    RAISE EXCEPTION 'a realtime table has no login_complete policy (see migration 069) — a password-only session could read it';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.complete_login(uuid,uuid,boolean,boolean)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'signed-in users can complete their own login — migration 069 grants are wrong';
+  END IF;
+
   -- 065: the number limit must be enforced, and clients must not be able
   -- to raise their own limit or make themselves platform admins.
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'enforce_whatsapp_number_limit') THEN

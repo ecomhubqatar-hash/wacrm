@@ -29,6 +29,8 @@
 // `relativeRedirect` for the reverse-proxy reasoning.
 // ============================================================
 
+import { currentLogin } from '@/lib/auth/login-codes';
+import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { createClient } from '@/lib/supabase/server';
 import {
   loginFailurePath,
@@ -76,5 +78,28 @@ export async function GET(request: Request) {
     return relativeRedirect(loginFailurePath('link_invalid'));
   }
 
+  // Opening the link proved they can read this mailbox, which is what the
+  // emailed login code asks for. A changed address is left out where the
+  // link says so, since it only proves the new mailbox.
+  if (link.kind === 'code' || link.type !== 'email_change') {
+    await markEmailStepDone();
+  }
+
   return relativeRedirect(next);
+}
+
+/** If this fails they are simply asked for a code as well. */
+async function markEmailStepDone() {
+  try {
+    const { userId, sessionId } = await currentLogin();
+    const { error } = await supabaseAdmin().rpc('complete_login', {
+      p_user: userId,
+      p_session: sessionId,
+      p_email: true,
+      p_app: false,
+    });
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    console.warn('[GET /auth/callback] could not mark the email step:', err);
+  }
 }

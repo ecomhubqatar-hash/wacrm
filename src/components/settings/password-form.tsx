@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, KeyRound } from 'lucide-react';
+import { createClient as createStandaloneClient } from '@supabase/supabase-js';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -50,10 +51,22 @@ export function PasswordForm() {
 
     try {
       // Supabase doesn't expose a "verify password without issuing a
-      // session" API, so we re-authenticate with the provided current
-      // password. If it matches, the session refreshes silently; if it
-      // doesn't, we abort before calling updateUser.
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      // session" API, so we sign in with the provided current password on
+      // a throwaway client. Using the app's own client would replace this
+      // session with a new one that still owes its login code.
+      const check = createStandaloneClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+            storageKey: 'password-check',
+          },
+        },
+      );
+      const { error: signInError } = await check.auth.signInWithPassword({
         email: profile.email,
         password: current,
       });
@@ -61,6 +74,7 @@ export function PasswordForm() {
         toast.error(t('currentPasswordIncorrect'));
         return;
       }
+      await check.auth.signOut({ scope: 'local' });
 
       const { error: updateError } = await supabase.auth.updateUser({
         password: next,

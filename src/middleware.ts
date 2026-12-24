@@ -1,6 +1,17 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+import {
+  createLoginPass,
+  isLoginPass,
+  LOGIN_PASS_COOKIE,
+  LOGIN_PASS_SECONDS,
+  sessionIdOf,
+} from '@/lib/auth/login-pass'
+
+/** What a session that still owes a login code may open. */
+const OPEN_BEFORE_CODE = ['/verify', '/privacy', '/auth/callback', '/api/login/send', '/api/login/verify']
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -42,6 +53,62 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  // A right password is only the first step: until the emailed code (and
+  // the authenticator app, if they use one) is done, everything leads to
+  // /verify. The database enforces the same rule by itself (migration 069).
+  const path = request.nextUrl.pathname
+  if (user) {
+    const { data: { session } } = await supabase.auth.getSession()
+    const sessionId = sessionIdOf(session?.access_token)
+    const pass = request.cookies.get(LOGIN_PASS_COOKIE)?.value
+    let finished = !!sessionId && (await isLoginPass(pass, sessionId))
+    if (!finished) {
+      const { data: state, error } = await supabase.rpc('login_state')
+      // PGRST202: migration 069 hasn't been run, so there are no codes yet.
+      if (error && error.code !== 'PGRST202') {
+        // Let it through: the database refuses the data if a step is missing.
+        console.error('[middleware] login_state failed:', error.message)
+        finished = true
+      } else {
+        finished = !state?.email && !state?.app
+        const newPass = finished && sessionId ? await createLoginPass(sessionId) : null
+        if (newPass) {
+          supabaseResponse.cookies.set(LOGIN_PASS_COOKIE, newPass, {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: request.nextUrl.protocol === 'https:',
+            path: '/',
+            maxAge: LOGIN_PASS_SECONDS,
+          })
+        }
+      }
+    }
+
+    if (!finished && !OPEN_BEFORE_CODE.includes(path)) {
+      if (path.startsWith('/api/')) {
+        return withRefreshedCookies(
+          NextResponse.json({ error: 'Login not finished' }, { status: 403 })
+        )
+      }
+      const url = request.nextUrl.clone()
+      const inviteToken = request.nextUrl.searchParams.get('invite')
+      const next =
+        path === '/login' || path === '/signup' || path === '/forgot-password' || path === '/'
+          ? inviteToken ? `/join/${encodeURIComponent(inviteToken)}` : '/dashboard'
+          : path + request.nextUrl.search
+      url.pathname = '/verify'
+      url.search = ''
+      url.searchParams.set('next', next)
+      return withRefreshedCookies(NextResponse.redirect(url))
+    }
+    if (finished && path === '/verify') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/dashboard'
+      url.search = ''
+      return withRefreshedCookies(NextResponse.redirect(url))
+    }
+  }
+
   // Auth pages - redirect to dashboard if already logged in.
   // Exception: when an invite token is in the query string we
   // send the already-signed-in user to /join/<token> instead so
@@ -72,7 +139,7 @@ export async function middleware(request: NextRequest) {
   // Protected pages - redirect to login if not authenticated
   // Every top-level route under src/app/(dashboard)/ belongs here —
   // middleware.test.ts reads that directory and fails on a missing one.
-  const protectedPaths = ['/dashboard', '/inbox', '/contacts', '/pipelines', '/broadcasts', '/automations', '/flows', '/agents', '/notifications', '/settings', '/clients']
+  const protectedPaths = ['/dashboard', '/inbox', '/contacts', '/pipelines', '/broadcasts', '/automations', '/flows', '/agents', '/notifications', '/settings', '/clients', '/verify']
   if (!user && protectedPaths.some(path => request.nextUrl.pathname.startsWith(path))) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'

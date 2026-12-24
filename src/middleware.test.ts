@@ -11,6 +11,11 @@ import { NextRequest } from "next/server";
 //                      of the test is that these must survive onto whatever
 //                      response the middleware returns — including redirects.
 let mockUser: { id: string } | null = null;
+// What login_state() answers for this session, or the error it fails with.
+let loginState: { email: boolean; app: boolean } = { email: false, app: false };
+let loginStateError: { code: string; message: string } | null = null;
+const loginStateCalls = vi.fn();
+const ACCESS_TOKEN = `h.${Buffer.from('{"session_id":"session-1"}').toString("base64url")}.s`;
 let refreshedCookies: Array<{
   name: string;
   value: string;
@@ -33,6 +38,15 @@ vi.mock("@supabase/ssr", () => ({
         if (refreshedCookies.length) opts.cookies.setAll(refreshedCookies);
         return { data: { user: mockUser } };
       },
+      getSession: async () => ({
+        data: { session: mockUser ? { access_token: ACCESS_TOKEN } : null },
+      }),
+    },
+    rpc: async (name: string) => {
+      loginStateCalls(name);
+      return loginStateError
+        ? { data: null, error: loginStateError }
+        : { data: loginState, error: null };
     },
   }),
 }));
@@ -45,6 +59,8 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
   mockUser = null;
   refreshedCookies = [];
+  loginState = { email: false, app: false };
+  loginStateError = null;
 });
 
 afterEach(() => vi.clearAllMocks());
@@ -136,5 +152,70 @@ describe("middleware — every dashboard route requires a session", () => {
 
     expect(res.status).toBe(307);
     expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+  });
+});
+
+describe("middleware — an unfinished login only reaches /verify", () => {
+  const go = (path: string, cookie?: string) =>
+    middleware(
+      new NextRequest(`https://app.test${path}`, cookie ? { headers: { cookie } } : undefined),
+    );
+  const locationOf = (res: Response) => {
+    const url = new URL(res.headers.get("location")!);
+    return url.pathname + url.search;
+  };
+
+  beforeEach(() => {
+    mockUser = { id: "user-1" };
+  });
+
+  it.each([
+    ["/inbox?chat=1", "/verify?next=%2Finbox%3Fchat%3D1"],
+    ["/login", "/verify?next=%2Fdashboard"],
+    ["/login?invite=abc", "/verify?next=%2Fjoin%2Fabc"],
+    ["/reset-password", "/verify?next=%2Freset-password"],
+  ])("sends %s to %s", async (path, expected) => {
+    loginState = { email: true, app: false };
+    refreshedCookies = [ROTATED];
+    const res = await go(path);
+    expect(locationOf(res)).toBe(expected);
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+    expect(res.cookies.get("login-pass")).toBeUndefined();
+  });
+
+  it("holds for an authenticator app too", async () => {
+    loginState = { email: false, app: true };
+    expect(locationOf(await go("/dashboard"))).toBe("/verify?next=%2Fdashboard");
+  });
+
+  it("refuses API routes, except the ones that finish the login", async () => {
+    loginState = { email: true, app: false };
+    expect((await go("/api/platform/clients")).status).toBe(403);
+    expect((await go("/api/login/settings")).status).toBe(403);
+    expect((await go("/api/login/send")).status).toBe(200);
+    expect((await go("/api/login/verify")).status).toBe(200);
+    expect((await go("/verify")).status).toBe(200);
+  });
+
+  it("remembers a finished login instead of asking on every request", async () => {
+    const pass = (await go("/dashboard")).cookies.get("login-pass")!.value;
+    expect(loginStateCalls).toHaveBeenCalledTimes(1);
+    expect((await go("/inbox", `login-pass=${pass}`)).status).toBe(200);
+    expect(loginStateCalls).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not trust a made-up pass", async () => {
+    loginState = { email: true, app: false };
+    const res = await go("/inbox", `login-pass=99999999999999.${"0".repeat(64)}`);
+    expect(locationOf(res)).toContain("/verify");
+  });
+
+  it("works before migration 069 has been run", async () => {
+    loginStateError = { code: "PGRST202", message: "no such function" };
+    expect((await go("/dashboard")).status).toBe(200);
+  });
+
+  it("leaves /verify once nothing is owed", async () => {
+    expect(locationOf(await go("/verify"))).toBe("/dashboard");
   });
 });
