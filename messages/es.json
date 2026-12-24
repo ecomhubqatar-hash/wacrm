@@ -2185,7 +2185,6 @@
       "makeDefault": "Hacer predeterminado",
       "newNumber": "Número nuevo",
       "cancelAdd": "Cancelar",
-      "addNumber": "Añadir número de WhatsApp",
       "numberLabel": "Nombre (opcional)",
       "numberLabelPlaceholder": "p. ej. Tienda, Soporte",
       "removeNumber": "Quitar este número",
@@ -2222,7 +2221,8 @@
         "noNumber": "Terminaste sin elegir un número de teléfono. Inténtalo de nuevo.",
         "failed": "No se pudo conectar el número. Inténtalo de nuevo.",
         "sdkFailed": "No se pudo abrir la ventana de Meta. Permite las ventanas emergentes e inténtalo de nuevo."
-      }
+      },
+      "addByHand": "¿Ya tienes un token de acceso de Meta? Introduce los datos a mano"
     },
     "sections": {
       "overview": "Resumen",
