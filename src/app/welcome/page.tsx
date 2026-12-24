@@ -36,7 +36,7 @@ const DESCRIPTION =
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('AuthShell');
-  const title = `${t('brand')}: your whole team on one WhatsApp number`;
+  const title = `${t('brand')}: your whole team on one WhatsApp API`;
   return {
     title: { absolute: title },
     description: DESCRIPTION,
@@ -114,7 +114,7 @@ export default async function WelcomePage() {
           <HeroDots className={s.heroDots} />
           <div className={s.heroText}>
             <h1 className={s.display}>
-              Your whole team on one WhatsApp number
+              Your whole team on one WhatsApp API
             </h1>
             <p>
               Every customer chat lands in one shared inbox, with bots,

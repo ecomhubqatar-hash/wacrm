@@ -20,7 +20,7 @@ export function Pricing({ prices }: { prices: PublicPrices }) {
   const href = signupHref(period);
 
   const included = [
-    '1 WhatsApp number',
+    '1 WhatsApp API',
     'Shared inbox, customers, broadcasts, bots and sales board',
     'Your whole team, at no charge per person',
     prices.agentCredits &&
