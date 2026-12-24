@@ -19,7 +19,7 @@ interface Request {
   head: boolean;
 }
 
-function cappedPostgrest(tables: Record<string, Row[]>) {
+function cappedPostgrest(tables: Record<string, Row[]>, missingColumn?: string) {
   const requests: Request[] = [];
 
   const db = {
@@ -31,6 +31,7 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
       let count = false;
       let inChars = 0;
       let inValues = 0;
+      let usesMissingColumn = false;
 
       const builder = {
         select(_cols: string, opts?: { count?: string; head?: boolean }) {
@@ -44,6 +45,12 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
         },
         neq(col: string, value: unknown) {
           filters.push((row) => row[col] !== value);
+          return builder;
+        },
+        // Only ever `not(col, 'is', null)`.
+        not(col: string) {
+          if (col === missingColumn) usesMissingColumn = true;
+          filters.push((row) => row[col] != null);
           return builder;
         },
         ilike(col: string, pattern: string) {
@@ -76,6 +83,15 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           if (inChars > MAX_IN_CLAUSE_CHARS) {
             return Promise.resolve(
               resolve({ data: null, count: null, error: { message: 'URI Too Long' } }),
+            );
+          }
+          if (usesMissingColumn) {
+            return Promise.resolve(
+              resolve({
+                data: null,
+                count: null,
+                error: { code: '42703', message: `column ${table}.${missingColumn} does not exist` },
+              }),
             );
           }
           let rows = (tables[table] ?? []).filter((row) =>
@@ -129,6 +145,27 @@ function tagRows(contactRows: Row[], tagId: string, prefix: string): Row[] {
 const noCsv = async (): Promise<Contact[]> => [];
 
 describe('resolveAudienceContacts', () => {
+  it('always leaves out customers who opted out', async () => {
+    const all = contacts(5);
+    all[1].opted_out_at = '2026-12-01T00:00:00Z';
+    all[3].opted_out_at = null;
+    const { db } = cappedPostgrest({ contacts: all, contact_tags: tagRows(all, 'vip', 't') });
+    const kept = [all[0], all[2], all[3], all[4]].map((c) => c.id);
+
+    const everyone = await resolveAudienceContacts(db, { type: 'all' }, noCsv);
+    const tagged = await resolveAudienceContacts(db, { type: 'tags', tagIds: ['vip'] }, noCsv);
+
+    expect(everyone.map((c) => c.id)).toEqual(kept);
+    expect(tagged.map((c) => c.id)).toEqual(kept);
+    expect(await countAudience(db, { type: 'all' })).toBe(4);
+  });
+
+  it('still sends when the opt-out column is not in the database yet', async () => {
+    const { db } = cappedPostgrest({ contacts: contacts(3) }, 'opted_out_at');
+    expect(await resolveAudienceContacts(db, { type: 'all' }, noCsv)).toHaveLength(3);
+    expect(await countAudience(db, { type: 'all' })).toBe(3);
+  });
+
   it('returns every contact for "all" beyond the 1000-row cap', async () => {
     const { db } = cappedPostgrest({ contacts: contacts(2812) });
     const result = await resolveAudienceContacts(db, { type: 'all' }, noCsv);
@@ -305,7 +342,11 @@ describe('countAudience', () => {
   it('counts "all" with a head request', async () => {
     const { db, requests } = cappedPostgrest({ contacts: contacts(2812) });
     expect(await countAudience(db, { type: 'all' })).toBe(2812);
-    expect(requests).toEqual([{ table: 'contacts', inValues: 0, head: true }]);
+    expect(requests).toEqual([
+      { table: 'contacts', inValues: 0, head: true },
+      // Who opted out: never more than one small page here.
+      { table: 'contacts', inValues: 0, head: false },
+    ]);
   });
 
   it('subtracts a large exclude list from "all"', async () => {

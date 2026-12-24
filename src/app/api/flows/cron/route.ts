@@ -1,8 +1,8 @@
-import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { isCronRequest } from '@/lib/cron/authorize'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { checkRunTimeout, markRunTimedOut } from '@/lib/flows/timeout'
-import { resumeDueDelays } from '@/lib/flows/engine'
+import { cleanFlowEvents, startDueBots } from '@/lib/flows/events'
 
 const TIMEOUT_SWEEP_PAGE_SIZE = 500
 const TIMEOUT_SWEEP_MAX_PAGES = 20
@@ -29,7 +29,8 @@ interface TimedOutRunRow {
  * Auth: re-uses `AUTOMATION_CRON_SECRET` so operators only have one
  * secret to provision. The two endpoints (`/api/automations/cron`
  * and this one) are independent operations; we keep them on separate
- * URLs so one failing doesn't block the other.
+ * URLs so one failing doesn't block the other. The timer in
+ * supabase/bot-timer.sql uses its own token instead of the secret.
  *
  * Hosting: hit on a schedule (Vercel Cron / GitHub Actions / external
  * pinger). A 5-minute interval is more than enough for a 24h timeout
@@ -37,29 +38,17 @@ interface TimedOutRunRow {
  * tenants.
  */
 export async function GET(request: Request) {
-  const expected = process.env.AUTOMATION_CRON_SECRET
-  if (!expected) {
-    return NextResponse.json({ error: 'cron not configured' }, { status: 503 })
-  }
-  // Constant-time compare so an attacker who can hit the endpoint
-  // can't recover the secret byte-by-byte from response-time deltas.
-  // Length pre-check is required by timingSafeEqual (throws otherwise)
-  // and leaks only the length itself, which isn't sensitive.
-  const supplied = request.headers.get('x-cron-secret') ?? ''
-  const suppliedBuf = Buffer.from(supplied)
-  const expectedBuf = Buffer.from(expected)
-  if (
-    suppliedBuf.length !== expectedBuf.length ||
-    !timingSafeEqual(suppliedBuf, expectedBuf)
-  ) {
+  const admin = supabaseAdmin()
+  if (!(await isCronRequest(request, admin))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const admin = supabaseAdmin()
   const now = new Date()
 
-  // Wake bots waiting on a "Wait" block before sweeping stale runs.
-  const resumed = await resumeDueDelays(now)
+  // Start bots for queued events and wake waiting ones before sweeping
+  // stale runs.
+  const { started, resumed } = await startDueBots(now)
+  await cleanFlowEvents(now)
 
   let swept = 0
   for (let page = 0; page < TIMEOUT_SWEEP_MAX_PAGES; page += 1) {
@@ -86,5 +75,5 @@ export async function GET(request: Request) {
     if (rows.length < TIMEOUT_SWEEP_PAGE_SIZE || sweptThisPage === 0) break
   }
 
-  return NextResponse.json({ swept, resumed })
+  return NextResponse.json({ swept, resumed, started })
 }

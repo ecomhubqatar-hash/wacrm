@@ -63,6 +63,7 @@ import {
 } from "@/lib/whatsapp/template-message-view";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { resolveAssignmentResult } from "@/lib/inbox/assignment";
+import { wakeBots } from "@/lib/flows/wake";
 import {
   businessReactionOn,
   withBusinessReaction,
@@ -773,6 +774,7 @@ export function MessageThread({
         .from("conversations")
         .update({ status })
         .eq("id", conversation.id);
+      wakeBots();
 
       onStatusChange(conversation.id, status);
     },
@@ -1004,6 +1006,7 @@ export function MessageThread({
         setProfilesVersion((v) => v + 1);
       }
 
+      wakeBots();
       onAssignChange(conversation.id, assignedAgentId);
     },
     [conversation, onAssignChange, t],

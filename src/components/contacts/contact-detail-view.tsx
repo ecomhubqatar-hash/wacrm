@@ -22,6 +22,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +46,7 @@ import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { recallView } from '@/lib/view-cache';
+import { wakeBots } from '@/lib/flows/wake';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -256,10 +258,27 @@ export function ContactDetailView({
       toast.error(t('toastUpdateFailed'));
     } else {
       toast.success(t('toastUpdated'));
+      wakeBots();
       fetchContact({ opening: false });
       onUpdated();
     }
     setSavingDetails(false);
+  }
+
+  async function setBroadcasts(on: boolean) {
+    if (!contact) return;
+    const { data, error } = await supabase
+      .from('contacts')
+      .update({ opted_out_at: on ? null : new Date().toISOString() })
+      .eq('id', contact.id)
+      .select('id');
+    // No row back means this person may look but not change.
+    if (error || !data?.length) {
+      toast.error(t('toastUpdateFailed'));
+      return;
+    }
+    await fetchContact({ opening: false });
+    onUpdated();
   }
 
   async function toggleTag(tagId: string) {
@@ -354,6 +373,7 @@ export function ContactDetailView({
         if (error) throw error;
       }
 
+      wakeBots();
       toast.success(t('toastCustomFieldsSaved'));
     } catch {
       toast.error(t('toastCustomFieldsFailed'));
@@ -571,6 +591,15 @@ export function ContactDetailView({
                     )}
                     {t('saveChangesBtn')}
                   </Button>
+                  <label className="border-border flex items-center justify-between gap-4 border-t pt-3">
+                    <span>
+                      <span className="text-foreground block text-sm">{t('broadcasts')}</span>
+                      <span className="text-muted-foreground block text-xs">
+                        {contact?.opted_out_at ? t('broadcastsOff') : t('broadcastsOn')}
+                      </span>
+                    </span>
+                    <Switch checked={!contact?.opted_out_at} onCheckedChange={setBroadcasts} />
+                  </label>
                 </div>
               </TabsContent>
 

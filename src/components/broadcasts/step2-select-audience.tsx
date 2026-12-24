@@ -2,13 +2,21 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { countAudience } from '@/lib/broadcast-audience';
+import {
+  countAudience,
+  type AudienceConfig,
+  type AudienceType,
+  type CustomFieldFilter,
+  type CustomFieldOperator,
+} from '@/lib/broadcast-audience';
+import { fetchBroadcastLists } from '@/lib/broadcast-lists/store';
 import { parseBroadcastCsv } from '@/lib/broadcast-csv';
-import { CustomField, Tag } from '@/types';
+import { BroadcastList, CustomField, Tag } from '@/types';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
   Users,
+  UsersRound,
   Tags,
   Filter,
   Upload,
@@ -19,23 +27,6 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-
-type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv';
-type CustomFieldOperator = 'is' | 'is_not' | 'contains';
-
-interface CustomFieldFilter {
-  fieldId: string;
-  operator: CustomFieldOperator;
-  value: string;
-}
-
-interface AudienceConfig {
-  type: AudienceType;
-  tagIds?: string[];
-  customField?: CustomFieldFilter;
-  csvContacts?: { phone: string; name?: string }[];
-  excludeTagIds?: string[];
-}
 
 interface Step2Props {
   audience: AudienceConfig;
@@ -71,6 +62,12 @@ export function Step2SelectAudience({
       icon: Users,
     },
     {
+      type: 'list',
+      label: t('selectAudience.method.list'),
+      description: t('selectAudience.listDesc'),
+      icon: UsersRound,
+    },
+    {
       type: 'tags',
       label: t('selectAudience.method.tags'),
       description: t('selectAudience.tagDesc'),
@@ -90,6 +87,7 @@ export function Step2SelectAudience({
     },
   ], [t]);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [lists, setLists] = useState<BroadcastList[] | null>(null);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [loadingTags, setLoadingTags] = useState(false);
   const [loadingFields, setLoadingFields] = useState(false);
@@ -122,6 +120,19 @@ export function Step2SelectAudience({
     fetchTags();
   }, []);
 
+  useEffect(() => {
+    if (audience.type !== 'list') return;
+    let cancelled = false;
+    fetchBroadcastLists(createClient())
+      .catch(() => [])
+      .then((rows) => {
+        if (!cancelled) setLists(rows);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [audience.type]);
+
   // Lazy-load custom fields only when that audience type is active.
   useEffect(() => {
     if (audience.type !== 'custom_field') return;
@@ -153,6 +164,7 @@ export function Step2SelectAudience({
         customField: audience.customField,
         csvContacts: audience.csvContacts,
         excludeTagIds: audience.excludeTagIds,
+        listId: audience.listId,
       });
     } catch {
       count = null;
@@ -166,6 +178,7 @@ export function Step2SelectAudience({
     audience.customField,
     audience.csvContacts,
     audience.excludeTagIds,
+    audience.listId,
   ]);
 
   useEffect(() => {
@@ -232,6 +245,7 @@ export function Step2SelectAudience({
 
   const isValid =
     audience.type === 'all' ||
+    (audience.type === 'list' && !!audience.listId) ||
     (audience.type === 'tags' && audience.tagIds && audience.tagIds.length > 0) ||
     (audience.type === 'custom_field' &&
       !!audience.customField?.fieldId &&
@@ -267,6 +281,7 @@ export function Step2SelectAudience({
                     option.type === 'custom_field'
                       ? audience.customField
                       : undefined,
+                  listId: option.type === 'list' ? audience.listId : undefined,
                   csvContacts:
                     option.type === 'csv' ? audience.csvContacts : undefined,
                 })
@@ -296,6 +311,43 @@ export function Step2SelectAudience({
           );
         })}
       </div>
+
+      {audience.type === 'list' && (
+        <div className="rounded-xl border border-border bg-card/50 p-4">
+          <p className="mb-3 text-sm font-medium text-foreground">
+            {t('selectAudience.selectList')}
+          </p>
+          {lists === null ? (
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          ) : lists.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {t('selectAudience.noLists')}
+            </p>
+          ) : (
+            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+              {lists.map((list) => (
+                <li key={list.id}>
+                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-muted/50">
+                    <input
+                      type="radio"
+                      name="broadcast-list"
+                      checked={audience.listId === list.id}
+                      onChange={() => onUpdate({ ...audience, listId: list.id })}
+                      className="accent-primary size-4"
+                    />
+                    <span dir="auto" className="min-w-0 flex-1 truncate text-foreground">
+                      {list.name}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {t('selectAudience.listMembers', { count: list.member_count })}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {audience.type === 'tags' && (
         <div className="rounded-xl border border-border bg-card/50 p-4">

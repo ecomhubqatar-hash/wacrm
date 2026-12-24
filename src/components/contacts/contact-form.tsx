@@ -13,6 +13,7 @@ import {
   type ExistingContact,
 } from '@/lib/contacts/dedupe';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+import { wakeBots } from '@/lib/flows/wake';
 import {
   Dialog,
   DialogContent,
@@ -206,6 +207,7 @@ export function ContactForm({
         }
       }
 
+      wakeBots();
       toast.success(isEdit ? t('toastSuccessEdit') : t('toastSuccessAdd'));
       onOpenChange(false);
       onSaved();

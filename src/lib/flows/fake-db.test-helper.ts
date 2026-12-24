@@ -60,6 +60,27 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         filters.push((r) => (readColumn(r, column) ?? null) === value);
         return builder;
       },
+      lt: (column: string, value: unknown) => {
+        filters.push((r) => {
+          const v = readColumn(r, column);
+          return v !== undefined && v !== null && String(v) < String(value);
+        });
+        return builder;
+      },
+      // Only `column.eq.value` and `column.gte."value"`, comma separated.
+      or: (conditions: string) => {
+        const any = conditions.split(",").map((condition): Filter => {
+          const [, column, operator, raw] = /^(\w+)\.(eq|gte)\.(.+)$/.exec(condition)!;
+          const value = raw.replace(/^"|"$/g, "");
+          return (r) => {
+            const v = readColumn(r, column);
+            if (v === undefined || v === null) return false;
+            return operator === "eq" ? String(v) === value : String(v) >= value;
+          };
+        });
+        filters.push((r) => any.some((f) => f(r)));
+        return builder;
+      },
       lte: (column: string, value: unknown) => {
         filters.push((r) => {
           const v = readColumn(r, column);
@@ -102,6 +123,16 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         });
         tables[table].push(...inserted);
         return builder;
+      },
+      upsert: (values: Row, opts: { onConflict: string }) => {
+        const keys = opts.onConflict.split(",");
+        const exists = tables[table].some((r) => keys.every((k) => r[k] === values[k]));
+        if (exists) {
+          op = "insert";
+          inserted = [];
+          return builder;
+        }
+        return (builder.insert as (v: Row) => unknown)(values);
       },
       maybeSingle: async () => {
         const result = execute();

@@ -121,6 +121,8 @@ export interface Contact {
   ig_user_id?: string | null;
   /** Instagram username without @. Display only. */
   ig_username?: string | null;
+  /** Set when the customer asked not to get broadcasts (migration 068). */
+  opted_out_at?: string | null;
   name?: string;
   email?: string;
   company?: string;
@@ -445,6 +447,8 @@ export interface Broadcast {
   template_language: string;
   template_variables?: Record<string, unknown>;
   audience_filter?: Record<string, unknown>;
+  /** The saved list it was sent to (migration 067). */
+  list_id?: string | null;
   scheduled_at?: string;
   status: BroadcastStatus;
   total_recipients: number;
@@ -461,6 +465,15 @@ export interface Broadcast {
   delivery_locked_at?: string | null;
   delivery_lease_until?: string | null;
   created_at: string;
+}
+
+/** A saved group of customers to send broadcasts to (migration 067). */
+export interface BroadcastList {
+  id: string;
+  name: string;
+  created_at: string;
+  updated_at: string;
+  member_count: number;
 }
 
 export interface BroadcastRecipient {

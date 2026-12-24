@@ -129,6 +129,35 @@ describe("pickEntryFlow", () => {
   });
 });
 
+describe("pickEntryFlow with ads and chat events", () => {
+  const ad = flow({ id: "ad", trigger_type: "message_from_ad" });
+  const adLead = flow({ id: "ad-lead", trigger_type: "lead_from_ad" });
+  const kw = flow({ id: "kw", trigger_type: "keyword", trigger_config: { keywords: ["price"] } });
+  const lead = flow({ id: "lead", trigger_type: "new_contact" });
+  const opened = flow({ id: "opened", trigger_type: "conversation_opened" });
+  const any = flow({ id: "any", trigger_type: "any_message" });
+  const closed = flow({ id: "closed", trigger_type: "conversation_closed" });
+  const hook = flow({ id: "hook", trigger_type: "webhook" });
+  const all = [any, opened, lead, kw, ad, adLead, closed, hook];
+
+  it("an ad beats a keyword, and new people get the ad's lead bot", () => {
+    const msg = text("price?");
+    expect(pickEntryFlow(all, msg, { isFirstInbound: true, fromAd: true })?.id).toBe("ad-lead");
+    expect(pickEntryFlow(all, msg, { isFirstInbound: false, fromAd: true })?.id).toBe("ad");
+    expect(pickEntryFlow(all, msg, { isFirstInbound: true })?.id).toBe("kw");
+  });
+
+  it("then new customers, then opened chats, then any message", () => {
+    const msg = text("hi");
+    const base = { isFirstInbound: false };
+    expect(pickEntryFlow(all, msg, { ...base, isNewContact: true, isNewConversation: true })?.id).toBe("lead");
+    expect(pickEntryFlow(all, msg, { ...base, isNewConversation: true })?.id).toBe("opened");
+    expect(pickEntryFlow(all, msg, { ...base, wasReopened: true })?.id).toBe("opened");
+    expect(pickEntryFlow(all, msg, base)?.id).toBe("any");
+    expect(pickEntryFlow([closed, hook], msg, base)).toBeNull();
+  });
+});
+
 describe("isFirstMessageOfDay", () => {
   it("uses the Qatar calendar day by default", () => {
     // 20:30 UTC on the 4th is already 23:30 on the 4th in Qatar;
