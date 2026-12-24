@@ -7,7 +7,7 @@ import { usePresence } from "@/hooks/use-presence";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { presenceLabel } from "@/lib/presence";
 import { cn } from "@/lib/utils";
-import { ChannelIcon, CHANNEL_NAMES, channelOf } from "@/components/inbox/channel-icon";
+import { CHANNEL_NAMES, channelOf } from "@/components/inbox/channel-icon";
 import type {
   Conversation,
   Message,
@@ -18,7 +18,7 @@ import type {
   Profile,
   InteractiveMessagePayload,
 } from "@/types";
-import { Phone,
+import {
   MessageSquare,
   ChevronDown,
   UserPlus,
@@ -1015,15 +1015,17 @@ export function MessageThread({
   if (!conversation || !contact) {
     return (
       <div className={cn("flex flex-1 flex-col items-center justify-center", DOODLE_BG_CLASSES)}>
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-          <MessageSquare className="h-8 w-8 text-muted-foreground" />
+        <div className="flex max-w-sm flex-col items-center px-6 text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-primary-soft text-primary">
+            <MessageSquare className="size-7" aria-hidden />
+          </span>
+          <h3 className="mt-4 text-base font-semibold text-foreground">
+            {t("selectConversation")}
+          </h3>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {t("selectConversationHint")}
+          </p>
         </div>
-        <h3 className="mt-4 text-sm font-medium text-muted-foreground">
-          {t("selectConversation")}
-        </h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("selectConversationHint")}
-        </p>
       </div>
     );
   }
@@ -1073,6 +1075,8 @@ export function MessageThread({
             <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
             <p className="truncate text-xs text-muted-foreground">
               {contactHandle(contact)}
+              {numberLabel && channel === "whatsapp" && ` · ${t("viaNumber", { name: numberLabel })}`}
+              {channel !== "whatsapp" && ` · ${CHANNEL_NAMES[channel]}`}
             </p>
           </div>
           {/* Session timer badge — hidden on the narrowest phones so
@@ -1080,35 +1084,16 @@ export function MessageThread({
           <Badge
             variant="outline"
             className={cn(
-              "ml-1 hidden gap-1 border-border text-[10px] sm:inline-flex sm:ml-2",
+              "ml-1 hidden shrink-0 gap-1 border-border text-xs sm:inline-flex sm:ml-2",
               sessionInfo.expired ? "text-red-400" : "text-primary"
             )}
           >
             <Clock className="h-3 w-3" />
             {sessionInfo.remaining}
           </Badge>
-          {channel !== "whatsapp" && (
-            <Badge
-              variant="outline"
-              className="hidden gap-1 border-border text-[10px] text-muted-foreground md:inline-flex"
-            >
-              <ChannelIcon channel={channel} className="h-3 w-3" />
-              {CHANNEL_NAMES[channel]}
-            </Badge>
-          )}
-          {numberLabel && channel === "whatsapp" && (
-            <Badge
-              variant="outline"
-              title={t("viaNumber", { name: numberLabel })}
-              className="hidden max-w-40 gap-1 border-border text-[10px] text-muted-foreground md:inline-flex"
-            >
-              <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{t("viaNumber", { name: numberLabel })}</span>
-            </Badge>
-          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1">
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just
@@ -1192,7 +1177,7 @@ export function MessageThread({
               )}
             >
               <UserPlus className="h-3 w-3" />
-              <span className="hidden sm:inline">{assignLabel}</span>
+              <span className="hidden max-w-28 truncate sm:inline">{assignLabel}</span>
               <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent

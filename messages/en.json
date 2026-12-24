@@ -19,19 +19,12 @@
   "Sidebar": {
     "title": "EcomHub CRM",
     "primaryNav": "Primary",
-    "dashboard": "Dashboard",
-    "inbox": "Inbox",
-    "notifications": "Notifications",
-    "contacts": "Contacts",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
-    "flows": "Flows",
     "aiAgents": "AI Agents",
     "settings": "Settings",
-    "beta": "Beta",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
-    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
     "roleAgent": "Agent",
@@ -41,24 +34,28 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "home": "Home",
+    "chats": "Chats",
+    "campaigns": "Campaigns",
+    "customers": "Customers",
+    "templates": "Templates",
+    "automate": "Automate",
+    "botStudio": "Bot studio",
+    "accountMenu": "Account menu",
+    "deals": "Deals"
   },
   "Header": {
-    "dashboard": "Dashboard",
-    "inbox": "Inbox",
     "notifications": "Notifications",
-    "contacts": "Contacts",
-    "pipelines": "Pipelines",
-    "broadcasts": "Broadcasts",
-    "automations": "Automations",
-    "settings": "Settings",
     "openMenu": "Open menu",
     "openAccountMenu": "Open account menu",
     "defaultUser": "User",
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "brand": "EcomHub CRM",
+    "notificationsUnread": "Notifications, {count} unread"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -333,7 +330,9 @@
         "unavailable": "Run the Facebook & Instagram database update to see this.",
         "received": "{count} received",
         "detail": "{conversations} active chats · {unread} unread"
-      }
+      },
+      "showMore": "Show more reports",
+      "showLess": "Show fewer reports"
     }
   },
   "Inbox": {
@@ -344,14 +343,6 @@
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",
-      "filterAll": "All",
-      "filterUnread": "Unread",
-      "filterWaiting": "Waiting for reply",
-      "filterUnassigned": "Unassigned",
-      "filterExpiring": "Reply window closing",
-      "filterOpen": "Open",
-      "filterPending": "Pending",
-      "filterClosed": "Closed",
       "tags": "Tags",
       "company": "Company",
       "allCompanies": "All companies",
@@ -359,13 +350,46 @@
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
       "unknown": "Unknown",
-      "platformAll": "All platforms",
-      "selectChats": "Select",
+      "selectChats": "Select chats",
       "selectAllChats": "Select all chats",
       "chatsSelected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
       "deleteChats": "Delete",
       "cancelSelect": "Cancel",
-      "deleteChatsConfirm": "{count, plural, one {Delete this chat} other {Delete these # chats}} from the CRM, with all their messages? This can't be undone. The contacts stay in Contacts, and the customer's WhatsApp is not affected."
+      "deleteChatsConfirm": "{count, plural, one {Delete this chat} other {Delete these # chats}} from the CRM, with all their messages? This can't be undone. The contacts stay in Contacts, and the customer's WhatsApp is not affected.",
+      "inboxTitle": "Inbox",
+      "filters": "Filters",
+      "showFilters": "Show filters",
+      "hideFilters": "Hide filters",
+      "sort": "Sort",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "moreOptions": "More options",
+      "teamMember": "Team member",
+      "anyMember": "Any team member",
+      "anyTag": "Any tag",
+      "channel": "Channel",
+      "anyChannel": "All channels",
+      "dateRange": "Last message",
+      "dates": {
+        "all": "Any time",
+        "today": "Today",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days"
+      },
+      "scope": {
+        "all": "All chats",
+        "mine": "My chats",
+        "unassigned": "Unassigned"
+      },
+      "status": {
+        "all": "All",
+        "open": "Open",
+        "unread": "Unread",
+        "waiting": "Awaiting reply",
+        "expiring": "Reply time ending",
+        "pending": "Pending",
+        "closed": "Closed"
+      }
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -389,8 +413,8 @@
       "me": " (me)",
       "noMessagesYet": "No messages yet",
       "sendTemplateHint": "Send a template to start the conversation",
-      "selectConversation": "Select a conversation",
-      "selectConversationHint": "Choose a conversation from the left to start messaging",
+      "selectConversation": "No chat open",
+      "selectConversationHint": "Pick a chat from the list to read it, reply, and see who you are talking to.",
       "today": "Today",
       "yesterday": "Yesterday",
       "customer": "Customer",
@@ -414,17 +438,15 @@
       "noCustomerMessages": "No customer messages"
     },
     "composer": {
-      "draftHint": "Tap the ✨ to draft a reply with AI — you can edit it before sending",
       "sessionExpiredHint": "24-hour session expired. Use a template to re-engage.",
       "templates": "Templates",
       "readOnlyPlaceholder": "Read-only — viewers can browse but not reply",
       "sessionExpiredPlaceholder": "Session expired - use a template",
-      "typeMessagePlaceholder": "Type a message... (Shift+Enter for new line)",
+      "typeMessagePlaceholder": "Type a message",
       "readOnlyTitle": "Read-only — your role can't send messages",
       "recording": "Recording… {current} / {max}",
       "cancel": "Cancel",
       "stopAndAttach": "Stop and attach",
-      "attachMedia": "Attach media",
       "photo": "Photo",
       "video": "Video",
       "document": "Document",
@@ -440,7 +462,7 @@
       "draftWithAI": "Draft a reply with AI",
       "addCaption": "Add a caption…",
       "removeAttachment": "Remove attachment",
-      "moreActions": "More",
+      "moreActions": "Attach, templates and more",
       "interactiveMessage": "Interactive message",
       "quickReplies": "Quick replies",
       "quickRepliesEmpty": "No quick replies yet. Add some in Settings → Quick replies.",
@@ -561,13 +583,13 @@
   },
   "Contacts": {
     "page": {
-      "title": "Contacts",
-      "subtitle": "Manage your contact list. {count} total contacts.",
-      "subtitleZero": "Manage your contact list.",
+      "title": "Customers",
+      "subtitle": "{count, plural, one {# customer} other {# customers}}",
+      "subtitleZero": "Add and organise your customers.",
       "customFieldsBtn": "Custom fields",
       "selectAllOnPage": "Select all contacts on this page",
       "importBtn": "Import",
-      "addContactBtn": "Add Contact",
+      "addContactBtn": "Add customer",
       "searchPlaceholder": "Search by name, phone, or email...",
       "filterByTags": "Filter by tags",
       "clearAll": "Clear all",
@@ -605,7 +627,10 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "groupsTitle": "Customer groups",
+      "allCustomers": "All customers",
+      "groupsHint": "Tag your customers and each tag shows up here as a group."
     },
     "form": {
       "addTitle": "Add Contact",
@@ -1377,10 +1402,9 @@
   },
   "Flows": {
     "list": {
-      "title": "Flows",
-      "beta": "Beta",
-      "description": "Build branching, button-driven WhatsApp conversations. Useful for menus, FAQs, and triage before a human steps in.",
-      "newFlow": "New flow",
+      "title": "Bot studio",
+      "description": "Build bots that welcome customers, answer common questions and hand the chat to your team.",
+      "newFlow": "Create new bot",
       "statusDraft": "Draft",
       "statusActive": "Active",
       "statusArchived": "Archived",
@@ -1422,7 +1446,11 @@
       "copy": "Copy",
       "copyName": "{name} (copy)",
       "copied": "Made a copy: {name}",
-      "copyError": "Couldn't copy the bot."
+      "copyError": "Couldn't copy the bot.",
+      "searchPlaceholder": "Search bots",
+      "filterAll": "All bots",
+      "noMatch": "No bots match.",
+      "moreFor": "More options for {name}"
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -1724,7 +1752,14 @@
         "saveFromReplyHelp": "Left: where the value is in the reply, like data.status. Right: the name to use later, like {{vars.status}}.",
         "whenItWorks": "When it works, go to",
         "whenItFails": "When it fails, go to"
-      }
+      },
+      "paletteLabel": "Bot building blocks",
+      "palette": {
+        "triggers": "Triggers",
+        "actions": "Actions"
+      },
+      "paletteSearch": "Search triggers and actions",
+      "paletteEmpty": "Nothing matches."
     },
     "validation": {
       "noIssues": "No issues. Ready to activate.",
@@ -2188,7 +2223,9 @@
     },
     "groups": {
       "account": "Account",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "channels": "Channels",
+      "chat": "Chat"
     },
     "profile": {
       "title": "Your profile",
@@ -2468,7 +2505,8 @@
       "textPlaceholder": "The message text to insert",
       "cancel": "Cancel",
       "save": "Save"
-    }
+    },
+    "searchSettings": "Search settings"
   },
   "SignupPage": {
     "passwordsMismatch": "Passwords do not match",
@@ -3319,9 +3357,6 @@
     "everyone": "Everyone",
     "memberCount": "{count, plural, =1 {1 person} other {# people}}",
     "unknownMember": "Former member",
-    "addHint": "To add or remove a channel, go to",
-    "addWhatsapp": "WhatsApp",
-    "addSocial": "Facebook & Instagram",
     "tabDetails": "Details",
     "tabProfile": "Business profile",
     "tabTeam": "Team access",
@@ -3390,6 +3425,11 @@
       "RESTAURANT": "Restaurant",
       "RETAIL": "Shopping and retail",
       "TRAVEL": "Travel and transportation"
-    }
+    },
+    "newChannel": "New channel",
+    "newChannelDesc": "Choose what you want to connect.",
+    "add_whatsapp": "Connect a WhatsApp number",
+    "add_messenger": "Connect your Facebook Page",
+    "add_instagram": "Connect your Instagram business account"
   }
 }

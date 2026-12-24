@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
@@ -33,6 +34,9 @@ export function SettingsRail({
 }) {
   const t = useTranslations('Settings');
   const activeRef = useRef<HTMLButtonElement>(null);
+  const [query, setQuery] = useState('');
+  const current = SECTION_META[active].parent ?? active;
+  const q = query.trim().toLowerCase();
 
   // When horizontal (mobile), keep the active chip in view. On desktop
   // the rail is a static column, so skip.
@@ -52,27 +56,43 @@ export function SettingsRail({
       className={cn(
         'flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         'border-b border-border',
-        'lg:sticky lg:top-0 lg:flex-col lg:overflow-visible lg:border-b-0 lg:pb-0',
+        'bg-card px-3 pt-2',
+        'lg:sticky lg:-top-6 lg:h-[calc(100dvh-3.5rem)] lg:w-60 lg:shrink-0 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-0 lg:pb-6',
       )}
     >
+      <div className="relative hidden shrink-0 border-b border-border lg:block">
+        <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('searchSettings')}
+          aria-label={t('searchSettings')}
+          className="h-14 w-full bg-transparent pr-3 pl-10 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        />
+      </div>
       {RAIL_GROUPS.map(({ label, group }) => {
         const items = SETTINGS_SECTIONS.filter(
-          (s) => SECTION_META[s].group === group,
+          (s) =>
+            SECTION_META[s].group === group &&
+            !SECTION_META[s].parent &&
+            (!q || t(`sections.${s}`).toLowerCase().includes(q)),
         );
+        if (items.length === 0) return null;
         return (
           <div
             key={group}
-            className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5"
+            className="flex shrink-0 gap-1 lg:flex-col lg:gap-0"
           >
             {label ? (
-              <div className="hidden px-3 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-[0.09em] text-muted-foreground uppercase lg:block">
+              <div className="hidden px-4 pt-5 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase lg:block">
                 {t(`groups.${group}`)}
               </div>
             ) : null}
             {items.map((s) => {
               const meta = SECTION_META[s];
               const Icon = meta.icon;
-              const isActive = s === active;
+              const isActive = s === current;
               return (
                 <button
                   key={s}
@@ -82,7 +102,7 @@ export function SettingsRail({
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors',
-                    'lg:w-full',
+                    'lg:h-10 lg:w-full lg:rounded-none lg:px-4',
                     isActive
                       ? 'bg-primary-soft text-primary'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',

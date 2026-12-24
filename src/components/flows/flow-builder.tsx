@@ -222,7 +222,7 @@ export function FlowBuilder() {
  * component unmounts/remounts when the trigger type changes, so the
  * seed stays in sync. Mirrors the automations builder's KeywordMatchConfig.
  */
-function KeywordsInput({
+export function KeywordsInput({
   keywords,
   onChange,
   t,
@@ -263,6 +263,23 @@ function KeywordsInput({
 // Trigger panel
 // ============================================================
 
+/** Switches the start type, keeping only the number filter. */
+export function withTriggerType(
+  s: BuilderState,
+  type: BuilderState['trigger_type'],
+): BuilderState {
+  return {
+    ...s,
+    trigger_type: type,
+    trigger_config: {
+      ...(Array.isArray(s.trigger_config.channel_ids)
+        ? { channel_ids: s.trigger_config.channel_ids }
+        : {}),
+      ...(type === 'keyword' ? { keywords: [] } : {}),
+    },
+  };
+}
+
 function TriggerPanel({
   state,
   setState,
@@ -285,17 +302,7 @@ function TriggerPanel({
           <Select
             value={state.trigger_type}
             onValueChange={(v) =>
-              setState((s) => ({
-                ...s,
-                trigger_type: v as BuilderState['trigger_type'],
-                // Keep the number filter when switching start type.
-                trigger_config: {
-                  ...(Array.isArray(s.trigger_config.channel_ids)
-                    ? { channel_ids: s.trigger_config.channel_ids }
-                    : {}),
-                  ...(v === 'keyword' ? { keywords: [] } : {}),
-                },
-              }))
+              setState((s) => withTriggerType(s, v as BuilderState['trigger_type']))
             }
           >
             <SelectTrigger className="bg-muted">
@@ -383,7 +390,7 @@ function TriggerPanel({
 // "Only on these numbers" — shown when the account has 2+ numbers
 // ============================================================
 
-function ChannelFilter({
+export function ChannelFilter({
   value,
   onChange,
   t,

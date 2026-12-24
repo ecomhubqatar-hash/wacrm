@@ -97,6 +97,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useFlowEditor } from './flow-editor-state';
+import { BotPalette } from './bot-palette';
 import { NodeConfigForm } from './forms/node-config-form';
 
 // React-Flow node `data` payload — the bits our custom renderer needs.
@@ -511,6 +512,8 @@ function FlowCanvasInner() {
     setState((s) => ({ ...s, entry_node_id: selectedNodeKey }));
   }, [selectedNodeKey, setState]);
 
+  const addAtCenter = useAddNodeAtCenter();
+
   if (rfNodes.length === 0) {
     return (
       <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-sm">
@@ -522,7 +525,9 @@ function FlowCanvasInner() {
 
   return (
     <>
-      <div className="h-full w-full overflow-hidden">
+      <div className="flex h-full w-full overflow-hidden">
+        <BotPalette onAdd={addAtCenter} />
+        <div className="h-full min-w-0 flex-1">
         <ReactFlow
           nodes={rfNodes}
           edges={rfEdges}
@@ -570,10 +575,12 @@ function FlowCanvasInner() {
             maskColor="color-mix(in oklch, var(--background) 70%, transparent)"
             className="!border-border !bg-card !rounded-xl !border !shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)]"
           />
-          <Panel position="top-left" className="!top-4 !left-4">
+          {/* The palette replaces this button where there is room for it. */}
+          <Panel position="top-left" className="!top-4 !left-4 lg:hidden">
             <CanvasAddNodeButton t={t} />
           </Panel>
         </ReactFlow>
+        </div>
       </div>
 
       <NodeEditSheet
@@ -694,11 +701,12 @@ function NodeEditSheet({
 
 
 
-function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
+/** Adds a step in the middle of what is on screen. */
+function useAddNodeAtCenter() {
   const reactFlow = useReactFlow();
   const { addNode, updateNodePosition } = useFlowEditor();
 
-  const handleAdd = (type: NodeType) => {
+  return (type: NodeType) => {
     const key = addNode(type);
     // Place the new node at the visible canvas center. The Panel's
     // own DOM lives inside ReactFlow so we can climb up to find the
@@ -721,6 +729,10 @@ function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
       center.y - NODE_HEIGHT / 2
     );
   };
+}
+
+function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
+  const handleAdd = useAddNodeAtCenter();
 
   return (
     <DropdownMenu>
