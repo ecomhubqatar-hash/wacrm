@@ -12,14 +12,16 @@
 // loopback, private, link-local, ULA, or otherwise non-publicly-
 // routable. Combined with `redirect: 'manual'` at the call site (so a
 // public URL can't 3xx-bounce to an internal one), this blocks the
-// common SSRF vectors. It is NOT a defense against DNS rebinding (a
-// host that resolves public here but flips to private before connect) —
-// that needs pinning the resolved IP into the socket, which fetch
-// doesn't expose; documented as a residual risk.
+// common SSRF vectors. A host that resolves public here but private by
+// the time the request connects (DNS rebinding) is stopped by passing
+// `dispatcher: publicOnly` to that fetch: it checks the address the
+// socket is really about to use.
 // ============================================================
 
+import { lookup as lookupCallback } from 'node:dns';
 import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { isIP, type LookupFunction } from 'node:net';
+import { Agent } from 'undici';
 
 // ------------------------------------------------------------
 // IP classification
@@ -249,5 +251,26 @@ export async function isDeliverableUrl(
     return results.every((r) => !isPrivateOrReservedIp(r.address));
   } catch {
     return false; // unresolvable → not deliverable
+  }
+}
+
+/** A DNS lookup that fails when any answer is not a public address. */
+export const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
+  lookupCallback(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) return callback(err, '', 0);
+    if (addresses.length === 0 || addresses.some((a) => isPrivateOrReservedIp(a.address))) {
+      return callback(new Error('destination is not a public address'), '', 0);
+    }
+    if (options.all) return callback(null, addresses);
+    callback(null, addresses[0].address, addresses[0].family);
+  });
+};
+
+/** For the `dispatcher` option of every fetch to an address a client typed. */
+export const publicOnly = new Agent({ connect: { lookup: publicOnlyLookup } });
+
+declare global {
+  interface RequestInit {
+    dispatcher?: Agent;
   }
 }

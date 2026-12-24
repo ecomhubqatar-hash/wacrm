@@ -7,7 +7,7 @@ import {
   toNetworkError,
   type ProviderArgs,
 } from './shared'
-import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
+import { isDeliverableUrl, publicOnly } from '@/lib/webhooks/ssrf'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('LibErrors')
@@ -95,11 +95,10 @@ export async function generateOpenAiCompatible(
   const { apiKey, model, systemPrompt, messages, timeoutMs, baseUrl } = args
   const endpoint = normalizeOpenAiCompatibleBaseUrl(baseUrl ?? '')
 
+  const privateHosts = allowedPrivateHosts()
   let deliverable = false
   try {
-    deliverable = await isDeliverableUrl(endpoint, {
-      allowPrivateHosts: allowedPrivateHosts(),
-    })
+    deliverable = await isDeliverableUrl(endpoint, { allowPrivateHosts: privateHosts })
   } catch {
     deliverable = false
   }
@@ -116,6 +115,7 @@ export async function generateOpenAiCompatible(
     res = await fetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
+      dispatcher: privateHosts.has(normalizeHost(new URL(endpoint).hostname)) ? undefined : publicOnly,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',

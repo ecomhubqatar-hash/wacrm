@@ -14,7 +14,8 @@
     "noAccount": "Don't have an account?",
     "createAccount": "Create account",
     "linkExpired": "That link has expired. For a password reset, use “Forgot password?” to request a new one; if you were confirming your email, sign up again.",
-    "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
+    "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from.",
+    "loggedOutIdle": "You were logged out because the CRM wasn't used for 12 hours. Please sign in again."
   },
   "LoginCodes": {
     "verify": {
@@ -2453,7 +2454,8 @@
       "members": "Team members",
       "api": "API keys",
       "channels": "Manage channels",
-      "billing": "Plan & billing"
+      "billing": "Plan & billing",
+      "activity": "Activity log"
     },
     "groups": {
       "account": "Account",
@@ -2722,7 +2724,42 @@
       "cancel": "Cancel",
       "save": "Save"
     },
-    "searchSettings": "Search settings"
+    "searchSettings": "Search settings",
+    "activity": {
+      "title": "Activity log",
+      "description": "Logins and important changes in this workspace, kept for one year. Only the owner and admins can see it.",
+      "adminsOnly": "Only the owner and admins can see the activity log.",
+      "failed": "The activity log can't be loaded right now.",
+      "loading": "Loading",
+      "empty": "Nothing has happened yet.",
+      "more": "Show more",
+      "system": "System",
+      "roles": {
+        "owner": "owner",
+        "admin": "admin",
+        "agent": "agent",
+        "viewer": "viewer"
+      },
+      "actions": {
+        "login": "logged in ({device})",
+        "login_new_device": "logged in from a new device ({device})",
+        "member_joined": "{name} joined the team as {role}",
+        "member_removed": "{name} left the team",
+        "role_changed": "changed the role of {name} to {role}",
+        "invite_created": "created an invitation for a new {role}",
+        "invite_removed": "cancelled an invitation",
+        "api_key_created": "created the API key {name}",
+        "api_key_removed": "removed the API key {name}",
+        "number_added": "connected the WhatsApp number {name}",
+        "number_removed": "removed the WhatsApp number {name}",
+        "page_added": "connected {name}",
+        "page_removed": "disconnected {name}",
+        "webhook_added": "added a webhook to {name}",
+        "webhook_removed": "removed the webhook to {name}",
+        "contacts_deleted": "deleted {count, plural, one {# contact} other {# contacts}}",
+        "chats_deleted": "deleted {count, plural, one {# chat} other {# chats}}"
+      }
+    }
   },
   "SignupPage": {
     "passwordsMismatch": "Passwords do not match",
@@ -4235,5 +4272,13 @@
     "packTrial": "You get {credits, number} free credits once, to try it. When they are used, rules and alerts pause until you choose a pack. Your rules stay saved.",
     "zeroAgent": "AI agent: add extra credits.",
     "free5": "Messages that arrive while the AI is off, or after a person takes over the chat."
+  },
+  "NewDevice": {
+    "email": {
+      "subject": "New login to your account",
+      "intro": "Someone just logged in to your account from a browser that hasn't been used before:",
+      "wasYou": "If this was you, there is nothing to do.",
+      "notYou": "If it wasn't, change your password now under Settings, Login & security, and choose to sign out everywhere."
+    }
   }
 }

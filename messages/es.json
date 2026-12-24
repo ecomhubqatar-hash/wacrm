@@ -14,7 +14,8 @@
     "noAccount": "¿No tienes una cuenta?",
     "createAccount": "Crear cuenta",
     "linkExpired": "Ese enlace expiró. Para restablecer la contraseña, usa “¿Olvidaste tu contraseña?” y pide uno nuevo; si estabas confirmando tu correo, regístrate de nuevo.",
-    "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste."
+    "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste.",
+    "loggedOutIdle": "Se cerró tu sesión porque el CRM no se usó durante 12 horas. Inicia sesión de nuevo."
   },
   "LoginCodes": {
     "verify": {
@@ -2453,7 +2454,8 @@
       "members": "Miembros del equipo",
       "api": "Claves de API",
       "channels": "Gestionar canales",
-      "billing": "Plan y facturación"
+      "billing": "Plan y facturación",
+      "activity": "Registro de actividad"
     },
     "groups": {
       "account": "Cuenta",
@@ -2722,7 +2724,42 @@
       "cancel": "Cancelar",
       "save": "Guardar"
     },
-    "searchSettings": "Buscar en ajustes"
+    "searchSettings": "Buscar en ajustes",
+    "activity": {
+      "title": "Registro de actividad",
+      "description": "Inicios de sesión y cambios importantes en este espacio de trabajo, guardados durante un año. Solo los ven el propietario y los administradores.",
+      "adminsOnly": "Solo el propietario y los administradores pueden ver el registro de actividad.",
+      "failed": "No se puede cargar el registro de actividad en este momento.",
+      "loading": "Cargando",
+      "empty": "Todavía no ha pasado nada.",
+      "more": "Mostrar más",
+      "system": "Sistema",
+      "roles": {
+        "owner": "propietario",
+        "admin": "administrador",
+        "agent": "agente",
+        "viewer": "lector"
+      },
+      "actions": {
+        "login": "inició sesión ({device})",
+        "login_new_device": "inició sesión desde un dispositivo nuevo ({device})",
+        "member_joined": "{name} se unió al equipo como {role}",
+        "member_removed": "{name} dejó el equipo",
+        "role_changed": "cambió el rol de {name} a {role}",
+        "invite_created": "creó una invitación con el rol {role}",
+        "invite_removed": "canceló una invitación",
+        "api_key_created": "creó la clave de API {name}",
+        "api_key_removed": "eliminó la clave de API {name}",
+        "number_added": "conectó el número de WhatsApp {name}",
+        "number_removed": "eliminó el número de WhatsApp {name}",
+        "page_added": "conectó {name}",
+        "page_removed": "desconectó {name}",
+        "webhook_added": "añadió un webhook a {name}",
+        "webhook_removed": "eliminó el webhook a {name}",
+        "contacts_deleted": "eliminó {count, plural, one {# contacto} other {# contactos}}",
+        "chats_deleted": "eliminó {count, plural, one {# chat} other {# chats}}"
+      }
+    }
   },
   "SignupPage": {
     "passwordsMismatch": "Las contraseñas no coinciden",
@@ -4235,5 +4272,13 @@
     "packTrial": "Recibes {credits, number} créditos gratis una sola vez, para probarlo. Cuando se acaban, las reglas y alertas se pausan hasta que elijas un paquete. Tus reglas quedan guardadas.",
     "zeroAgent": "Agente de IA: añade créditos extra.",
     "free5": "Los mensajes que llegan con la IA apagada o cuando una persona ya atiende el chat."
+  },
+  "NewDevice": {
+    "email": {
+      "subject": "Nuevo inicio de sesión en tu cuenta",
+      "intro": "Alguien acaba de iniciar sesión en tu cuenta desde un navegador que no se había usado antes:",
+      "wasYou": "Si fuiste tú, no tienes que hacer nada.",
+      "notYou": "Si no fuiste tú, cambia tu contraseña ahora en Ajustes, Inicio de sesión y seguridad, y cierra sesión en todos los dispositivos."
+    }
   }
 }

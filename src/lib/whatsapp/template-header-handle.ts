@@ -1,7 +1,7 @@
 import { uploadResumableMedia } from '@/lib/whatsapp/meta-api'
 import { MEDIA_HEADER_SPECS, isMediaHeaderKind } from '@/lib/whatsapp/media-header-types'
 import type { TemplatePayload } from '@/lib/whatsapp/template-validators'
-import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
+import { isDeliverableUrl, publicOnly } from '@/lib/webhooks/ssrf'
 import { getT } from '@/lib/i18n/translate'
 
 /**
@@ -56,6 +56,7 @@ export async function ensureMediaHeaderHandle(
   let res: Response
   try {
     res = await fetch(payload.header_media_url, {
+      dispatcher: publicOnly,
       // Do NOT follow redirects — a public URL could 3xx-bounce to an
       // internal address, defeating the guard above. Bound the request so
       // a hung host can't tie up the template-submit handler.

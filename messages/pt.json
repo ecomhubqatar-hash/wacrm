@@ -14,7 +14,8 @@
     "noAccount": "Não tem uma conta?",
     "createAccount": "Criar conta",
     "linkExpired": "Esse link expirou. Para redefinir a senha, use “Esqueceu a senha?” para pedir um novo; se estava confirmando seu e-mail, cadastre-se novamente.",
-    "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
+    "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou.",
+    "loggedOutIdle": "Sua sessão foi encerrada porque o CRM não foi usado por 12 horas. Entre novamente."
   },
   "LoginCodes": {
     "verify": {
@@ -2453,7 +2454,8 @@
       "members": "Membros da equipe",
       "api": "Chaves de API",
       "channels": "Gerenciar canais",
-      "billing": "Plano e cobrança"
+      "billing": "Plano e cobrança",
+      "activity": "Registro de atividades"
     },
     "groups": {
       "account": "Conta",
@@ -2722,7 +2724,42 @@
       "cancel": "Cancelar",
       "save": "Salvar"
     },
-    "searchSettings": "Buscar configurações"
+    "searchSettings": "Buscar configurações",
+    "activity": {
+      "title": "Registro de atividades",
+      "description": "Acessos e alterações importantes neste espaço de trabalho, guardados por um ano. Só o proprietário e os administradores podem ver.",
+      "adminsOnly": "Só o proprietário e os administradores podem ver o registro de atividades.",
+      "failed": "Não é possível carregar o registro de atividades agora.",
+      "loading": "Carregando",
+      "empty": "Nada aconteceu ainda.",
+      "more": "Mostrar mais",
+      "system": "Sistema",
+      "roles": {
+        "owner": "proprietário",
+        "admin": "administrador",
+        "agent": "agente",
+        "viewer": "leitor"
+      },
+      "actions": {
+        "login": "entrou ({device})",
+        "login_new_device": "entrou por um dispositivo novo ({device})",
+        "member_joined": "{name} entrou na equipe como {role}",
+        "member_removed": "{name} saiu da equipe",
+        "role_changed": "alterou a função de {name} para {role}",
+        "invite_created": "criou um convite com a função {role}",
+        "invite_removed": "cancelou um convite",
+        "api_key_created": "criou a chave de API {name}",
+        "api_key_removed": "removeu a chave de API {name}",
+        "number_added": "conectou o número do WhatsApp {name}",
+        "number_removed": "removeu o número do WhatsApp {name}",
+        "page_added": "conectou {name}",
+        "page_removed": "desconectou {name}",
+        "webhook_added": "adicionou um webhook para {name}",
+        "webhook_removed": "removeu o webhook para {name}",
+        "contacts_deleted": "excluiu {count, plural, one {# contato} other {# contatos}}",
+        "chats_deleted": "excluiu {count, plural, one {# conversa} other {# conversas}}"
+      }
+    }
   },
   "SignupPage": {
     "passwordsMismatch": "As senhas não coincidem",
@@ -4235,5 +4272,13 @@
     "packTrial": "Você recebe {credits, number} créditos grátis uma única vez, para experimentar. Quando acabam, as regras e os alertas ficam pausados até você escolher um pacote. Suas regras continuam salvas.",
     "zeroAgent": "Agente de IA: adicione créditos extras.",
     "free5": "Mensagens que chegam com a IA desligada ou depois que uma pessoa assume a conversa."
+  },
+  "NewDevice": {
+    "email": {
+      "subject": "Novo acesso à sua conta",
+      "intro": "Alguém acabou de entrar na sua conta por um navegador que não tinha sido usado antes:",
+      "wasYou": "Se foi você, não precisa fazer nada.",
+      "notYou": "Se não foi, altere sua senha agora em Configurações, Login e segurança, e saia de todos os dispositivos."
+    }
   }
 }

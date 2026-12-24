@@ -26,6 +26,8 @@ const tablesWithoutDomainData = new Set([
   "ai_rule_events",
   // Daily counters.
   "alert_usage",
+  // A record of what happened in the workspace, written by the database.
+  "activity_log",
 ]);
 
 function accountScopedTables(): Set<string> {
