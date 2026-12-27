@@ -11,6 +11,7 @@ import {
   PlugZap,
   RadioTower,
   Shield,
+  Sparkles,
   Tags,
   User,
   UsersRound,
@@ -41,6 +42,7 @@ export const SETTINGS_SECTIONS = [
   'deals',
   'members',
   'billing',
+  'claude',
   'api',
   'activity',
 ] as const;
@@ -57,6 +59,8 @@ export interface SectionMeta {
   group: 'top' | 'account' | 'channels' | 'chat' | 'workspace';
   /** Reached from another section; the rail highlights that one instead. */
   parent?: SettingsSection;
+  /** Only for the people who run this install; clients never see it. */
+  platformOnly?: boolean;
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
@@ -74,6 +78,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
   billing: { id: 'billing', label: 'Plan & billing', icon: CreditCard, group: 'workspace' },
+  claude: { id: 'claude', label: 'Connect to Claude', icon: Sparkles, group: 'workspace', platformOnly: true },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
   activity: { id: 'activity', label: 'Activity log', icon: History, group: 'workspace' },
 };

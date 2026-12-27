@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowLeft } from 'lucide-react';
 
 import { useAuth } from '@/hooks/use-auth';
+import { usePlatformAdmin } from '@/hooks/use-platform-admin';
 import { useTheme } from '@/hooks/use-theme';
 import { SettingsRail } from '@/components/settings/settings-rail';
 import { SettingsOverview } from '@/components/settings/settings-overview';
@@ -24,7 +25,9 @@ import { ActivityLog } from '@/components/settings/activity-log';
 import { MembersTab } from '@/components/settings/members-tab';
 import { BillingPanel } from '@/components/settings/billing-panel';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+import { ClaudeConnector } from '@/components/settings/claude-connector';
 import {
+  DEFAULT_SECTION,
   SECTION_META,
   resolveSection,
   type SettingsSection,
@@ -49,7 +52,8 @@ export default function SettingsPage() {
 function SettingsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { defaultCurrency } = useAuth();
+  const { defaultCurrency, user } = useAuth();
+  const isPlatformAdmin = usePlatformAdmin(user?.id);
   const { mode } = useTheme();
   const t = useTranslations('Settings');
 
@@ -57,7 +61,9 @@ function SettingsPageInner() {
   // section — deep-linkable, and it keeps the existing links in the
   // app sidebar/header working. Legacy tab values (tags, custom-fields)
   // resolve onto their new home; unknown/empty → the Overview landing.
-  const section = resolveSection(searchParams.get('tab'));
+  const asked = resolveSection(searchParams.get('tab'));
+  const section =
+    SECTION_META[asked].platformOnly && isPlatformAdmin === false ? DEFAULT_SECTION : asked;
 
   const go = (next: SettingsSection) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -91,6 +97,7 @@ function SettingsPageInner() {
     deals: <DealsSettings />,
     members: <MembersTab />,
     billing: <BillingPanel />,
+    claude: isPlatformAdmin ? <ClaudeConnector /> : null,
     api: <ApiKeysSettings />,
     activity: <ActivityLog />,
   };
@@ -100,7 +107,7 @@ function SettingsPageInner() {
   return (
     <div className="-m-4 flex min-h-[calc(100dvh-3.5rem)] flex-col sm:-m-6 lg:flex-row">
       <h1 className="sr-only">{t('pageTitle')}</h1>
-      <SettingsRail active={section} onSelect={go} hints={hints} />
+      <SettingsRail active={section} onSelect={go} hints={hints} isPlatformAdmin={!!isPlatformAdmin} />
       <div className="min-w-0 flex-1 p-4 sm:p-6">
         {parent && (
           <button

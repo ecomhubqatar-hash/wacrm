@@ -145,6 +145,14 @@ describe("middleware — every dashboard route requires a session", () => {
     expect(dashboardRoutes).toContain("/dashboard");
   });
 
+  it("brings someone who connects Claude back after logging in", async () => {
+    const asked = "/connect-claude?state=a%26b&client_id=claude";
+    const res = await middleware(new NextRequest(`https://app.test${asked}`));
+    const to = new URL(res.headers.get("location")!);
+    expect(to.pathname).toBe("/login");
+    expect(to.searchParams.get("next")).toBe(asked);
+  });
+
   it.each(dashboardRoutes)("redirects a signed-out visitor from %s to /login", async (route) => {
     mockUser = null;
 

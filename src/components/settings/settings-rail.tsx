@@ -27,10 +27,12 @@ export function SettingsRail({
   active,
   onSelect,
   hints,
+  isPlatformAdmin,
 }: {
   active: SettingsSection;
   onSelect: (section: SettingsSection) => void;
   hints?: Partial<Record<SettingsSection, ReactNode>>;
+  isPlatformAdmin: boolean;
 }) {
   const t = useTranslations('Settings');
   const activeRef = useRef<HTMLButtonElement>(null);
@@ -76,6 +78,7 @@ export function SettingsRail({
           (s) =>
             SECTION_META[s].group === group &&
             !SECTION_META[s].parent &&
+            (!SECTION_META[s].platformOnly || isPlatformAdmin) &&
             (!q || t(`sections.${s}`).toLowerCase().includes(q)),
         );
         if (items.length === 0) return null;
