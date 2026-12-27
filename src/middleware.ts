@@ -146,6 +146,15 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(NextResponse.redirect(url))
   }
 
+  // Claude sends people here to connect; after logging in they come back.
+  if (!user && path === '/connect-claude') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.search = ''
+    url.searchParams.set('next', path + request.nextUrl.search)
+    return withRefreshedCookies(NextResponse.redirect(url))
+  }
+
   // API routes that need auth (not webhooks)
   if (!user && request.nextUrl.pathname.startsWith('/api/whatsapp/') &&
       !request.nextUrl.pathname.includes('/webhook')) {

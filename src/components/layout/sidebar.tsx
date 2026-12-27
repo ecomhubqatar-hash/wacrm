@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { usePlatformAdmin } from "@/hooks/use-platform-admin";
 import { useMetaCard } from "@/hooks/use-meta-card";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import {
@@ -389,20 +390,7 @@ function NavList({
   const tab = useSearchParams().get("tab");
   const totalUnread = useTotalUnread();
 
-  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    fetch("/api/platform/me")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled) setIsPlatformAdmin(data?.is_platform_admin === true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
+  const isPlatformAdmin = usePlatformAdmin(userId);
   // Settings stays last.
   const entries = isPlatformAdmin ? [...NAV.slice(0, -1), CLIENTS_ENTRY, ...NAV.slice(-1)] : NAV;
 

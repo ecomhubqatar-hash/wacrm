@@ -2456,7 +2456,8 @@
       "api": "Chaves de API",
       "channels": "Gerenciar canais",
       "billing": "Plano e cobrança",
-      "activity": "Registro de atividades"
+      "activity": "Registro de atividades",
+      "claude": "Conectar ao Claude"
     },
     "groups": {
       "account": "Conta",
@@ -2760,6 +2761,33 @@
         "contacts_deleted": "excluiu {count, plural, one {# contato} other {# contatos}}",
         "chats_deleted": "excluiu {count, plural, one {# conversa} other {# conversas}}"
       }
+    },
+    "claude": {
+      "title": "Conectar ao Claude",
+      "description": "Pergunte ao Claude sobre seus clientes, conversas e vendas com suas próprias palavras. O Claude só pode ler. Ele não pode enviar mensagens nem alterar nada.",
+      "step1": "Copie este endereço",
+      "address": "Endereço do conector",
+      "copy": "Copiar",
+      "copied": "Endereço copiado",
+      "copyFailed": "Não foi possível copiar. Selecione o endereço e copie você mesmo.",
+      "step2": "Adicione no Claude",
+      "step2Body": "No Claude, abra Personalizar, depois Conectores, e escolha “Adicionar conector personalizado”. Cole o endereço e clique em Adicionar. Em um plano Team ou Enterprise, o proprietário da conta do Claude faz isso nas configurações da organização.",
+      "openClaude": "Abrir o Claude",
+      "step3": "Clique em Conectar e permita",
+      "step3Body": "O Claude abre este CRM. Entre na sua conta se for pedido e clique em Permitir.",
+      "step4": "Pergunte algo",
+      "ask1": "Quais clientes ainda esperam uma resposta?",
+      "ask2": "Quantos clientes novos tivemos este mês?",
+      "ask3": "O que os clientes perguntam sobre a entrega?",
+      "connected": "Conectado agora",
+      "none": "Nada conectado ainda.",
+      "loading": "Carregando",
+      "loadFailed": "Não foi possível carregar as conexões.",
+      "since": "Desde {date}",
+      "disconnect": "Desconectar",
+      "disconnected": "Desconectado",
+      "disconnectFailed": "Não foi possível desconectar. Tente de novo.",
+      "privacy": "O que o Claude consulta, como nomes, telefones e mensagens, vai para a conta do Claude que você conectar. Uma conexão termina quando você a desconecta, quando quem a criou perde o acesso de proprietário ou após 90 dias sem uso."
     }
   },
   "SignupPage": {
@@ -4438,5 +4466,24 @@
     "doneTitle": "Cartão adicionado",
     "doneDescription": "A Meta cobrará as taxas de mensagens no seu cartão. Você já pode enviar mensagens.",
     "close": "Fechar"
+  },
+  "ConnectClaude": {
+    "title": "Conectar o Claude?",
+    "description": "O Claude quer ler o CRM de {workspace}.",
+    "descriptionLocal": "O Claude Code, ou outro aplicativo neste computador ({host}), quer ler o CRM de {workspace}. Só permita se você acabou de iniciar isso.",
+    "canCustomers": "Ver os clientes, seus telefones, etiquetas e notas",
+    "canChats": "Ler todas as conversas e mensagens",
+    "canDeals": "Ver negócios, disparos e totais",
+    "cannot": "Ele não pode enviar mensagens nem alterar nada",
+    "note": "O que o Claude consulta vai para a conta do Claude que você está conectando. Você pode desconectá-la quando quiser em Configurações.",
+    "allow": "Permitir",
+    "connecting": "Conectando...",
+    "cancel": "Cancelar",
+    "failed": "Não foi possível conectar. Tente de novo.",
+    "badLinkTitle": "Este link não funciona",
+    "badLinkBody": "Comece de novo no Claude: abra Personalizar, depois Conectores, e clique em Conectar.",
+    "refusedTitle": "Você não pode conectar o Claude",
+    "back": "Ir para o CRM",
+    "refusedBody": "Só o proprietário deste CRM pode conectá-lo ao Claude."
   }
 }

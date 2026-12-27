@@ -2456,7 +2456,8 @@
       "api": "API keys",
       "channels": "Manage channels",
       "billing": "Plan & billing",
-      "activity": "Activity log"
+      "activity": "Activity log",
+      "claude": "Connect to Claude"
     },
     "groups": {
       "account": "Account",
@@ -2760,6 +2761,33 @@
         "contacts_deleted": "deleted {count, plural, one {# contact} other {# contacts}}",
         "chats_deleted": "deleted {count, plural, one {# chat} other {# chats}}"
       }
+    },
+    "claude": {
+      "title": "Connect to Claude",
+      "description": "Ask Claude about your customers, chats and sales in your own words. Claude can only read. It can't send messages or change anything.",
+      "step1": "Copy this address",
+      "address": "Connector address",
+      "copy": "Copy",
+      "copied": "Address copied",
+      "copyFailed": "Copy failed. Select the address and copy it yourself.",
+      "step2": "Add it in Claude",
+      "step2Body": "In Claude, open Customize, then Connectors, and choose “Add custom connector”. Paste the address and press Add. On a Team or Enterprise plan, the owner of the Claude account does this in the organization settings.",
+      "openClaude": "Open Claude",
+      "step3": "Press Connect and allow it",
+      "step3Body": "Claude opens this CRM. Log in if it asks, then press Allow.",
+      "step4": "Ask something",
+      "ask1": "Which customers are still waiting for a reply?",
+      "ask2": "How many new customers did we get this month?",
+      "ask3": "What do customers ask about delivery?",
+      "connected": "Connected now",
+      "none": "Nothing is connected yet.",
+      "loading": "Loading",
+      "loadFailed": "The connections could not be loaded.",
+      "since": "Since {date}",
+      "disconnect": "Disconnect",
+      "disconnected": "Disconnected",
+      "disconnectFailed": "Could not disconnect. Try again.",
+      "privacy": "What Claude looks up, such as names, phone numbers and messages, goes to the Claude account that you connect. A connection stops when you disconnect it, when the person who made it loses owner access, or after 90 days without use."
     }
   },
   "SignupPage": {
@@ -4438,5 +4466,24 @@
     "doneTitle": "Card added",
     "doneDescription": "Meta will charge its message fees to your card. You're ready to send messages.",
     "close": "Close"
+  },
+  "ConnectClaude": {
+    "title": "Connect Claude?",
+    "description": "Claude wants to read the CRM of {workspace}.",
+    "descriptionLocal": "Claude Code, or another app on this computer ({host}), wants to read the CRM of {workspace}. Only allow this if you just started it yourself.",
+    "canCustomers": "See customers, their phone numbers, tags and notes",
+    "canChats": "Read all chats and messages",
+    "canDeals": "See deals, broadcasts and totals",
+    "cannot": "It can't send messages or change anything",
+    "note": "What Claude looks up goes to the Claude account you are connecting. You can disconnect it at any time in Settings.",
+    "allow": "Allow",
+    "connecting": "Connecting...",
+    "cancel": "Cancel",
+    "failed": "Could not connect. Try again.",
+    "badLinkTitle": "This link doesn't work",
+    "badLinkBody": "Start again in Claude: open Customize, then Connectors, and press Connect.",
+    "refusedTitle": "You can't connect Claude",
+    "back": "Go to the CRM",
+    "refusedBody": "Only the owner of this CRM can connect it to Claude."
   }
 }

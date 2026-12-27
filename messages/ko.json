@@ -2456,7 +2456,8 @@
       "api": "API 키",
       "channels": "채널 관리",
       "billing": "요금제 및 결제",
-      "activity": "활동 기록"
+      "activity": "활동 기록",
+      "claude": "Claude 연결"
     },
     "groups": {
       "account": "계정",
@@ -2760,6 +2761,33 @@
         "contacts_deleted": "연락처 {count}개를 삭제함",
         "chats_deleted": "채팅 {count}개를 삭제함"
       }
+    },
+    "claude": {
+      "title": "Claude 연결",
+      "description": "고객, 채팅, 매출에 대해 Claude에게 평소 말하듯 물어보세요. Claude는 읽기만 할 수 있으며 메시지를 보내거나 내용을 바꿀 수 없습니다.",
+      "step1": "이 주소를 복사하세요",
+      "address": "커넥터 주소",
+      "copy": "복사",
+      "copied": "주소를 복사했습니다",
+      "copyFailed": "복사하지 못했습니다. 주소를 선택해 직접 복사하세요.",
+      "step2": "Claude에 추가하세요",
+      "step2Body": "Claude에서 사용자 지정, 커넥터를 차례로 열고 “커스텀 커넥터 추가”를 선택하세요. 주소를 붙여넣고 추가를 누르세요. Team 또는 Enterprise 요금제에서는 Claude 계정 소유자가 조직 설정에서 추가합니다.",
+      "openClaude": "Claude 열기",
+      "step3": "연결을 누르고 허용하세요",
+      "step3Body": "Claude가 이 CRM을 엽니다. 필요하면 로그인한 뒤 허용을 누르세요.",
+      "step4": "질문해 보세요",
+      "ask1": "아직 답변을 기다리는 고객은 누구인가요?",
+      "ask2": "이번 달 신규 고객은 몇 명인가요?",
+      "ask3": "고객들이 배송에 대해 무엇을 묻나요?",
+      "connected": "현재 연결됨",
+      "none": "아직 연결된 항목이 없습니다.",
+      "loading": "불러오는 중",
+      "loadFailed": "연결을 불러오지 못했습니다.",
+      "since": "{date}부터",
+      "disconnect": "연결 해제",
+      "disconnected": "연결을 해제했습니다",
+      "disconnectFailed": "연결을 해제하지 못했습니다. 다시 시도하세요.",
+      "privacy": "이름, 전화번호, 메시지 등 Claude가 조회하는 내용은 연결한 Claude 계정으로 전달됩니다. 연결을 해제하거나, 연결한 사람이 소유자 권한을 잃거나, 90일 동안 사용하지 않으면 연결이 종료됩니다."
     }
   },
   "SignupPage": {
@@ -4438,5 +4466,24 @@
     "doneTitle": "카드가 등록되었습니다",
     "doneDescription": "Meta가 메시지 요금을 고객님의 카드로 청구합니다. 이제 메시지를 보낼 수 있습니다.",
     "close": "닫기"
+  },
+  "ConnectClaude": {
+    "title": "Claude를 연결할까요?",
+    "description": "Claude가 {workspace}의 CRM을 읽으려고 합니다.",
+    "descriptionLocal": "Claude Code 또는 이 컴퓨터의 다른 앱({host})이 {workspace}의 CRM을 읽으려고 합니다. 방금 직접 시작한 경우에만 허용하세요.",
+    "canCustomers": "고객과 전화번호, 태그, 메모 보기",
+    "canChats": "모든 채팅과 메시지 읽기",
+    "canDeals": "거래, 브로드캐스트, 합계 보기",
+    "cannot": "메시지를 보내거나 내용을 바꿀 수 없습니다",
+    "note": "Claude가 조회하는 내용은 지금 연결하는 Claude 계정으로 전달됩니다. 설정에서 언제든지 연결을 해제할 수 있습니다.",
+    "allow": "허용",
+    "connecting": "연결 중...",
+    "cancel": "취소",
+    "failed": "연결하지 못했습니다. 다시 시도하세요.",
+    "badLinkTitle": "이 링크는 사용할 수 없습니다",
+    "badLinkBody": "Claude에서 다시 시작하세요. 사용자 지정, 커넥터를 차례로 열고 연결을 누르세요.",
+    "refusedTitle": "Claude를 연결할 수 없습니다",
+    "back": "CRM으로 이동",
+    "refusedBody": "이 CRM의 소유자만 Claude에 연결할 수 있습니다."
   }
 }

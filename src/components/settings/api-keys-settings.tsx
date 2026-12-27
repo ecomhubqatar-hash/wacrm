@@ -40,6 +40,7 @@ import {
   SCOPE_DESCRIPTIONS,
   type ApiScope,
 } from '@/lib/api-keys/scopes';
+import { MCP_SCOPE } from '@/lib/mcp/scope';
 import { useTranslations } from 'next-intl';
 import { SettingsPanelHead } from './settings-panel-head';
 
@@ -87,7 +88,8 @@ export function ApiKeysSettings() {
         return;
       }
       const data = (await res.json()) as { keys: ApiKey[] };
-      setKeys(data.keys);
+      // Connections to Claude have their own page.
+      setKeys(data.keys.filter((k) => !k.scopes.includes(MCP_SCOPE)));
     } catch (err) {
       console.error('[ApiKeysSettings] load error:', err);
       toast.error(t('networkError'));
