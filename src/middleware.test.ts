@@ -195,6 +195,7 @@ describe("middleware — an unfinished login only reaches /verify", () => {
     expect((await go("/api/login/send")).status).toBe(200);
     expect((await go("/api/login/verify")).status).toBe(200);
     expect((await go("/verify")).status).toBe(200);
+    expect((await go("/welcome")).status).toBe(200);
   });
 
   it("covers API paths that end like a picture", () => {

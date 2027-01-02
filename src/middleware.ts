@@ -10,7 +10,7 @@ import {
 } from '@/lib/auth/login-pass'
 
 /** What a session that still owes a login code may open. */
-const OPEN_BEFORE_CODE = ['/verify', '/privacy', '/auth/callback', '/api/login/send', '/api/login/verify']
+const OPEN_BEFORE_CODE = ['/verify', '/privacy', '/welcome', '/auth/callback', '/api/login/send', '/api/login/verify']
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
